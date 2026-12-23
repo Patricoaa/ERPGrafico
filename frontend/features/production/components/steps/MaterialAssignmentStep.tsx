@@ -63,12 +63,14 @@ export function MaterialAssignmentStep({
     const options = optionsByMaterial?.[String(m.id)]
     if (!options || !isViewingCurrentStage) return origin
     return (
-      <span className="flex flex-col gap-1">
+      <span className="block">
         {origin}
-        <MaterialEquivalentSelector
-          options={options}
-          onChange={(componentId) => { void changeMaterial({ materialId: m.id, componentId }) }}
-        />
+        <span className="mt-1 block">
+          <MaterialEquivalentSelector
+            options={options}
+            onChange={(componentId) => { void changeMaterial({ materialId: m.id, componentId }) }}
+          />
+        </span>
       </span>
     )
   }
