@@ -423,8 +423,8 @@ def test_query_count_constant_with_more_bom_components(env):
     assert len(many) == len(few)
 
 
+def test_equivalent_materials_of_one_bom_line_add_up_in_the_lines_unit(env):
     """Primario y equivalente son una línea: se suman en términos del primario (cant. / factor)."""
-    """Primario y equivalente son una línea: se suman en términos del primario (cantidad / factor)."""
     primary = _component(env, name="Papel A", cost="90")
     equivalent = _component(env, name="Papel B", cost="60")
     wo = _ot(env)
