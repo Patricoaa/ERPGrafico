@@ -193,8 +193,9 @@ const buildProductSchema = (name: z.ZodString) => z.object({
     path: ["allowed_sale_uoms"]
 }).refine((data) => {
     // If express production is enabled, at least one BOM must exist
-    // EXCEPTION: If has_variants is true, BOMs are on the variants, not the parent
-    if (data.allows_immediate_delivery && !data.has_variants && (!data.boms || data.boms.length === 0)) {
+    // EXCEPTION: If has_variants is true, BOMs are on the variants, not the parent. A variant is
+    // born without one (ADR-0238): it can be saved, and the server blocks its orders until then.
+    if (data.allows_immediate_delivery && !data.has_variants && !data.parent_template && (!data.boms || data.boms.length === 0)) {
         return false;
     }
     return true;
@@ -203,7 +204,7 @@ const buildProductSchema = (name: z.ZodString) => z.object({
     path: ["boms"]
 }).refine((data) => {
     // If express production is enabled, BOMs must have lines
-    if (data.allows_immediate_delivery && !data.has_variants && data.boms && data.boms.some(bom => !bom.lines || bom.lines.length === 0)) {
+    if (data.allows_immediate_delivery && !data.has_variants && !data.parent_template && data.boms && data.boms.some(bom => !bom.lines || bom.lines.length === 0)) {
         return false;
     }
     return true;

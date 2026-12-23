@@ -492,6 +492,8 @@ Request schema (create/update key fields — partial; see serializer for full sc
 
 Nombre de una variante ([ADR-0238](../10-architecture/adr/0238-nombre-y-datos-de-las-variantes.md)): `name` es el nombre completo, «Plantilla (Valor, Valor)». En `PUT`/`PATCH` de una variante es opcional: ausente no cambia nada y vacío o `null` vuelve al automático. En los demás productos sigue siendo obligatorio.
 
+Datos compartidos (`inventory/variant_sharing.py`): categoría, tipo, unidades, `can_be_purchased`, `track_inventory`, `allows_immediate_delivery` y `mfg_*` se editan en la plantilla y llegan a sus variantes al guardarla. En una variante, cambiarlos responde `400` y `category` es opcional. Responde `400` cambiar el tipo de una plantilla con variantes, o su unidad o control de inventario si una variante ya tiene movimientos.
+
 Initial variant generation is part of the product create transaction: when `has_variants` is true and a selection is provided, all requested variants are created or the product creation is rolled back. Later variant generation uses `POST /api/inventory/products/{id}/generate_variants/`. Price rules and BOMs remain separate, optional resources created after the product has an ID.
 
 Response key fields:
