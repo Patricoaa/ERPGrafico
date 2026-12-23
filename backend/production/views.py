@@ -207,6 +207,9 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
         "add_material": "production.change_workorder",
         "update_material": "production.change_workorder",
         "remove_material": "production.change_workorder",
+        "change_material": "production.change_workorder",
+        # Read-like (GET): needs only to see the OT
+        "material_options": "production.view_workorder",
         "remove_attachment": "production.change_workorder",
         "add_references": "production.change_workorder",
         "transition": "production.change_workorder",
@@ -430,6 +433,30 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
             )
         except Exception as e:
             return Response({"error": _error_message(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=["post"])
+    def change_material(self, request, pk=None):
+        """Swap a BOM material for an equivalent of the same line (ADR-0237)."""
+        work_order = self.get_object()
+        try:
+            WorkOrderService.change_material(
+                work_order=work_order,
+                material_id=request.data.get("material_id"),
+                component_id=request.data.get("component_id"),
+                user=request.user,
+            )
+            return Response(WorkOrderSerializer(work_order).data)
+        except WorkOrderMaterial.DoesNotExist:
+            return Response(
+                {"error": "Material no encontrado en esta orden."}, status=status.HTTP_404_NOT_FOUND
+            )
+        except Exception as e:
+            return Response({"error": _error_message(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=["get"], url_path="material-options")
+    def material_options(self, request, pk=None):
+        """Per material, the equivalents its BOM line allows and what each has available."""
+        return Response(WorkOrderService.material_options(self.get_object()))
 
     @action(detail=True, methods=["post"])
     def remove_material(self, request, pk=None):

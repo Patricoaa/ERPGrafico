@@ -10,6 +10,19 @@ export type WizardMode =
     | { kind: 'create'; defaultOtType?: 'LINKED' | 'NONE'; defaultProductId?: string; initialData?: WorkOrderInitialData }
     | { kind: 'manage'; orderId: number }
 
+/** A material a BOM line allows (primary or equivalent), with what it would take and have (ADR-0237). */
+export interface WorkOrderMaterialOption {
+    component_id: number
+    component_name: string
+    is_current: boolean
+    is_primary: boolean
+    /** What the OT would plan with this option, in the material's unit. */
+    quantity: number
+    uom_name: string
+    /** Stock of the OT's warehouse not held by other open OTs, in the material's unit. */
+    available: number
+}
+
 export interface WorkOrderMaterial {
     id: number
     component: number
@@ -27,6 +40,10 @@ export interface WorkOrderMaterial {
     planned_cost?: number
     actual_cost?: number
     source: "MANUAL" | "BOM"
+    /** Rows of the same BOM line (primary and equivalents) share the group; null on older OTs. */
+    bom_line_group?: number | null
+    primary_component?: number | null
+    standard_unit_cost?: string | null
     is_outsourced: boolean
     is_available?: boolean
     stock_available?: number

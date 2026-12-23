@@ -5,7 +5,8 @@ import type { ReactNode } from 'react'
 import { Package } from 'lucide-react'
 import { ActionConfirmModal, QuantityDisplay, StepHeader } from '@/components/shared'
 import { formatCurrency } from '@/lib/money'
-import { useWorkOrderMutations } from '../../hooks'
+import { useMaterialOptions, useWorkOrderMutations } from '../../hooks'
+import { MaterialEquivalentSelector } from './MaterialEquivalentSelector'
 import { ProductionLinesTable, type ProductionLineRow, type ProductionLineValues } from '../shared/ProductionLinesTable'
 import { lineValuesOf } from '../../lib/productionLines'
 
@@ -24,10 +25,12 @@ interface MaterialAssignmentStepProps {
 export function MaterialAssignmentStep({
   order, isViewingCurrentStage, onMaterialSaved, onMaterialDeleted, headerActions,
 }: MaterialAssignmentStepProps) {
-  const { addMaterial, updateMaterial, removeMaterial } = useWorkOrderMutations(
+  const { addMaterial, updateMaterial, removeMaterial, changeMaterial } = useWorkOrderMutations(
     order.id,
     { onSuccess: onMaterialSaved }
   )
+
+  const { data: optionsByMaterial } = useMaterialOptions(order.id, { enabled: isViewingCurrentStage })
 
   const [materialToDelete, setMaterialToDelete] = useState<WorkOrderMaterial | null>(null)
 
@@ -54,12 +57,27 @@ export function MaterialAssignmentStep({
   }
 
   const stockMaterials = order.materials?.filter((m: WorkOrderMaterial) => !m.is_outsourced) ?? []
+  const noteOf = (m: WorkOrderMaterial): ReactNode => {
+    if (m.source !== 'BOM') return undefined
+    const origin = `De la ${getDomainConceptTitle('ldm').toLowerCase()}`
+    const options = optionsByMaterial?.[String(m.id)]
+    if (!options || !isViewingCurrentStage) return origin
+    return (
+      <span className="flex flex-col gap-1">
+        {origin}
+        <MaterialEquivalentSelector
+          options={options}
+          onChange={(componentId) => { void changeMaterial({ materialId: m.id, componentId }) }}
+        />
+      </span>
+    )
+  }
   const rows = stockMaterials.map((m): ProductionLineRow => ({
     ...lineValuesOf(m),
     // Lines from the bill of materials are fixed by it.
     canEdit: m.source === 'MANUAL',
     canDelete: m.source === 'MANUAL',
-    note: m.source === 'BOM' ? `De la ${getDomainConceptTitle('ldm').toLowerCase()}` : undefined,
+    note: noteOf(m),
     available: (
       <span className={(m.stock_available ?? 0) >= m.quantity_planned ? 'text-success-text' : 'text-destructive'}>
         <QuantityDisplay value={m.stock_available ?? 0} decimals={2} />

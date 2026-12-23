@@ -18,6 +18,7 @@ export type {
   AddMaterialPayload,
   UpdateMaterialPayload,
 } from './useWorkOrderMutations'
+export { useMaterialOptions } from './useMaterialOptions'
 export { useWorkOrderListActions } from './useWorkOrderListActions'
 export { useWorkOrderIdentityActions } from './useWorkOrderIdentityActions'
 export type { RestartResult, CorrectionResult } from './useWorkOrderIdentityActions'
