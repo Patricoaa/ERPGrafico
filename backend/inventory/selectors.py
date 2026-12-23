@@ -22,7 +22,7 @@ from django.db.models.functions import Coalesce
 
 from inventory.product_traits import is_service, q_tracks_stock
 
-from .models import Product, ProductFavorite, Stock
+from .models import PricingRule, Product, ProductFavorite, Stock
 from .pricing_inputs import annotate_list_price, pricing_read_prefetches
 
 
@@ -158,6 +158,13 @@ def list_products(*, user, params: dict) -> QuerySet:
         show_technical = params.get("show_technical_variants", "false") == "true"
         if not show_technical:
             queryset = queryset.filter(parent_template__isnull=True)
+
+    if params.get("parent_template"):
+        # `own_base`: la gestión de variantes edita la BASE propia, no el precio que resulta.
+        own_base = PricingRule.objects.filter(layer=PricingRule.Layer.BASE, active=True)
+        queryset = queryset.prefetch_related(
+            Prefetch("pricing_rules", queryset=own_base, to_attr="own_base_rules")
+        )
 
     if params.get("exclude_variant_templates", "false") == "true":
         queryset = queryset.filter(has_variants=False)

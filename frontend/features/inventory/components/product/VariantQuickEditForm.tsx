@@ -17,7 +17,7 @@ import { applyApiFieldErrors, getFieldErrorMessage, showApiError } from "@/lib/e
 import { toast } from "sonner"
 import { ProductBarcodesPanel } from "./ProductBarcodesPanel"
 import type { BOM, ProductMinimal } from "@/features/production"
-import { templateAdjustments, variantPricingFromRead, variantPricingPayload } from './variantPricing'
+import { templateAdjustments, variantBaseFromList, variantPricingPayload } from './variantPricing'
 import { CopyBomPanel } from "./CopyBomPanel"
 import { VariantPriceBaseSection } from './VariantPriceBaseSection'
 import { variantQuickEditSchema, type VariantQuickEditValues } from './schema'
@@ -61,7 +61,7 @@ export function VariantQuickEditForm({
   const defaults = (): VariantQuickEditValues => ({
     code: variant.code || "",
     barcodes: variant.barcodes ?? [],
-    base: variantPricingFromRead(variant.pricing),
+    base: variantBaseFromList(variant),
   })
 
   const form: UseFormReturn<VariantQuickEditValues> = useForm<VariantQuickEditValues>({
@@ -70,7 +70,7 @@ export function VariantQuickEditForm({
   })
 
   useEffect(() => {
-    form.reset({ code: variant.code || "", barcodes: variant.barcodes ?? [], base: variantPricingFromRead(variant.pricing) })
+    form.reset({ code: variant.code || "", barcodes: variant.barcodes ?? [], base: variantBaseFromList(variant) })
     // uoms y availableBOMs se mantienen reactivos vía useUoMs / useBOMs —
     // ya no hace falta refetchear manualmente al cambiar de variant porque
     // el queryKey del useBOMs incluye variant.id (se re-fetchea solo).
@@ -113,7 +113,7 @@ export function VariantQuickEditForm({
     }
   }
 
-  const inheritedRules = templateAdjustments(variant.pricing)
+  const inheritedRules = templateAdjustments(templateData?.pricing)
 
   const variantAsProductMinimal: ProductMinimal = {
     id: variant.id,
