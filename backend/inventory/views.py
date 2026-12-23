@@ -39,6 +39,7 @@ from .selectors import (
     list_products,
 )
 from .serializers import (
+    CartValidationRequestSerializer,
     InventoryCountAddLineSerializer,
     InventoryCountCreateSerializer,
     InventoryCountRemoveLineSerializer,
@@ -118,6 +119,7 @@ class ProductViewSet(
     action_permissions = {
         # Read-like POSTs → view_*
         "check_availability": "inventory.view_product",
+        "validate_cart": "inventory.view_product",
         "toggle_favorite": "inventory.view_product",
         # Creation → None (add_* by method is correct)
         "generate_variants": None,
@@ -453,6 +455,13 @@ class ProductViewSet(
 
         result = ProductService.check_availability(lines)
         return Response(result)
+
+    @action(detail=False, methods=["post"], url_path="validate-cart")
+    def validate_cart(self, request):
+        """Stock del carrito completo del POS: consumo agregado y faltantes (ADR-0237, fase 2)."""
+        serializer = CartValidationRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(ProductService.validate_cart(serializer.validated_data["items"]))
 
 
 class ProductAttributeViewSet(NoDestroyModelMixin, viewsets.ModelViewSet, AuditHistory):
