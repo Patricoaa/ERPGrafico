@@ -447,6 +447,7 @@ GET    /api/inventory/products/{id}/     detail
 PATCH  /api/inventory/products/{id}/     update
 DELETE /api/inventory/products/{id}/     soft-delete (sets active=false)
 POST   /api/inventory/products/{id}/generate_variants/   generate variants for an existing template
+POST   /api/inventory/products/{id}/bulk-clone-bom/      copia una LdM vigente a variantes activas (requiere `Idempotency-Key`)
 GET    /api/inventory/products/analytics/    agregación servidor (ProductAnalyticsService)
 GET    /api/inventory/products/by-code/?code=       producto o variante activa con ese código exacto (barras, SKU o interno), con la forma de la lista; `404` si ninguno (ADR-0221)
 GET    /api/inventory/counts/{id}/                  conteo con sus líneas; cada línea trae `product_barcodes` para contar con lector (ADR-0221)
@@ -459,6 +460,8 @@ GET    /api/inventory/products/{id}/stock-analysis/ inventario: `today` (existen
 GET    /api/inventory/products/{id}/production-analysis/ producción por rol: `made` (solo fabricados: `kpis` con órdenes, unidades, rectificación y `previous`; `series`; `materials` en cantidad; `orders`) e `input` (solo insumos: `kpis` de consumo, `series`, `by_product`, `used_in` como en `sourcing`); params `date_from`, `date_to`, `granularity`, `increase_pct`=5|10|20 (ADR-0150)
 GET    /api/inventory/products/{id}/subscription-analysis/ suscripción: `today` (anualizado, mensual, activas, próximos 90 días desde hoy), `kpis` (pagado, pagos, `previous`), `series.points|previous_points`, `subscriptions` (con `last_payment`, `change_pct`, `differs_from_amount`), `payments`; params `date_from`, `date_to`, `granularity` (ADR-0150)
 ```
+
+`bulk-clone-bom/` request: `{ "variant_ids": [31, 32], "source_variant": null, "replace": false }`. Sin `variant_ids`, todas las activas; sin `source_variant`, la LdM de la plantilla. Respuesta: `{ "created": [ids], "replaced": [ids], "skipped": [ids] }`. Sin `replace`, una variante con LdM vigente va a `skipped`; con `replace`, la suya queda no vigente y nunca se borra. Permiso `production.add_billofmaterials`, y además `production.change_billofmaterials` con `replace`. Responde `400` si el origen no tiene LdM vigente o si una variante no es fabricable, está archivada o es de otra plantilla.
 
 `generate_variants/` request: `{ "selection": [{ "attribute": 12, "values": [31, 32] }] }`. Successful response: `{ "success": true, "created": 2, "skipped": 0 }`; invalid selection returns `400` with an `error` message.
 

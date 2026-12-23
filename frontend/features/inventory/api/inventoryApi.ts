@@ -13,6 +13,7 @@ import { toServerGroups, type ServerGroup } from '@/lib/server-groups'
 import type { Product, ProductFilters, ProductUpdatePayload, InventoryDocument, InventoryDocumentFilters, InventoryCount, InventoryCountFilters, InventoryCountLine } from '../types'
 import type { StockMoveAnalyticsParams, StockMoveAnalyticsResponse, ProductAnalyticsParams, ProductAnalyticsResponse } from '../analyticsTypes'
 import { toPage, type Page } from '@/lib/pagination'
+import type { CopyBomPayload, CopyBomResult } from '../utils/copyBom'
 
 /** DRF serializa los decimales como texto; las líneas de conteo se consumen como números. */
 function parseCount(count: InventoryCount): InventoryCount {
@@ -165,6 +166,15 @@ export const inventoryApi = {
     deleteProduct: async (id: number): Promise<void> => {
         await api.delete(`inventory/products/${id}/`)
     },
+
+    /** Copia una LdM vigente a variantes de la plantilla (#851). Requiere Idempotency-Key. */
+    copyBom: async (templateId: number, payload: CopyBomPayload, idempotencyKey: string): Promise<CopyBomResult> => {
+        const { data } = await api.post<CopyBomResult>(`inventory/products/${templateId}/bulk-clone-bom/`, payload, {
+            headers: { 'Idempotency-Key': idempotencyKey },
+        })
+        return data
+    },
+
     /** Capabilities of a product (which analytics tabs apply), without loading the insights bundle. */
     getProductCapabilities: async (id: number): Promise<ProductCapabilities> => {
         const { data } = await api.get<ProductCapabilities>(`inventory/products/${id}/capabilities/`)

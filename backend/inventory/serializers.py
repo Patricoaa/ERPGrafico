@@ -1180,6 +1180,12 @@ class InventoryCountCreateSerializer(serializers.Serializer):
     notes = serializers.CharField(required=False, allow_blank=True, default="")
 
 
+class BulkCloneBomSerializer(serializers.Serializer):
+    variant_ids = serializers.ListField(child=serializers.IntegerField(), default=list)
+    source_variant = serializers.IntegerField(default=None, allow_null=True)
+    replace = serializers.BooleanField(default=False)
+
+
 class CartValidationItemSerializer(serializers.Serializer):
     product_id = serializers.IntegerField()
     quantity = serializers.DecimalField(max_digits=16, decimal_places=4, min_value=0)

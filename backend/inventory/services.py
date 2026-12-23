@@ -1879,45 +1879,63 @@ class ProductService:
 
     @staticmethod
     @transaction.atomic
-    def bulk_clone_bom(template: Product, variant_ids: list = None) -> dict:
-        """
-        Clones the active BOM from a template product onto the specified variants
-        (or all active variants if variant_ids is empty).
+    def bulk_clone_bom(
+        template: Product, variant_ids: list | None = None, *, source_id=None, replace: bool = False
+    ) -> dict:
+        """Copia una LdM vigente a las variantes activas de ``template`` (#851).
+
+        El origen es la plantilla o la variante ``source_id``. Sin ``replace``, las variantes que
+        ya tienen LdM vigente se omiten; con ``replace``, la suya queda no vigente: nunca se borra.
+        Sin ``variant_ids`` alcanza a todas. Devuelve los ids en ``created``, ``replaced`` y
+        ``skipped``.
         """
         from production.models import BillOfMaterials
         from production.services import BillOfMaterialsService
 
-        source_bom = template.boms.filter(active=True).first()
+        # El bloqueo evita que dos copias simultáneas dejen dos LdM nuevas en la misma variante.
+        variants = {
+            v.pk: v
+            for v in template.variants.select_for_update().filter(is_active=True).order_by("pk")
+        }
+        try:
+            target_ids = [int(pk) for pk in variant_ids] if variant_ids else list(variants)
+            source_pk = int(source_id) if source_id else template.pk
+        except (TypeError, ValueError):
+            raise ValidationError("Las variantes indicadas no son válidas.") from None
+        if set(target_ids) - set(variants) or source_pk not in {template.pk, *variants}:
+            raise ValidationError("Elija variantes activas de este producto.")
+
+        source_bom = BillOfMaterials.objects.filter(product_id=source_pk, active=True).first()
         if not source_bom:
-            raise ValidationError(
-                "El template no tiene una Lista de Materiales activa para clonar."
+            raise ValidationError("El producto de origen no tiene una LdM vigente para copiar.")
+        targets = [variants[pk] for pk in dict.fromkeys(target_ids) if pk != source_pk]
+        if any(v.product_type != Product.Type.MANUFACTURABLE for v in targets):
+            raise ValidationError("Solo se puede copiar una LdM a variantes fabricables.")
+
+        with_bom = set(
+            BillOfMaterials.objects.filter(product__in=targets, active=True).values_list(
+                "product_id", flat=True
             )
-
-        variants_qs = template.variants.filter(is_active=True)
-        if variant_ids:
-            variants_qs = variants_qs.filter(id__in=variant_ids)
-
-        cloned_count = 0
-        for variant in variants_qs:
-            variant.boms.all().delete()
-
+        )
+        result = {"created": [], "replaced": [], "skipped": []}
+        for variant in targets:
+            if variant.pk in with_bom and not replace:
+                result["skipped"].append(variant.pk)
+                continue
+            # `save()` deja no vigente la LdM anterior y marca `has_bom`.
             new_bom = BillOfMaterials.objects.create(
                 product=variant,
                 name=source_bom.name,
                 active=True,
                 yield_quantity=source_bom.yield_quantity,
                 yield_uom=source_bom.yield_uom,
+                estimated_prepress_min=source_bom.estimated_prepress_min,
+                estimated_press_min=source_bom.estimated_press_min,
+                estimated_postpress_min=source_bom.estimated_postpress_min,
             )
             BillOfMaterialsService.clone_lines(source_bom, new_bom)
-            variant.has_bom = True
-            variant.product_type = Product.Type.MANUFACTURABLE
-            variant.save(update_fields=["has_bom", "product_type"])
-            cloned_count += 1
-
-        return {
-            "message": f"BOM clonada en {cloned_count} variante(s).",
-            "cloned": cloned_count,
-        }
+            result["replaced" if variant.pk in with_bom else "created"].append(variant.pk)
+        return result
 
     @staticmethod
     def toggle_favorite(product, user):
