@@ -59,7 +59,12 @@ export function MaterialAssignmentStep({
   const stockMaterials = order.materials?.filter((m: WorkOrderMaterial) => !m.is_outsourced) ?? []
   const noteOf = (m: WorkOrderMaterial): ReactNode => {
     if (m.source !== 'BOM') return undefined
-    const origin = `De la ${getDomainConceptTitle('ldm').toLowerCase()}`
+    const sharing = stockMaterials.filter(
+      (o) => m.bom_line_group != null && o.bom_line_group === m.bom_line_group,
+    ).length
+    const origin = `De la ${getDomainConceptTitle('ldm').toLowerCase()}${
+      sharing > 1 ? ` · repartida entre ${sharing} materiales` : ''
+    }`
     const options = optionsByMaterial?.[String(m.id)]
     if (!options || !isViewingCurrentStage) return origin
     return (

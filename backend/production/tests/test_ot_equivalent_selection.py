@@ -88,7 +88,7 @@ def test_the_equivalent_quantity_uses_its_factor(env):
 
 def test_the_primary_stays_when_no_material_covers_the_quantity(env):
     primary = env["product"]("PRIM", stock="1", cost=100)
-    env["line"](primary, subs=[(env["product"]("EQ", stock="1", cost=80), "1")])
+    env["line"](primary, subs=[(env["product"]("EQ", stock="0.5", cost=80), "1")])
     (mat,) = materials(env["make_ot"]())
     assert mat.component_id == primary.id
 

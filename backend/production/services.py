@@ -1928,49 +1928,110 @@ class WorkOrderService:
             return None
 
     @staticmethod
-    def _pick_line_material(work_order, line, line_qty):
-        """The material a BOM line is planned with: quantity (line UoM), standard cost, factor.
+    def _standard_cost(line, component, factor):
+        """The primary's cost per base unit, expressed for ``component`` (ADR-0237)."""
+        primary = line.component
+        primary_cost = Decimal(str(primary.cost_price or 0))
+        if component.pk == primary.pk:
+            return primary_cost
+        primary_per_unit = WorkOrderService._per_line_unit(line, primary)
+        per_unit = WorkOrderService._per_line_unit(line, component)
+        if primary_per_unit is None or not per_unit:
+            return Decimal("0")
+        # Primary cost of one line unit, spread over what the equivalent needs per unit.
+        return primary_cost * primary_per_unit / factor / per_unit
 
-        The primary unless it lacks stock in the OT's warehouse: then the first equivalent, by
-        priority, that covers the whole quantity. When none does, the primary stays and the OT
-        shows the shortfall as before. `standard_cost` is the primary's cost per base unit of
-        the chosen material, so the analysis can compare plan and real (ADR-0237).
+    @staticmethod
+    def _allocate_line(work_order, line, line_qty):
+        """The materials a BOM line is planned with: ``[(component, quantity, cost, factor)]``.
+
+        Quantity is in the line UoM; cost is the standard cost per base unit of that material.
+        The primary alone unless it lacks stock in the OT's warehouse: then the first equivalent,
+        by priority, that covers the whole quantity. When none covers it alone, the quantity is
+        split by priority (primary first), one row per material used, the last row taking the
+        remainder so the rows add up to the total. If even the sum falls short, the primary keeps
+        everything and the OT shows the shortfall as before (ADR-0237, #833).
         """
         from django.db.models import Sum
 
         primary = line.component
         primary_cost = Decimal(str(primary.cost_price or 0))
         substitutes = list(line.substitutes.all()) if not line.is_outsourced else []
+        whole_primary = [(primary, line_qty, primary_cost, Decimal("1"))]
         if not substitutes:
-            return primary, line_qty, primary_cost, Decimal("1")
+            return whole_primary
 
-        primary_per_unit = WorkOrderService._per_line_unit(line, primary)
         warehouse = work_order.warehouse
 
-        def covers(component, quantity):
+        def available_in_line_units(component):
             per_unit = WorkOrderService._per_line_unit(line, component)
-            if per_unit is None:
-                return False
+            if not per_unit:
+                return Decimal("0")
             stocks = component.stocks.all()
             if warehouse:
                 stocks = stocks.filter(warehouse=warehouse)
             on_hand = stocks.aggregate(total=Sum("quantity"))["total"] or Decimal("0")
             available = Decimal(str(on_hand)) - Decimal(str(component.get_qty_reserved()))
-            return available >= quantity * per_unit
+            return max(Decimal("0"), available / per_unit)
 
-        if covers(primary, line_qty):
-            return primary, line_qty, primary_cost, Decimal("1")
-        for sub in sorted(substitutes, key=lambda s: (s.priority, s.id)):
-            quantity = line_qty * sub.quantity_factor
-            if not covers(sub.component, quantity):
-                continue
-            sub_per_unit = WorkOrderService._per_line_unit(line, sub.component)
-            standard = Decimal("0")
-            if primary_per_unit is not None and sub_per_unit:
-                # Primary cost of one line unit, spread over what the equivalent needs per unit.
-                standard = primary_cost * primary_per_unit / sub.quantity_factor / sub_per_unit
-            return sub.component, quantity, standard, sub.quantity_factor
-        return primary, line_qty, primary_cost, Decimal("1")
+        candidates = [(primary, Decimal("1"))] + [
+            (sub.component, sub.quantity_factor)
+            for sub in sorted(substitutes, key=lambda s: (s.priority, s.id))
+        ]
+        stock = {component.pk: available_in_line_units(component) for component, _ in candidates}
+
+        for component, factor in candidates:
+            if stock[component.pk] >= line_qty * factor:
+                cost = WorkOrderService._standard_cost(line, component, factor)
+                return [(component, line_qty * factor, cost, factor)]
+
+        shares, remaining = [], Decimal(str(line_qty))
+        for component, factor in candidates:
+            take = min(remaining, stock[component.pk] / factor)
+            if take > 0:
+                shares.append((component, take, factor))
+                remaining -= take
+            if remaining <= 0:
+                break
+        if remaining > 0:
+            return whole_primary
+
+        rows, assigned = [], Decimal("0")
+        for index, (component, take, factor) in enumerate(shares):
+            if index < len(shares) - 1:
+                quantity = (take * factor).quantize(Decimal("0.01"))
+                assigned += quantity / factor
+            else:  # the last row takes what is left, so the rows add up to the total
+                quantity = (Decimal(str(line_qty)) - assigned) * factor
+            cost = WorkOrderService._standard_cost(line, component, factor)
+            rows.append((component, quantity, cost, factor))
+        return rows
+
+    @staticmethod
+    def _create_line_rows(work_order, line, group, line_qty):
+        """Creates the OT rows of one BOM line (one per material used) and returns them."""
+        created = []
+        for component, quantity, cost, factor in WorkOrderService._allocate_line(
+            work_order, line, line_qty
+        ):
+            created.append(
+                WorkOrderMaterial.objects.create(
+                    work_order=work_order,
+                    component=component,
+                    quantity_planned=WorkOrderService._computed_quantity(quantity),
+                    uom=line.uom or line.component.uom,
+                    source="BOM",
+                    is_outsourced=line.is_outsourced,
+                    supplier=line.supplier,
+                    unit_price=line.unit_price,
+                    document_type=line.document_type,
+                    bom_line_group=group,
+                    primary_component=line.component,
+                    standard_unit_cost=cost,
+                    equivalence_factor=factor,
+                )
+            )
+        return created
 
     @staticmethod
     def _material_line(work_order, material):
@@ -2008,6 +2069,82 @@ class WorkOrderService:
         return line, options[material.component_id][1], options
 
     @staticmethod
+    def _redistribute_group(work_order, rows, ratio):
+        """Re-splits a BOM line spread over several materials after the volume changed.
+
+        Scaling each row would ignore stock: the new total (in primary terms) is allocated
+        again, by priority, as when the OT was created (#833). Only called on a DRAFT OT with
+        no consumption, so the rows can be replaced.
+        """
+        found = WorkOrderService._material_line(work_order, rows[0])
+        if found is None:
+            for mat in rows:  # the BOM changed: fall back to scaling
+                mat.quantity_planned = WorkOrderService._computed_quantity(
+                    mat.quantity_planned * ratio
+                )
+                mat.save(update_fields=["quantity_planned"])
+            return
+        line = found[0]
+        total = sum(
+            (m.quantity_planned / (m.equivalence_factor or Decimal("1")) for m in rows),
+            Decimal("0"),
+        )
+        group = rows[0].bom_line_group
+        WorkOrderMaterial.objects.filter(pk__in=[m.pk for m in rows]).delete()
+        WorkOrderService._create_line_rows(work_order, line, group, total * ratio)
+
+    @staticmethod
+    @transaction.atomic
+    def add_group_material(*, work_order, material_id, component_id, user=None):
+        """Adds, in the rectification, a row for another material of the same BOM line.
+
+        The row starts with 0 planned: what was planned stays as it was and the real quantity
+        is declared with the rectification (ADR-0237, #833). Only the line's primary and
+        equivalents are allowed, one row per material.
+        """
+        if work_order.current_stage != WorkOrder.Stage.RECTIFICATION:
+            raise ValidationError("Solo se puede agregar un material del grupo al rectificar.")
+        WorkOrderService._assert_materials_editable(work_order)
+        material = WorkOrderMaterial.objects.get(pk=material_id, work_order=work_order)
+        found = WorkOrderService._material_line(work_order, material)
+        if found is None or len(found[2]) < 2:
+            raise ValidationError("Este material no tiene equivalentes en la LdM vigente.")
+        line, _current, options = found
+        if int(component_id) not in options:
+            raise ValidationError("Ese material no es equivalente de esta línea de la LdM.")
+        component, factor = options[int(component_id)]
+        if WorkOrderMaterial.objects.filter(
+            work_order=work_order, bom_line_group=material.bom_line_group, component=component
+        ).exists():
+            raise ValidationError(f"'{component.name}' ya tiene una fila en esta línea.")
+        created = WorkOrderMaterial.objects.create(
+            work_order=work_order,
+            component=component,
+            quantity_planned=Decimal("0"),
+            uom=material.uom,
+            source="BOM",
+            supplier=material.supplier,
+            unit_price=material.unit_price,
+            document_type=material.document_type,
+            bom_line_group=material.bom_line_group,
+            primary_component=material.primary_component,
+            standard_unit_cost=WorkOrderService._standard_cost(line, component, factor),
+            equivalence_factor=factor,
+            unit_cost_snapshot=component.cost_price or 0,
+        )
+        WorkOrderHistory.objects.create(
+            work_order=work_order,
+            stage=WorkOrder.Stage.RECTIFICATION,
+            status=work_order.status,
+            event=WorkOrderHistory.Event.EDITED,
+            notes=(
+                f"Material '{component.name}' agregado a la línea de '{material.component.name}'."
+            ),
+            user=user,
+        )
+        return created
+
+    @staticmethod
     @transaction.atomic
     def change_material(*, work_order, material_id, component_id, user=None):
         """Swap a BOM material for another one of the same line (ADR-0237, #832).
@@ -2032,6 +2169,18 @@ class WorkOrderService:
         component, factor = options[int(component_id)]
         if component.pk == material.component_id:
             return material
+        if (
+            WorkOrderMaterial.objects.filter(
+                work_order=work_order,
+                bom_line_group=material.bom_line_group,
+                component=component,
+            )
+            .exclude(pk=material.pk)
+            .exists()
+        ):
+            raise ValidationError(
+                f"'{component.name}' ya se usa en otra fila de esta línea de la LdM."
+            )
 
         per_unit = WorkOrderService._per_line_unit(line, component)
         if per_unit is None:
@@ -2162,25 +2311,7 @@ class WorkOrderService:
         )
         for group, line in enumerate(lines, start=1):
             line_qty = line.quantity * factor
-            component, quantity, standard_cost, equivalence = WorkOrderService._pick_line_material(
-                work_order, line, line_qty
-            )
-            mat = WorkOrderMaterial.objects.create(
-                work_order=work_order,
-                component=component,
-                quantity_planned=WorkOrderService._computed_quantity(quantity),
-                uom=line.uom or line.component.uom,
-                source="BOM",
-                is_outsourced=line.is_outsourced,
-                supplier=line.supplier,
-                unit_price=line.unit_price,
-                document_type=line.document_type,
-                bom_line_group=group,
-                primary_component=line.component,
-                standard_unit_cost=standard_cost,
-                equivalence_factor=equivalence,
-            )
-            materials.append(mat)
+            materials.extend(WorkOrderService._create_line_rows(work_order, line, group, line_qty))
         return materials
 
     # ── TASK-111: Extracted initial artifacts helper ────────────────────────
@@ -2461,12 +2592,21 @@ class WorkOrderService:
         # Recalculate BOM-sourced materials proportionally
         if old_quantity > 0 and old_quantity != new_in_old_uom:
             ratio = Decimal(str(new_in_old_uom)) / Decimal(str(old_quantity))
-            bom_materials = work_order.materials.filter(source="BOM")
+            bom_materials = list(work_order.materials.filter(source="BOM"))
+            by_group = {}
             for mat in bom_materials:
+                if mat.bom_line_group is not None:
+                    by_group.setdefault(mat.bom_line_group, []).append(mat)
+            split = {g for g, rows in by_group.items() if len(rows) > 1}
+            for mat in bom_materials:
+                if mat.bom_line_group in split:
+                    continue
                 mat.quantity_planned = WorkOrderService._computed_quantity(
                     mat.quantity_planned * ratio
                 )
                 mat.save(update_fields=["quantity_planned"])
+            for group in split:
+                WorkOrderService._redistribute_group(work_order, by_group[group], ratio)
 
         # Update stage_data
         stage_data = dict(work_order.stage_data or {})

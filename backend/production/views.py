@@ -208,6 +208,7 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
         "update_material": "production.change_workorder",
         "remove_material": "production.change_workorder",
         "change_material": "production.change_workorder",
+        "add_group_material": "production.change_workorder",
         # Read-like (GET): needs only to see the OT
         "material_options": "production.view_workorder",
         "remove_attachment": "production.change_workorder",
@@ -440,6 +441,25 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
         work_order = self.get_object()
         try:
             WorkOrderService.change_material(
+                work_order=work_order,
+                material_id=request.data.get("material_id"),
+                component_id=request.data.get("component_id"),
+                user=request.user,
+            )
+            return Response(WorkOrderSerializer(work_order).data)
+        except WorkOrderMaterial.DoesNotExist:
+            return Response(
+                {"error": "Material no encontrado en esta orden."}, status=status.HTTP_404_NOT_FOUND
+            )
+        except Exception as e:
+            return Response({"error": _error_message(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=["post"], url_path="add-group-material")
+    def add_group_material(self, request, pk=None):
+        """In the rectification, add another material of the same BOM line (ADR-0237)."""
+        work_order = self.get_object()
+        try:
+            WorkOrderService.add_group_material(
                 work_order=work_order,
                 material_id=request.data.get("material_id"),
                 component_id=request.data.get("component_id"),
