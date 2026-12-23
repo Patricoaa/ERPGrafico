@@ -1153,7 +1153,7 @@ class NoteCheckoutService:
                         quantity=quantity,
                         unit_price=unit_price,
                         uom=product.uom,
-                        description=f"Adicional Nota Débito: {product.name}",
+                        description=f"Adicional Nota Débito: {product.name}"[:255],
                         related_note=workflow.invoice,
                         manufacturing_data=item.get("manufacturing_data") or None,
                     )

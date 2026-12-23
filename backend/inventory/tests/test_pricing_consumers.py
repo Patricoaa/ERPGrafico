@@ -412,6 +412,20 @@ def test_setup_demo_data_creates_bases(db, settings):
     sellable = Product.objects.filter(can_be_sold=True, parent_template__isnull=True)
     assert not sellable.exclude(pk__in=bases.values("product_id")).exists()
 
+    # ADR-0238: las variantes demo salen del mismo servicio que las de la app.
+    from inventory.services import VARIANT_SHARED_FIELDS
+
+    variants = Product.objects.filter(parent_template__isnull=False)
+    assert variants.count() == 10
+    assert variants.values("name").distinct().count() == 10
+    for variant in variants.select_related("parent_template"):
+        for field in VARIANT_SHARED_FIELDS:
+            assert getattr(variant, field) == getattr(variant.parent_template, field), field
+    assert variants.get(code="PT-POL-BLA-L").name == "Polera Corporativa (Blanco, L)"
+    assert variants.get(code="PT-IMP-COL-BON-CAR").name == "Impresión a color (Bond 75g, Carta)"
+    custom = variants.get(variant_display_name__isnull=False)
+    assert (custom.code, custom.name) == ("PT-POL-NEG-XL", "Polera Corporativa Negra XL")
+
     # #402 (ADR-0204): impresiones con variantes y fotocopia, de entrega inmediata y sin stock.
     from production.models import BillOfMaterials
 

@@ -57,7 +57,7 @@ from inventory.models import (
 )
 from inventory.pricing_inputs import annotate_list_price
 from inventory.pricing_write import apply_product_pricing
-from inventory.services import InventoryService
+from inventory.services import InventoryService, ProductService
 from production.models import BillOfMaterials
 from production.services import BillOfMaterialsService
 from tax.models import AccountingPeriod, TaxPeriod
@@ -1025,52 +1025,30 @@ class Command(BaseCommand):
                 "category": cat_finished,
                 "product_type": Product.Type.MANUFACTURABLE,
                 "uom": uoms["un"],
+                "sale_uom": uoms["un"],
                 "has_variants": True,
                 # Lleva el logo del cliente: trabajo de taller (ADR-0204).
                 "track_inventory": False,
+                # Etapas por defecto: las variantes las heredan (ADR-0238).
+                "mfg_enable_prepress": True,
+                "mfg_prepress_design": True,
+                "mfg_enable_press": True,
+                "mfg_press_special": True,
             },
         )
-
         self._set_base(p_polera_base, 8500)
 
-        # Create some variants manually for the demo (Blanco L hereda el precio de la plantilla)
-        if p_polera_base:
-            # Variant 1: Blanco - L
-            v_blanco = ProductAttributeValue.objects.get(attribute=attrs["color"], value="Blanco")
-            v_l = ProductAttributeValue.objects.get(attribute=attrs["talla"], value="L")
-
-            p_blanco_l, _ = Product.objects.get_or_create(
-                code="PT-POL-BLA-L",
-                defaults={
-                    "name": "Polera Corporativa",
-                    "variant_display_name": "Polera Corporativa (Blanco, L)",
-                    "category": cat_finished,
-                    "product_type": Product.Type.MANUFACTURABLE,
-                    "uom": uoms["un"],
-                    "parent_template": p_polera_base,
-                    "track_inventory": False,
-                },
-            )
-            p_blanco_l.attribute_values.set([v_blanco, v_l])
-
-            # Variant 2: Negro - XL
-            v_negro = ProductAttributeValue.objects.get(attribute=attrs["color"], value="Negro")
-            v_xl = ProductAttributeValue.objects.get(attribute=attrs["talla"], value="XL")
-
-            p_negro_xl, _ = Product.objects.get_or_create(
-                code="PT-POL-NEG-XL",
-                defaults={
-                    "name": "Polera Corporativa",
-                    "variant_display_name": "Polera Corporativa (Negro, XL)",
-                    "category": cat_finished,
-                    "product_type": Product.Type.MANUFACTURABLE,
-                    "uom": uoms["un"],
-                    "parent_template": p_polera_base,
-                    "track_inventory": False,
-                },
-            )
-            p_negro_xl.attribute_values.set([v_negro, v_xl])
-            self._set_base(p_negro_xl, 9500)  # Precio propio
+        # Blanco L: nombre automático y precio de la plantilla.
+        self._variant(p_polera_base, "PT-POL-BLA-L", {"color": "Blanco", "talla": "L"}, attrs)
+        # Negro XL: nombre y precio propios.
+        p_negro_xl = self._variant(
+            p_polera_base,
+            "PT-POL-NEG-XL",
+            {"color": "Negro", "talla": "XL"},
+            attrs,
+            name="Polera Corporativa Negra XL",
+        )
+        self._set_base(p_negro_xl, 9500)
 
         # ---------------------------------------------------------
         # ADDITIONAL PRODUCTS LOOP (Increased Quantity)
@@ -1270,22 +1248,7 @@ class Command(BaseCommand):
             self._set_base(template, base_price)
             for (paper, size), price in prices.items():
                 code = f"{prefix}-{'BON' if paper.startswith('Bond') else 'COU'}-{size[:3].upper()}"
-                variant, _ = Product.objects.get_or_create(
-                    code=code,
-                    defaults={
-                        "name": name,
-                        "variant_display_name": f"{name} ({paper}, {size})",
-                        "parent_template": template,
-                        "has_bom": True,
-                        **immediate,
-                    },
-                )
-                variant.attribute_values.set(
-                    [
-                        ProductAttributeValue.objects.get(attribute=attrs["papel"], value=paper),
-                        ProductAttributeValue.objects.get(attribute=attrs["tamano"], value=size),
-                    ]
-                )
+                variant = self._variant(template, code, {"papel": paper, "tamano": size}, attrs)
                 if price != base_price:
                     self._set_base(variant, price)  # la de menor precio hereda el de la plantilla
                 bom(variant, sheets[(paper, size)])
@@ -1296,6 +1259,18 @@ class Command(BaseCommand):
         )
         self._set_base(photocopy, 40)
         bom(photocopy, sheets[("Bond 75g", "Carta")])
+
+    @staticmethod
+    def _variant(template, code, values, attrs, name=None):
+        """Variante demo creada por el mismo servicio que usa la app (ADR-0238); idempotente."""
+        existing = Product.objects.filter(code=code).first()
+        if existing:
+            return existing
+        attribute_values = [
+            ProductAttributeValue.objects.get(attribute=attrs[key], value=value)
+            for key, value in values.items()
+        ]
+        return ProductService.create_variant(template, attribute_values, name=name, code=code)
 
     @staticmethod
     def _set_base(product, net_price=None, *, open_=False):

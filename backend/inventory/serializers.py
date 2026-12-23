@@ -179,6 +179,9 @@ class ProductAttributeValueSerializer(serializers.ModelSerializer):
         model = ProductAttributeValue
         fields = ["id", "attribute", "attribute_name", "value"]
 
+    def update(self, instance, validated_data):
+        return ProductService.update_attribute_value(instance, validated_data)
+
 
 class ProductCategorySerializer(EditLockDetailMixin, serializers.ModelSerializer):
     product_count = serializers.IntegerField(read_only=True)
@@ -845,6 +848,15 @@ class ProductWriteSerializer(serializers.ModelSerializer):
             "barcodes",
             "parent_template",
         ]
+        # ADR-0238: el nombre de una variante se escribe en `name`; el servicio decide si es propio.
+        read_only_fields = ["variant_display_name"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if getattr(self.instance, "parent_template_id", None):
+            # En una variante, vacío significa «nombre automático» y ausente, «no cambiar».
+            self.fields["name"].required = False
+            self.fields["name"].allow_null = True
 
     def validate(self, data):
         from .validators import ProductValidator

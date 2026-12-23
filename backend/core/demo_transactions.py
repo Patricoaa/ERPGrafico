@@ -40,16 +40,58 @@ HISTORY_DAYS = 75
 
 # (nombre, RUT, email, teléfono, límite de crédito o None, días de crédito)
 CUSTOMERS = [
-    ("Imprenta Austral SpA", "76123456-7", "compras@austral.cl", "+56987654321", Decimal("3000000"), 30),
-    ("Gráfica Los Andes Ltda.", "77234567-8", "pedidos@losandes.cl", "+56223456789", Decimal("1500000"), 30),
-    ("Constructora Pehuén", "76345678-9", "adquisiciones@pehuen.cl", "+56224567890", Decimal("5000000"), 45),
+    (
+        "Imprenta Austral SpA",
+        "76123456-7",
+        "compras@austral.cl",
+        "+56987654321",
+        Decimal("3000000"),
+        30,
+    ),
+    (
+        "Gráfica Los Andes Ltda.",
+        "77234567-8",
+        "pedidos@losandes.cl",
+        "+56223456789",
+        Decimal("1500000"),
+        30,
+    ),
+    (
+        "Constructora Pehuén",
+        "76345678-9",
+        "adquisiciones@pehuen.cl",
+        "+56224567890",
+        Decimal("5000000"),
+        45,
+    ),
     ("Colegio San Ignacio", "65987654-3", None, "+56229876543", Decimal("600000"), 30),
     ("Panadería La Espiga", "76456789-0", "contacto@laespiga.cl", None, None, 0),
-    ("Clínica Veterinaria Patagonia", "76567890-1", "admin@vetpatagonia.cl", "+56961234567", Decimal("800000"), 15),
+    (
+        "Clínica Veterinaria Patagonia",
+        "76567890-1",
+        "admin@vetpatagonia.cl",
+        "+56961234567",
+        Decimal("800000"),
+        15,
+    ),
     ("Estudio Jurídico Valdés", "76678901-2", "secretaria@valdes.cl", "+56222345678", None, 0),
-    ("Municipalidad de Lo Prado", "69123456-K", "compras@loprado.cl", "+56227654321", Decimal("4000000"), 60),
+    (
+        "Municipalidad de Lo Prado",
+        "69123456-K",
+        "compras@loprado.cl",
+        "+56227654321",
+        Decimal("4000000"),
+        60,
+    ),
     ("Ferretería El Tornillo", "76789012-3", None, "+56955443322", None, 0),
-    ("Agencia Publicitaria Norte", "76890123-4", "produccion@agnorte.cl", "+56977665544", Decimal("2000000"), 30),
+    (
+        "Agencia Publicitaria Norte",
+        "76890123-4",
+        "produccion@agnorte.cl",
+        "+56977665544",
+        Decimal("2000000"),
+        30,
+    ),
 ]
 
 SUPPLIERS = [
@@ -97,7 +139,9 @@ class DemoTransactions:
     # ── entrada ────────────────────────────────────────────────────────────
     def run(self) -> Report:
         if SaleOrder.objects.exists():
-            self.report.failed.append("Ya hay pedidos: no se duplican (usa --purge para empezar de cero).")
+            self.report.failed.append(
+                "Ya hay pedidos: no se duplican (usa --purge para empezar de cero)."
+            )
             return self.report
         self.admin = User.objects.filter(is_superuser=True).first() or User.objects.first()
         self.warehouse = Warehouse.objects.first()
@@ -140,7 +184,9 @@ class DemoTransactions:
 
     # ── ventas ─────────────────────────────────────────────────────────────
     def _sellable(self, kind: str) -> list[Product]:
-        qs = Product.objects.filter(can_be_sold=True, product_type=kind, is_active=True)
+        qs = Product.objects.filter(
+            can_be_sold=True, product_type=kind, is_active=True, has_variants=False
+        )
         return [p for p in qs.order_by("id") if self._price_gross(p, Decimal("1")) > 0]
 
     @staticmethod
@@ -177,7 +223,9 @@ class DemoTransactions:
         order.refresh_from_db()
         return order
 
-    def _invoice(self, order: SaleOrder, days_ago: int, dte: str = Invoice.DTEType.FACTURA) -> Invoice:
+    def _invoice(
+        self, order: SaleOrder, days_ago: int, dte: str = Invoice.DTEType.FACTURA
+    ) -> Invoice:
         return BillingService.create_sale_invoice(
             order,
             dte,
@@ -187,9 +235,15 @@ class DemoTransactions:
             date=self._day(days_ago),
         )
 
-    def _pay(self, order: SaleOrder, invoice: Invoice | None, amount: Decimal, days_ago: int, method: str):
+    def _pay(
+        self, order: SaleOrder, invoice: Invoice | None, amount: Decimal, days_ago: int, method: str
+    ):
         pm = PaymentMethod.objects.filter(method_type=method).first()
-        account = pm.treasury_account if pm and getattr(pm, "treasury_account", None) else TreasuryAccount.objects.first()
+        account = (
+            pm.treasury_account
+            if pm and getattr(pm, "treasury_account", None)
+            else TreasuryAccount.objects.first()
+        )
         TreasuryService.create_movement(
             amount=amount,
             movement_type=TreasuryMovement.Type.INBOUND,
@@ -238,7 +292,10 @@ class DemoTransactions:
                 days_ago = rng.randint(1, HISTORY_DAYS)
                 # Sin OT pendiente se puede despachar: las entregas se siembran con stock, no con fabricación.
                 lines = pick_stock_lines() if state == "delivered" else pick_lines()
-                self._step(f"venta {state}", lambda s=state, c=customer, d=days_ago, ln=lines: self._sale(s, c, d, ln))
+                self._step(
+                    f"venta {state}",
+                    lambda s=state, c=customer, d=days_ago, ln=lines: self._sale(s, c, d, ln),
+                )
 
     def _sale(self, state: str, customer: Contact, days_ago: int, lines: list[dict]) -> None:
         order = self._order(customer, lines, days_ago, channel="SYSTEM")
@@ -247,7 +304,9 @@ class DemoTransactions:
             return
         order = self._confirm(order)
         if state == "cancelled":
-            SalesService.cancel_sale_order(order, user=self.admin, reason="Anulada por el cliente (demo)")
+            SalesService.cancel_sale_order(
+                order, user=self.admin, reason="Anulada por el cliente (demo)"
+            )
             self.report.ok("ventas anuladas")
             return
         self.report.ok("ventas confirmadas")
@@ -259,10 +318,14 @@ class DemoTransactions:
             return
         total = Decimal(order.total)
         if state == "partial":
-            self._pay(order, invoice, (total / 2).quantize(Decimal("1")), max(days_ago - 3, 0), "TRANSFER")
+            self._pay(
+                order, invoice, (total / 2).quantize(Decimal("1")), max(days_ago - 3, 0), "TRANSFER"
+            )
             self.report.ok("cobros")
             return
-        self._pay(order, invoice, total, max(days_ago - 3, 0), self.rng.choice(["TRANSFER", "CASH"]))
+        self._pay(
+            order, invoice, total, max(days_ago - 3, 0), self.rng.choice(["TRANSFER", "CASH"])
+        )
         self.report.ok("cobros")
         if state == "delivered":
             SalesService.dispatch_order(order, self.warehouse, self._day(max(days_ago - 5, 0)))
@@ -270,7 +333,11 @@ class DemoTransactions:
 
     def _seed_returns(self) -> None:
         """Devoluciones de mercadería y notas de crédito sobre ventas ya entregadas y facturadas."""
-        delivered = list(SaleOrder.objects.filter(delivery_status="DELIVERED", status="CONFIRMED").order_by("id")[:3])
+        delivered = list(
+            SaleOrder.objects.filter(delivery_status="DELIVERED", status="CONFIRMED").order_by(
+                "id"
+            )[:3]
+        )
         for i, order in enumerate(delivered):
             line = order.lines.filter(product__product_type="STORABLE").first()
             if line is None:
@@ -312,13 +379,19 @@ class DemoTransactions:
         terminal = POSTerminal.objects.first()
         if terminal is None:
             return
-        counter = [p for p in self._sellable("MANUFACTURABLE") if p.name.startswith(("Fotocopia", "Impresión B/N"))]
+        counter = [
+            p
+            for p in self._sellable("MANUFACTURABLE")
+            if p.name.startswith(("Fotocopia", "Impresión B/N"))
+        ]
         counter += self._sellable("SERVICE")
         if not counter:
             return
         session = self._step(
             "sesión de caja",
-            lambda: POSService.open_session(user=self.admin, terminal_id=terminal.id, opening_balance=Decimal("0")),
+            lambda: POSService.open_session(
+                user=self.admin, terminal_id=terminal.id, opening_balance=Decimal("0")
+            ),
         )
         if session is None:
             return
@@ -327,17 +400,26 @@ class DemoTransactions:
             self._step("venta POS", lambda: self._pos_sale(session, counter))
         self._step(
             "cierre de caja",
-            lambda: POSService.close_session(session=session, actual_cash=session.expected_cash, user=self.admin),
+            lambda: POSService.close_session(
+                session=session, actual_cash=session.expected_cash, user=self.admin
+            ),
         )
 
     def _pos_sale(self, session, products: list[Product]) -> None:
         customer = self.rng.choice(self.customers)
-        order = self._order(customer, [self._line(self.rng.choice(products), self.rng.choice([1, 2, 5]))], 0, channel="POS")
+        order = self._order(
+            customer,
+            [self._line(self.rng.choice(products), self.rng.choice([1, 2, 5]))],
+            0,
+            channel="POS",
+        )
         order.pos_session = session
         order.save(update_fields=["pos_session"])
         order = self._confirm(order)
         invoice = self._invoice(order, 0, dte=Invoice.DTEType.BOLETA)
-        pm = PaymentMethod.objects.filter(method_type="CASH", treasury_account__isnull=False).first()
+        pm = PaymentMethod.objects.filter(
+            method_type="CASH", treasury_account__isnull=False
+        ).first()
         TreasuryService.create_movement(
             amount=Decimal(order.total),
             movement_type=TreasuryMovement.Type.INBOUND,
@@ -361,12 +443,18 @@ class DemoTransactions:
             used = Decimal(contact.credit_balance_used or 0)
             if used <= 0:
                 continue
-            contact.credit_limit = (used * factors[i % len(factors)] / 100000).quantize(Decimal("1")) * 100000 or Decimal("500000")
+            contact.credit_limit = (used * factors[i % len(factors)] / 100000).quantize(
+                Decimal("1")
+            ) * 100000 or Decimal("500000")
             contact.save(update_fields=["credit_limit"])
 
     # ── compras ────────────────────────────────────────────────────────────
     def _seed_purchases(self) -> None:
-        buyable = list(Product.objects.filter(can_be_purchased=True, product_type="STORABLE", is_active=True).order_by("id"))
+        buyable = list(
+            Product.objects.filter(
+                can_be_purchased=True, product_type="STORABLE", is_active=True
+            ).order_by("id")
+        )
         rng = self.rng
         plan = [("draft", 2), ("confirmed", 3), ("received", 4), ("billed", 3), ("paid", 3)]
         for state, count in plan:
@@ -374,7 +462,10 @@ class DemoTransactions:
                 supplier = rng.choice(self.suppliers)
                 days_ago = rng.randint(3, HISTORY_DAYS)
                 items = rng.sample(buyable, k=rng.randint(1, 3))
-                self._step(f"compra {state}", lambda s=state, su=supplier, d=days_ago, it=items: self._purchase(s, su, d, it))
+                self._step(
+                    f"compra {state}",
+                    lambda s=state, su=supplier, d=days_ago, it=items: self._purchase(s, su, d, it),
+                )
 
     def _purchase(self, state: str, supplier: Contact, days_ago: int, items: list[Product]) -> None:
         lines = [
@@ -396,7 +487,9 @@ class DemoTransactions:
         self.report.ok("compras confirmadas")
         if state == "confirmed":
             return
-        PurchasingService.receive_order(order, self.warehouse, receipt_date=self._day(max(days_ago - 2, 0)))
+        PurchasingService.receive_order(
+            order, self.warehouse, receipt_date=self._day(max(days_ago - 2, 0))
+        )
         self.report.ok("recepciones")
         if state == "received":
             return
@@ -409,7 +502,11 @@ class DemoTransactions:
         if state == "billed":
             return
         pm = PaymentMethod.objects.filter(method_type="TRANSFER").first()
-        account = pm.treasury_account if pm and getattr(pm, "treasury_account", None) else TreasuryAccount.objects.first()
+        account = (
+            pm.treasury_account
+            if pm and getattr(pm, "treasury_account", None)
+            else TreasuryAccount.objects.first()
+        )
         TreasuryService.create_movement(
             amount=Decimal(bill.total),
             movement_type=TreasuryMovement.Type.OUTBOUND,
@@ -426,12 +523,16 @@ class DemoTransactions:
     # ── producción ─────────────────────────────────────────────────────────
     def _advance_work_orders(self) -> None:
         """Reparte las OT creadas al confirmar entre etapas: no todas quedan en la primera."""
-        orders = list(WorkOrder.objects.filter(status__in=["DRAFT", "PLANNED", "IN_PROGRESS"]).order_by("id"))
+        orders = list(
+            WorkOrder.objects.filter(status__in=["DRAFT", "PLANNED", "IN_PROGRESS"]).order_by("id")
+        )
         for i, work_order in enumerate(orders):
             steps = (0, 1, 2, 1, 2, 0)[i % 6]  # cuántas etapas avanzar
             for _ in range(steps):
                 # Una OT que no puede seguir (aprobaciones pendientes) simplemente se queda en su etapa.
-                if not self._step(f"OT {work_order.number}", lambda w=work_order: self._advance(w), quiet=True):
+                if not self._step(
+                    f"OT {work_order.number}", lambda w=work_order: self._advance(w), quiet=True
+                ):
                     break
         self._schedule_work_orders(orders)
 
@@ -441,7 +542,9 @@ class DemoTransactions:
         for i, work_order in enumerate(orders):
             offset = offsets[i % len(offsets)]
             if offset is not None:
-                WorkOrder.objects.filter(pk=work_order.pk).update(estimated_completion_date=self.today + timedelta(days=offset))
+                WorkOrder.objects.filter(pk=work_order.pk).update(
+                    estimated_completion_date=self.today + timedelta(days=offset)
+                )
 
     def _advance(self, work_order: WorkOrder) -> bool:
         work_order.refresh_from_db()
