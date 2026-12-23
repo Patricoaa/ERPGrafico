@@ -130,6 +130,7 @@ def test_changing_to_an_equivalent_follows_its_factor_cost_and_group(env):
     assert mat.quantity_planned == Decimal("6.00")  # 4 * 1.5
     assert mat.unit_cost_snapshot == Decimal("60")
     assert mat.standard_unit_cost == Decimal("60")  # 90 / 1.5
+    assert mat.equivalence_factor == Decimal("1.5")
     assert mat.primary_component_id == primary.id
     assert mat.bom_line_group == 1
     from production.models import WorkOrderHistory

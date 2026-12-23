@@ -476,6 +476,17 @@ class WorkOrderMaterial(models.Model):
         related_name="+",
         verbose_name=_("Componente primario"),
     )
+    equivalence_factor = models.DecimalField(
+        _("Factor de equivalencia"),
+        max_digits=12,
+        decimal_places=4,
+        null=True,
+        blank=True,
+        help_text=_(
+            "Cuánto de este material equivale a una unidad del primario en su línea de LdM "
+            "(1 para el primario); permite sumar las cantidades de una línea (ADR-0237)"
+        ),
+    )
     standard_unit_cost = models.DecimalField(
         _("Costo estándar unitario"),
         max_digits=12,

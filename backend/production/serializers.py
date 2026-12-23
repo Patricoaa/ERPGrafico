@@ -79,7 +79,12 @@ class WorkOrderMaterialSerializer(serializers.ModelSerializer):
         model = WorkOrderMaterial
         fields = "__all__"
         # Set when the OT is created from the BOM (ADR-0237); never written by clients.
-        read_only_fields = ["bom_line_group", "primary_component", "standard_unit_cost"]
+        read_only_fields = [
+            "bom_line_group",
+            "primary_component",
+            "standard_unit_cost",
+            "equivalence_factor",
+        ]
 
     def get_stock_available(self, obj):
         from .selectors import ProductionSelectorExt

@@ -5,6 +5,7 @@ import { ChartSection, LineChart, Metric, MetricStrip } from "@/components/share
 import { Collection, useEntityCollection } from "@/components/entity-view"
 import { AnalyticsBlockFrame } from "./AnalyticsBlockFrame"
 import { composeProduction } from "./composeProduction"
+import { buildOrderRows } from "./orderRows"
 import { periodToDateFrom, periodToGranularity, type PeriodKey } from "./period"
 import type { IncreasePct, ProductionAnalysisParams, ProductProductionAnalysis } from "./productionAnalysis.types"
 import { RailControls } from "./RailControls"
@@ -52,17 +53,7 @@ function ProductionBody({ data }: { data: ProductProductionAnalysis }) {
     const composition = composeProduction(data)
     const { made, input } = data
     const pagination = { pagination: { mode: "none" as const } }
-    const orderRows = useMemo<MadeOrderRow[]>(
-        () => (made?.orders ?? []).map((o) => ({
-            key: `order-${o.id}`, label: o.number, date: o.date, units: o.units, status: o.rectified ? "Rectificada" : "",
-            planned: null, consumed: null, deviation: null,
-            children: o.materials.map((m) => ({
-                key: `order-${o.id}-${m.component_id}`, label: m.name, date: null, units: null, status: "",
-                planned: m.planned_qty, consumed: m.consumed_qty, deviation: m.deviation_qty, children: [],
-            })),
-        })),
-        [made],
-    )
+    const orderRows = useMemo<MadeOrderRow[]>(() => buildOrderRows(made?.orders ?? []), [made])
     const materialsCollection = useEntityCollection(madeMaterialsEntity, { rows: made?.materials ?? [] }, pagination)
     const ordersCollection = useEntityCollection(madeOrdersEntity, { rows: orderRows }, pagination)
     const byProductCollection = useEntityCollection(inputByProductEntity, { rows: input?.by_product ?? [] }, pagination)

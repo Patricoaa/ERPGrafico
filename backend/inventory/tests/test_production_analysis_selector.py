@@ -137,6 +137,7 @@ def test_made_orders_list_with_rectified(env):
             "units": 4.0,
             "rectified": True,
             "materials": [],
+            "line_groups": [],
         }
     ]
 
@@ -298,3 +299,29 @@ def test_input_query_count_constant(env):
     with CaptureQueriesContext(connection) as many:
         _analysis(env)
     assert len(many) == len(few)
+
+
+def test_made_order_exposes_its_bom_line_groups(env):
+    from production.models import WorkOrderMaterial
+
+    _manufactured(env)
+    wo = _finished(env, "10")
+    primary, equivalent = _component(env, "Papel A", "90"), _component(env, "Papel B", "60")
+    for component, planned, factor in ((primary, "4", "1"), (equivalent, "3", "1.5")):
+        WorkOrderMaterial.objects.create(
+            work_order=wo,
+            component=component,
+            quantity_planned=Decimal(planned),
+            uom=env["uom"],
+            source="BOM",
+            unit_cost_snapshot=Decimal("60"),
+            bom_line_group=1,
+            primary_component=primary,
+            equivalence_factor=Decimal(factor),
+        )
+    _consume(env, wo, primary, "5", cost="90")
+    (order,) = _analysis(env)["made"]["orders"]
+    (line,) = order["line_groups"]
+    assert (line["name"], line["planned_qty"], line["consumed_qty"]) == ("Papel A", 6.0, 5.0)
+    assert line["deviation_qty"] == pytest.approx(-1.0)
+    assert line["deviation_pct"] == pytest.approx(-100 / 6)

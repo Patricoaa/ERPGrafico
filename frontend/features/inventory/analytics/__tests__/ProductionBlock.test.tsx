@@ -38,6 +38,7 @@ const MADE: ProductionMade = {
     orders: [{
         id: 3, number: "OT-0003", date: "2026-11-05", units: 10, rectified: true,
         materials: [{ component_id: 1, name: "Papel couché", planned_qty: 100, consumed_qty: 115, deviation_qty: 15, deviation_pct: 15 }],
+        line_groups: [],
     }],
 }
 const INPUT: ProductionInput = {

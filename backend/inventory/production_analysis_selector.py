@@ -60,6 +60,7 @@ def _finished_orders(
             "orders": 1.0,
             "rectified": o["rectified"],
             "materials": o["materials"],
+            "line_groups": o["line_groups"],
         }
         for o in perf["orders"]
         if o["date"]
@@ -73,6 +74,21 @@ def _material_row(m: dict) -> dict:
     return {
         "component_id": m["component_id"],
         "name": m["name"],
+        "planned_qty": planned,
+        "consumed_qty": consumed,
+        "deviation_qty": consumed - planned,
+        "deviation_pct": (consumed - planned) / planned * 100 if planned else None,
+    }
+
+
+def _line_group_row(g: dict) -> dict:
+    """Línea de LdM de una orden: primario y equivalentes sumados en la unidad de la línea."""
+    planned, consumed = g["planned_qty"], g["consumed_qty"]
+    return {
+        "group": g["group"],
+        "name": g["name"],
+        "uom": g["uom"],
+        "component_ids": g["components"],
         "planned_qty": planned,
         "consumed_qty": consumed,
         "deviation_qty": consumed - planned,
@@ -119,6 +135,7 @@ def _made(product: Product, params: ProductionAnalysisParams, date_to: date) -> 
                 "units": o["units"],
                 "rectified": o["rectified"],
                 "materials": [_material_row(m) for m in o["materials"]],
+                "line_groups": [_line_group_row(g) for g in o["line_groups"]],
             }
             for o in sorted(orders, key=lambda o: (o["day"], o["id"]))
         ],
