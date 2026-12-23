@@ -1923,7 +1923,9 @@ class ProductService:
         # El bloqueo evita que dos copias simultáneas dejen dos LdM nuevas en la misma variante.
         variants = {
             v.pk: v
-            for v in template.variants.select_for_update().filter(is_active=True).order_by("pk")
+            for v in template.variants.select_for_update(of=("self",))
+            .filter(is_active=True)
+            .order_by("pk")
         }
         try:
             target_ids = [int(pk) for pk in variant_ids] if variant_ids else list(variants)
