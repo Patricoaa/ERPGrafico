@@ -117,6 +117,20 @@ export interface WizardState {
     [key: string]: unknown
 }
 
+/** Línea enviada a `validate-cart/` (orden del carrito: el reparto entre equivalentes depende de él). */
+export interface CartValidationItem {
+    product_id: number
+    quantity: number
+    uom_id?: number | null
+}
+
+export interface CartValidationResult {
+    valid: boolean
+    /** Consumo agregado por id de material, en su unidad base. */
+    consumption: Record<string, number>
+    shortages: { component_id: number; component_name: string; required_qty: number; available_qty: number }[]
+}
+
 export interface CartItem extends Product {
     cartItemId: string
     qty: number

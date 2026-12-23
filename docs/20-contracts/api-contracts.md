@@ -1003,6 +1003,8 @@ Un componente aparece una sola vez en toda la LdM (primario o sustituto); un sus
 
 `GET /production/orders/{id}/material-options/` (permiso `view_workorder`) devuelve, por id de material con equivalentes, la lista `{component_id, component_name, is_current, is_primary, quantity, uom_name, available}`; `available` es el stock de la bodega de la OT sin lo retenido por otras OT abiertas, en la unidad del material.
 
+`POST /inventory/products/validate-cart/` (permiso `inventory.view_product`) valida el stock del carrito completo del POS. Cuerpo: `{"items": [{"product_id", "quantity", "uom_id"}]}` en el orden del carrito. Respuesta: `{"valid", "consumption": {"<material_id>": qty}, "shortages": [{"component_id", "component_name", "required_qty", "available_qty"}]}`. Suma el consumo de todos los ítems; por línea de LdM consume del primario y luego de cada equivalente por prioridad mientras alcance el stock, y lo que ningún material cubre queda en el primario como faltante. Disponible = en mano menos reservas (la cifra de `manufacturable_quantity`). El POS lo consulta al agregar o cambiar un ítem y usa su propio cálculo (`stock-calculator.ts`) solo como respaldo sin red y para los límites instantáneos; `inventory/tests/fixtures/cart_validation_parity.json` fija los casos que ambos resuelven igual.
+
 ---
 
 ## hr
