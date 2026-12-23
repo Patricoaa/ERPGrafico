@@ -97,7 +97,12 @@ export interface ProductCosts {
     kpis: CostsKpis
     series: CostsPoint[]
     purchases: { min: number | null; max: number | null; avg: number | null; count: number; items: CostsPurchaseItem[] }
-    bom: { lines: CostsBomLine[]; drivers: Array<{ component_id: number; name: string; delta: number }> } | null
+    bom: {
+        lines: CostsBomLine[]
+        drivers: Array<{ component_id: number; name: string; delta: number }>
+        /** Cheapest and dearest recipe over each line's equivalents; `null` without equivalents. Informative only. */
+        cost_range: { min: number; max: number } | null
+    } | null
     work_orders: CostsWorkOrder[]
     real_materials: CostsRealMaterial[]
 }

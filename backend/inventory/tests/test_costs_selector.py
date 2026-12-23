@@ -411,3 +411,31 @@ def test_real_materials_average_contribution_across_orders(env):
 
 def test_real_materials_empty_for_purchased(env):
     assert _costs(env)["real_materials"] == []
+
+
+def test_cost_range_spans_the_primary_and_its_equivalents(env):
+    from production.models import BillOfMaterialsLine, BillOfMaterialsLineSubstitute
+
+    paper = _component(env, "Papel", "50")
+    ink = _component(env, "Tinta", "10")
+    cheap = _component(env, "Papel B", "40")
+    dear = _component(env, "Papel C", "70")
+    _bom_with(env, [(paper, "2", env["uom"], None), (ink, "1", env["uom"], None)])
+    line = BillOfMaterialsLine.objects.get(component=paper)
+    BillOfMaterialsLineSubstitute.objects.create(
+        line=line, component=cheap, priority=1, quantity_factor=Decimal("1")
+    )
+    BillOfMaterialsLineSubstitute.objects.create(
+        line=line, component=dear, priority=2, quantity_factor=Decimal("1.5")
+    )
+    bom = _costs(env)["bom"]
+    # Papel x2: primary 100, cheap 80, dear 2 * 1.5 * 70 = 210; Tinta fixed at 10.
+    assert bom["cost_range"] == {"min": pytest.approx(90.0), "max": pytest.approx(220.0)}
+    # the standard cost is still the primary's
+    assert sum(item["cost"] for item in bom["lines"]) == pytest.approx(110.0)
+
+
+def test_cost_range_is_none_without_equivalents(env):
+    paper = _component(env, "Papel", "50")
+    _bom_with(env, [(paper, "2", env["uom"], None)])
+    assert _costs(env)["bom"]["cost_range"] is None

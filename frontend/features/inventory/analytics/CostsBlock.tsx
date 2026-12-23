@@ -151,7 +151,7 @@ function CostsBody({ data }: { data: ProductCosts }) {
             {(hasLdm || hasRealMaterials || hasOrders) && (
                 <div className="grid items-start gap-4 @[34rem]:grid-cols-2">
                     {hasRealMaterials && <RealMaterialsComposition materials={data.real_materials} />}
-                    {hasLdm && <LdmComposition lines={data.bom?.lines ?? []} />}
+                    {hasLdm && <LdmComposition lines={data.bom?.lines ?? []} costRange={data.bom?.cost_range} />}
                     {hasOrders && section("Órdenes de trabajo", "Costo real por orden", (
                         <Collection.Root collection={ordersCollection}>
                             <Collection.View frame="card" table={costsWorkOrdersViews.table} emptyTitle="Sin órdenes" emptyDescription="No hay órdenes terminadas en el periodo." />

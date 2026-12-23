@@ -25,7 +25,7 @@ interface CompositionItem {
 }
 
 /** Stacked bar of each item's share of the unit cost, with its figures below. */
-function CostComposition({ title, ariaPrefix, items }: { title: string; ariaPrefix: string; items: CompositionItem[] }) {
+function CostComposition({ title, ariaPrefix, items, footnote }: { title: string; ariaPrefix: string; items: CompositionItem[]; footnote?: string }) {
     const palette = useMemo(() => getChartPalette(), [])
     const ranked = useMemo(() => [...items].sort((a, b) => b.cost - a.cost), [items])
     const color = (index: number) => palette[index % palette.length]
@@ -62,18 +62,26 @@ function CostComposition({ title, ariaPrefix, items }: { title: string; ariaPref
                         </li>
                     ))}
                 </ul>
+                {footnote && <p className="text-xs text-muted-foreground">{footnote}</p>}
             </div>
         </ChartSection>
     )
 }
 
 /** "Composición de la LdM": the recipe valued at today's costs. */
-export function LdmComposition({ lines }: { lines: CostsBomLine[] }) {
+export function LdmComposition({ lines, costRange }: { lines: CostsBomLine[]; costRange?: { min: number; max: number } | null }) {
     const items = useMemo(
         () => lines.map((l) => ({ id: l.component_id, name: l.name, share_pct: l.share_pct, cost: l.cost, quantity: quantity(l), outsourced: l.is_outsourced })),
         [lines],
     )
-    return <CostComposition title="Composición de la LdM" ariaPrefix="Composición del costo de la LdM" items={items} />
+    return (
+        <CostComposition
+            title="Composición de la LdM"
+            ariaPrefix="Composición del costo de la LdM"
+            items={items}
+            footnote={costRange ? `Con equivalentes: ${formatMoney(costRange.min)} – ${formatMoney(costRange.max)} por unidad. Solo informativo: el costo estándar es el del primario.` : undefined}
+        />
+    )
 }
 
 /** "Materiales del costo real": what each material contributed to the average real cost per unit of the period's orders. */

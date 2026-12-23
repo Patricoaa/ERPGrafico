@@ -49,6 +49,7 @@ function costs(mode: CostsMode, over: Partial<ProductCosts> = {}): ProductCosts 
         bom: {
             lines: [{ component_id: 1, name: "Papel couché", qty_per_unit: 2, qty_display: 2, uom_singular: "Pliego", uom_plural: "Pliegos", unit_cost: 50, cost: 100, share_pct: 90.9, change_pct: 25, is_outsourced: false }],
             drivers: [{ component_id: 1, name: "Papel couché", delta: 20 }],
+            cost_range: null,
         },
         work_orders: [{ id: 5, number: "OT-0005", date: "2026-03-10", units: 10, unit_real_cost: 120, unit_bom_cost: 110, deviation_pct: 9.1 }],
         real_materials: [],
@@ -116,6 +117,14 @@ describe("CostsBlock", () => {
         expect(screen.getAllByText("Papel couché").length).toBeGreaterThan(0)
         expect(screen.getByText(/× 2 Pliegos/)).toBeInTheDocument()
         expect(screen.queryByText(/receta actual/)).not.toBeInTheDocument()
+    })
+
+    it("shows the cost range with equivalents as information only", () => {
+        const base = costs("manufactured_on_demand")
+        state.data = { ...base, bom: base.bom && { ...base.bom, cost_range: { min: 90, max: 220 } } }
+        render(<CostsBlock productId={7} period="12m" />)
+        expect(screen.getByText(/Con equivalentes:.*por unidad/)).toBeInTheDocument()
+        expect(screen.getByText(/Solo informativo/)).toBeInTheDocument()
     })
 
     it("lists the work orders with their prefixed number and unit cost", () => {
