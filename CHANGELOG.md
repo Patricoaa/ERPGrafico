@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.335](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.334...v0.4.335) (2026-12-23)
+
+
+### ✨ Features
+
+* **inventory:** rango de costo con equivalentes en el análisis de la LdM ([#834](https://github.com/Patricoaa/ERPGrafico/issues/834)) ([da13ce0](https://github.com/Patricoaa/ERPGrafico/commit/da13ce0d42ee0cfdbb96c1054becb55d2cae9e7a))
+
 ### [0.4.334](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.333...v0.4.334) (2026-12-23)
 
 
