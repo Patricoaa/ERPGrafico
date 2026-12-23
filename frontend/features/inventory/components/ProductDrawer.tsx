@@ -36,7 +36,7 @@ import { ProductManufacturingTab } from "./product/ProductManufacturingTab"
 import { ProductVariantsTab } from "./product/ProductVariantsTab"
 import { ProductInventoryTab } from "./product/ProductInventoryTab"
 import { ProductPriceEditor } from "./product/ProductPriceEditor"
-import { productSchema, type ProductFormValues } from "./product/schema"
+import { productSchema, variantSchema, type ProductFormValues } from "./product/schema"
 import type { Product as InventoryProduct } from "../types"
 
 
@@ -75,6 +75,14 @@ function toProductInitialData(product: InventoryProduct): ProductInitialData {
         manufacturable_quantity: product.manufacturable_quantity ?? undefined,
     }
 }
+
+/** Interruptores que una variante comparte con su plantilla (ADR-0238). */
+const SHARED_FLAGS = [
+    "track_inventory", "can_be_purchased", "allows_immediate_delivery",
+    "mfg_enable_prepress", "mfg_enable_press", "mfg_enable_postpress",
+    "mfg_prepress_design", "mfg_prepress_specs", "mfg_prepress_folio",
+    "mfg_press_offset", "mfg_press_digital", "mfg_postpress_finishing", "mfg_postpress_binding",
+] as const satisfies readonly (keyof ProductFormValues)[]
 
 export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCreated, lockedType, variantMode = false, recordPending = false }: ProductDrawerProps) {
     const modals = useOptionalGlobalModalActions()
@@ -154,7 +162,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
     }, [effectiveInitialData, lockedType])
 
     const form = useForm<ProductFormValues>({
-        resolver: zodResolver(productSchema) as unknown as Resolver<ProductFormValues>,
+        resolver: zodResolver(effectiveInitialData?.parent_template ? variantSchema : productSchema) as unknown as Resolver<ProductFormValues>,
         defaultValues: productDefaultValues,
     })
 
@@ -450,9 +458,9 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             if (data.code && data.code.trim()) {
                 formData.append('code', data.code.trim())
             }
-            formData.append('name', data.name)
-            formData.append('category', data.category)
-            formData.append('product_type', data.product_type)
+            // Una variante solo envía su nombre si se editó: reenviar el automático de una ficha
+            // abierta antes de renombrar la plantilla lo convertiría en personalizado (ADR-0238).
+            if (!data.parent_template || form.formState.dirtyFields.name) formData.append('name', data.name)
             // ADR-0163: precio base + ajustes como reglas; solo el bruto (ADR-0151).
             const pricing = pricingSubmitPayload(data.pricing, {
                 canBeSold: data.can_be_sold,
@@ -473,10 +481,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             }
 
             // Related IDs - Sanitization (Avoid sending empty strings which can cause 400 errors)
-            appendValid('category', data.category)
-            appendValid('uom', data.uom)
-            appendValid('sale_uom', data.sale_uom)
-            appendValid('purchase_uom', data.purchase_uom)
             appendValid('receiving_warehouse', data.receiving_warehouse)
 
             if (data.preferred_supplier && data.preferred_supplier !== 'undefined') {
@@ -485,28 +489,20 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                 formData.append('preferred_supplier', '') // Clear preferred supplier
             }
 
-            if (data.allowed_sale_uoms && data.allowed_sale_uoms.length > 0) {
-                data.allowed_sale_uoms.forEach(id => formData.append('allowed_sale_uoms', id))
-            }
-            formData.append('track_inventory', data.track_inventory ? 'true' : 'false')
             formData.append('can_be_sold', data.can_be_sold ? 'true' : 'false')
-            formData.append('can_be_purchased', data.can_be_purchased ? 'true' : 'false')
-
             formData.append('has_bom', data.has_bom ? 'true' : 'false')
-            formData.append('mfg_enable_prepress', data.mfg_enable_prepress ? 'true' : 'false')
-            formData.append('mfg_enable_press', data.mfg_enable_press ? 'true' : 'false')
-            formData.append('mfg_enable_postpress', data.mfg_enable_postpress ? 'true' : 'false')
-            formData.append('mfg_prepress_design', data.mfg_prepress_design ? 'true' : 'false')
-            formData.append('mfg_prepress_specs', data.mfg_prepress_specs ? 'true' : 'false')
-            formData.append('mfg_prepress_folio', data.mfg_prepress_folio ? 'true' : 'false')
-            formData.append('mfg_press_offset', data.mfg_press_offset ? 'true' : 'false')
-            formData.append('mfg_press_digital', data.mfg_press_digital ? 'true' : 'false')
-            formData.append('mfg_postpress_finishing', data.mfg_postpress_finishing ? 'true' : 'false')
-            formData.append('mfg_postpress_binding', data.mfg_postpress_binding ? 'true' : 'false')
-            formData.append('allows_immediate_delivery', data.allows_immediate_delivery ? 'true' : 'false')
+            // ADR-0238: lo compartido se define en la plantilla; una variante no lo envía.
+            if (!data.parent_template) {
+                formData.append('product_type', data.product_type)
+                appendValid('category', data.category)
+                appendValid('uom', data.uom)
+                appendValid('sale_uom', data.sale_uom)
+                appendValid('purchase_uom', data.purchase_uom)
+                data.allowed_sale_uoms.forEach(id => formData.append('allowed_sale_uoms', id))
+                SHARED_FLAGS.forEach((flag) => formData.append(flag, data[flag] ? 'true' : 'false'))
+            }
             formData.append('has_variants', data.has_variants ? 'true' : 'false')
             if (data.parent_template) formData.append('parent_template', data.parent_template)
-            if (data.variant_display_name) formData.append('variant_display_name', data.variant_display_name)
             if (data.attribute_values && data.attribute_values.length > 0) {
                 data.attribute_values.forEach(v => formData.append('attribute_values', v))
             }

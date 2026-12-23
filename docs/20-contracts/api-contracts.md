@@ -487,11 +487,15 @@ Request schema (create/update key fields — partial; see serializer for full sc
   "has_bom": "boolean",
   "allows_immediate_delivery": "boolean — «Permite entrega inmediata» (ADR-0204); antes mfg_auto_finalize",
   "attribute_values": "array<number> (attribute value IDs)",
-  "variant_display_name": "string | null",
+  "variant_display_name": "string | null (solo lectura) — nombre escrito a mano de una variante; null = automático (ADR-0238)",
   "variant_generation_selection": "array<{attribute: number, values: number[]}> (optional; only for initial template variant generation)",
   "boms": "created separately via /api/production/boms/ after the product exists"
 }
 ```
+
+Nombre de una variante ([ADR-0238](../10-architecture/adr/0238-nombre-y-datos-de-las-variantes.md)): `name` es el nombre completo, «Plantilla (Valor, Valor)». En `PUT`/`PATCH` de una variante es opcional: ausente no cambia nada y vacío o `null` vuelve al automático. En los demás productos sigue siendo obligatorio.
+
+Datos compartidos (`inventory/variant_sharing.py`): categoría, tipo, unidades, `can_be_purchased`, `track_inventory`, `allows_immediate_delivery` y `mfg_*` se editan en la plantilla y llegan a sus variantes al guardarla. En una variante, cambiarlos responde `400` y `category` es opcional. Responde `400` cambiar el tipo de una plantilla con variantes, o su unidad o control de inventario si una variante ya tiene movimientos.
 
 Initial variant generation is part of the product create transaction: when `has_variants` is true and a selection is provided, all requested variants are created or the product creation is rolled back. Later variant generation uses `POST /api/inventory/products/{id}/generate_variants/`. Price rules and BOMs remain separate, optional resources created after the product has an ID.
 
@@ -1010,7 +1014,7 @@ Reparto entre equivalentes (ADR-0237, #833): al crear la OT, si ningún material
 
 `POST /production/orders/{id}/add-group-material/` (permiso `change_workorder`; cuerpo `{"material_id", "component_id"}`) solo en la etapa de rectificación: agrega al grupo de `material_id` una fila del primario o de un equivalente con planificado 0 (la cantidad real se declara luego con la rectificación). Rechaza otra etapa, componentes ajenos a la línea y materiales que ya tienen fila. Responde con la OT.
 
-`POST /inventory/products/validate-cart/` (permiso `inventory.view_product`) valida el stock del carrito completo del POS. Cuerpo: `{"items": [{"product_id", "quantity", "uom_id"}]}` en el orden del carrito. Respuesta: `{"valid", "consumption": {"<material_id>": qty}, "shortages": [{"component_id", "component_name", "required_qty", "available_qty"}]}`. Suma el consumo de todos los ítems; por línea de LdM consume del primario y luego de cada equivalente por prioridad mientras alcance el stock, y lo que ningún material cubre queda en el primario como faltante. Disponible = en mano menos reservas (la cifra de `manufacturable_quantity`). El POS lo consulta al agregar o cambiar un ítem y usa su propio cálculo (`stock-calculator.ts`) solo como respaldo sin red y para los límites instantáneos; `inventory/tests/fixtures/cart_validation_parity.json` fija los casos que ambos resuelven igual.
+`POST /inventory/products/validate-cart/` (permiso `inventory.view_product`) valida el stock del carrito completo del POS. Cuerpo: `{"items": [{"product_id", "quantity", "uom_id"}]}` en el orden del carrito. Respuesta: `{"valid", "consumption": {"<material_id>": qty}, "shortages": [{"component_id", "component_name", "required_qty", "available_qty"}], "unsellable": [{"product_id", "reason"}]}`. `unsellable` lista los productos apagados para venta, archivados o que son plantilla; con alguno, `valid` es `false`, y crear la venta con ellos responde `400` (misma regla, `inventory/sellable.py`). El POS lo vuelve a consultar antes de pedir el cobro. Suma el consumo de todos los ítems; por línea de LdM consume del primario y luego de cada equivalente por prioridad mientras alcance el stock, y lo que ningún material cubre queda en el primario como faltante. Disponible = en mano menos reservas (la cifra de `manufacturable_quantity`). El POS lo consulta al agregar o cambiar un ítem y usa su propio cálculo (`stock-calculator.ts`) solo como respaldo sin red y para los límites instantáneos; `inventory/tests/fixtures/cart_validation_parity.json` fija los casos que ambos resuelven igual.
 
 ---
 

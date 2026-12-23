@@ -83,11 +83,12 @@ export type PricingAdjustmentFormValues = z.infer<typeof adjustmentSchema>
 export type ProductPricingFormValues = z.infer<typeof productPricingSchema>
 export type VariantPricingBase = z.infer<typeof variantPricingBaseSchema>
 
-export const productSchema = z.object({
+/** El nombre es lo único que cambia entre un producto y una variante. */
+const buildProductSchema = (name: z.ZodString) => z.object({
     code: z.string().optional().or(z.literal("")),
     internal_code: z.string().optional().or(z.literal("")),
     barcodes: barcodesSchema,
-    name: z.string().min(2, "Nombre requerido"),
+    name,
     category: z.string().min(1, "Categoría requerida"),
     product_type: z.string().min(1, "Tipo requerido"),
     pricing: productPricingSchema.default({ base: { mode: "FIXED", gross: 0 }, adjustments: [] }),
@@ -192,8 +193,9 @@ export const productSchema = z.object({
     path: ["allowed_sale_uoms"]
 }).refine((data) => {
     // If express production is enabled, at least one BOM must exist
-    // EXCEPTION: If has_variants is true, BOMs are on the variants, not the parent
-    if (data.allows_immediate_delivery && !data.has_variants && (!data.boms || data.boms.length === 0)) {
+    // EXCEPTION: If has_variants is true, BOMs are on the variants, not the parent. A variant is
+    // born without one (ADR-0238): it can be saved, and the server blocks its orders until then.
+    if (data.allows_immediate_delivery && !data.has_variants && !data.parent_template && (!data.boms || data.boms.length === 0)) {
         return false;
     }
     return true;
@@ -202,7 +204,7 @@ export const productSchema = z.object({
     path: ["boms"]
 }).refine((data) => {
     // If express production is enabled, BOMs must have lines
-    if (data.allows_immediate_delivery && !data.has_variants && data.boms && data.boms.some(bom => !bom.lines || bom.lines.length === 0)) {
+    if (data.allows_immediate_delivery && !data.has_variants && !data.parent_template && data.boms && data.boms.some(bom => !bom.lines || bom.lines.length === 0)) {
         return false;
     }
     return true;
@@ -210,5 +212,10 @@ export const productSchema = z.object({
     message: "La lista de materiales debe tener al menos un componente",
     path: ["boms"]
 })
+
+export const productSchema = buildProductSchema(z.string().min(2, "Nombre requerido"))
+
+/** Variante (ADR-0238): el nombre vacío vuelve al automático, «Plantilla (Valor, Valor)». */
+export const variantSchema = buildProductSchema(z.string())
 
 export type ProductFormValues = z.infer<typeof productSchema>

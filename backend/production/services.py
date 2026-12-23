@@ -173,7 +173,9 @@ class WorkOrderService:
 
         delivery_with_wh = sale_line.order.deliveries.filter(warehouse__isnull=False).first()
         work_order = WorkOrder.objects.create(
-            description=f"{product.name} - {EntityPrefix.SALE_ORDER}-{sale_line.order.number}",
+            description=(
+                f"{product.name[:200]} - {EntityPrefix.SALE_ORDER}-{sale_line.order.number}"
+            ),
             sale_order=sale_line.order,
             sale_line=sale_line,
             related_note=getattr(sale_line, "related_note", None),
@@ -307,7 +309,9 @@ class WorkOrderService:
         work_order = WorkOrderService.create_manual(
             product=product,
             quantity=quantity,
-            description=f"Reposición {product.name} - {EntityPrefix.SALE_ORDER}-{order.number}",
+            description=(
+                f"Reposición {product.name[:200]} - {EntityPrefix.SALE_ORDER}-{order.number}"
+            ),
             uom=product.uom,
             warehouse=WorkOrderService._default_warehouse(),
             origin_notes=(
@@ -405,7 +409,7 @@ class WorkOrderService:
 
         # Create OT with delivered quantity
         work_order = WorkOrder.objects.create(
-            description=f"{product.name} - Despacho {delivery_line.delivery.number}",
+            description=f"{product.name[:200]} - Despacho {delivery_line.delivery.number}",
             sale_order=sale_line.order,
             sale_line=sale_line,
             related_note=related_note,

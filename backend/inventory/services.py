@@ -28,6 +28,15 @@ from .models import (
 )
 from .pricing_engine import NoBasePrice, PriceResolution  # noqa: F401  (reexport: ADR-0163)
 from .pricing_write import apply_product_pricing, ensure_sellable_has_base
+from .variant_naming import refresh_auto_names, set_variant_name
+from .variant_sharing import (
+    VARIANT_INITIAL_FIELDS,
+    VARIANT_SHARED_FIELDS,
+    assert_shared_fields_are_kept,
+    assert_type_is_kept,
+    frozen_values,
+    propagate_to_variants,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -1241,7 +1250,10 @@ class ProductService:
         pricing = validated_data.pop("pricing", None)
         barcodes = validated_data.pop("barcodes", None)
 
-        product = Product.objects.create(**validated_data)
+        product = Product(**validated_data)
+        if product.parent_template_id:
+            set_variant_name(product, product.name, attribute_values)
+        product.save()
         check_sku_is_not_a_barcode(product)
         sync_barcodes(product, barcodes)
         apply_product_pricing(product, pricing)
@@ -1290,9 +1302,24 @@ class ProductService:
         pricing = validated_data.pop("pricing", None)
         barcodes = validated_data.pop("barcodes", None)
 
+        if instance.parent_template_id:
+            assert_shared_fields_are_kept(instance, validated_data, allowed_sale_uoms)
+        else:
+            assert_type_is_kept(instance, validated_data)
+        previous_name = instance.name
+        previous_can_be_sold = instance.can_be_sold
+        previous_frozen = frozen_values(instance)
         # Standard scalar update
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
+        if instance.parent_template_id and (
+            "name" in validated_data or attribute_values is not None
+        ):
+            values = attribute_values
+            if values is None:
+                values = instance.attribute_values.all()
+            requested = validated_data.get("name", instance.variant_display_name)
+            set_variant_name(instance, requested, values)
         instance.save()
         if "code" in validated_data:
             check_sku_is_not_a_barcode(instance)
@@ -1310,26 +1337,14 @@ class ProductService:
                 raise ValidationError("Active la opción de variantes antes de generarlas.")
             ProductService.generate_variants(instance, variant_generation_selection)
 
-        # Propagate parent-level fields to child variants (only for template products)
-        _VARIANT_SYNC_FIELDS = {
-            "uom",
-            "purchase_uom",
-            "can_be_sold",
-            "can_be_purchased",
-            "category",
-            "track_inventory",
-        }
-        _changed_sync = {k: v for k, v in validated_data.items() if k in _VARIANT_SYNC_FIELDS}
-        if (_changed_sync or allowed_sale_uoms is not None) and not instance.parent_template_id:
-            _children = list(instance.variants.all())
-            if _children:
-                for _child in _children:
-                    for _field, _value in _changed_sync.items():
-                        setattr(_child, _field, _value)
-                    _child.save()
-                if allowed_sale_uoms is not None:
-                    for _child in _children:
-                        _child.allowed_sale_uoms.set(instance.allowed_sale_uoms.all())
+        if not instance.parent_template_id:
+            propagate_to_variants(
+                instance,
+                before=previous_frozen,
+                can_be_sold_changed=instance.can_be_sold != previous_can_be_sold,
+            )
+            if instance.name != previous_name:
+                refresh_auto_names(Product.objects.filter(parent_template=instance))
 
         # BOM sync: delete missing, update existing, create new
         if boms_data is not None:
@@ -1778,6 +1793,38 @@ class ProductService:
         return {"available": all_available, "details": details}
 
     @staticmethod
+    @transaction.atomic
+    def create_variant(
+        template: Product, values, *, name: str | None = None, sale_uoms=None, **own
+    ) -> Product:
+        """Crea una variante de ``template`` con ``values`` (ADR-0238).
+
+        Única vía para crear una variante a partir de su plantilla: la usan la app y los datos de
+        demostración. ``own`` son datos propios de la variante (p. ej. ``code``). ``sale_uoms``
+        evita releer las unidades permitidas de la plantilla al crear varias.
+        """
+        fields = {f: getattr(template, f) for f in VARIANT_SHARED_FIELDS + VARIANT_INITIAL_FIELDS}
+        variant = Product(parent_template=template, **{**fields, **own})
+        set_variant_name(variant, name, values)
+        variant.save()  # ADR-0163: nace sin BASE propia (INHERIT): su precio es el de la plantilla.
+        variant.attribute_values.set(values)
+        if sale_uoms is None:
+            sale_uoms = list(template.allowed_sale_uoms.all())
+        if sale_uoms:
+            variant.allowed_sale_uoms.set(sale_uoms)
+        return variant
+
+    @staticmethod
+    @transaction.atomic
+    def update_attribute_value(value: ProductAttributeValue, data: dict) -> ProductAttributeValue:
+        """Guarda un valor de atributo y actualiza el nombre automático de sus variantes."""
+        for attr, new in data.items():
+            setattr(value, attr, new)
+        value.save()
+        refresh_auto_names(Product.objects.filter(attribute_values=value))
+        return value
+
+    @staticmethod
     def generate_variants(template: Product, selection: list) -> dict:
         """
         Generates product variants for a given template and attribute selection.
@@ -1843,6 +1890,7 @@ class ProductService:
         created_count = 0
         skipped_count = 0
 
+        sale_uoms = list(template.allowed_sale_uoms.all())
         with transaction.atomic():
             for combo in combinations:
                 signature = frozenset(val.pk for val in combo)
@@ -1850,27 +1898,7 @@ class ProductService:
                     skipped_count += 1
                     continue
 
-                # Create the variant
-                variant = Product.objects.create(
-                    name=template.name,
-                    category=template.category,
-                    product_type=template.product_type,
-                    uom=template.uom,
-                    sale_uom=template.sale_uom,
-                    purchase_uom=template.purchase_uom,
-                    receiving_warehouse=template.receiving_warehouse,
-                    track_inventory=template.track_inventory,
-                    can_be_sold=template.can_be_sold,
-                    can_be_purchased=template.can_be_purchased,
-                    parent_template=template,
-                    cost_price=template.cost_price,
-                    allows_immediate_delivery=template.allows_immediate_delivery,
-                    mfg_enable_prepress=template.mfg_enable_prepress,
-                    mfg_enable_press=template.mfg_enable_press,
-                    mfg_enable_postpress=template.mfg_enable_postpress,
-                )  # ADR-0163: nace sin BASE propia (INHERIT): su precio es el de la plantilla.
-                variant.attribute_values.set(combo)
-                variant.save()  # Triggers display name generation
+                ProductService.create_variant(template, combo, sale_uoms=sale_uoms)
                 existing_signatures.add(signature)
 
                 created_count += 1

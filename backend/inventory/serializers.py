@@ -25,6 +25,7 @@ from .models import (
     Warehouse,
 )
 from .pricing_write import save_adjustment_rule
+from .sellable import counts_for_template
 from .services import ProductService, net_write_to_gross
 
 logger = logging.getLogger(__name__)
@@ -178,6 +179,9 @@ class ProductAttributeValueSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProductAttributeValue
         fields = ["id", "attribute", "attribute_name", "value"]
+
+    def update(self, instance, validated_data):
+        return ProductService.update_attribute_value(instance, validated_data)
 
 
 class ProductCategorySerializer(EditLockDetailMixin, serializers.ModelSerializer):
@@ -691,7 +695,9 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
         """
         if not obj.has_variants:
             return None
-        prices = [_annotated_list_price(v)[0] for v in obj.variants.all()]
+        prices = [
+            _annotated_list_price(v)[0] for v in obj.variants.all() if counts_for_template(obj, v)
+        ]
         prices = [p for p in prices if p is not None and p > 0]
         return _float_or_none(min(prices)) if prices else None
 
@@ -703,6 +709,8 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
             return None
         total = 0.0
         for variant in obj.variants.all():
+            if not counts_for_template(obj, variant):
+                continue
             stock = getattr(variant, "annotated_current_stock", None)
             reserved = getattr(variant, "annotated_qty_reserved", None)
             if stock is None or reserved is None:
@@ -845,6 +853,17 @@ class ProductWriteSerializer(serializers.ModelSerializer):
             "barcodes",
             "parent_template",
         ]
+        # ADR-0238: el nombre de una variante se escribe en `name`; el servicio decide si es propio.
+        read_only_fields = ["variant_display_name"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if getattr(self.instance, "parent_template_id", None):
+            # En una variante, vacío significa «nombre automático» y ausente, «no cambiar».
+            self.fields["name"].required = False
+            self.fields["name"].allow_null = True
+            # La categoría se define en la plantilla: la ficha de una variante no la envía.
+            self.fields["category"].required = False
 
     def validate(self, data):
         from .validators import ProductValidator
