@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.339](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.338...v0.4.339) (2026-12-23)
+
+
+### ✨ Features
+
+* **inventory:** ver y restaurar variantes archivadas ([#851](https://github.com/Patricoaa/ERPGrafico/issues/851)) ([48fab28](https://github.com/Patricoaa/ERPGrafico/commit/48fab281bcc90e30e5ba461eac6f1ec083285953))
+
 ### [0.4.338](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.337...v0.4.338) (2026-12-23)
 
 ### [0.4.337](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.336...v0.4.337) (2026-12-23)
