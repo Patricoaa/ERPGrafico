@@ -29,9 +29,8 @@ export function useVariants({ productId, enabled = true, activeOnly = true, extr
             const params = new URLSearchParams()
             params.append('parent_template', productId.toString())
             params.append('show_technical_variants', 'true')
-            if (activeOnly) {
-                params.append('is_active', 'true')
-            }
+            // Sin `is_active` el servidor devuelve solo activas: las archivadas se piden con `all`.
+            params.append('is_active', activeOnly ? 'true' : 'all')
             params.append('page_size', '200')
 
             Object.entries(extraParams).forEach(([key, value]) => {
