@@ -2,6 +2,26 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.333](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.332...v0.4.333) (2026-12-23)
+
+
+### 🐛 Bug Fixes
+
+* **production:** el selector de equivalentes no usa espaciado manual entre campos ([c23950c](https://github.com/Patricoaa/ERPGrafico/commit/c23950c7ec76b8afad9734f5e755dd74ab8add9f))
+
+
+### ✨ Features
+
+* **production:** cambio manual del material equivalente en la OT (fase 3, [#832](https://github.com/Patricoaa/ERPGrafico/issues/832)) ([5f5fd13](https://github.com/Patricoaa/ERPGrafico/commit/5f5fd133fef830d58dbb5c375bda93730a99eed7))
+* **production:** el análisis de órdenes agrupa los materiales de una misma línea de LdM (fase 3, [#832](https://github.com/Patricoaa/ERPGrafico/issues/832)) ([e0d82db](https://github.com/Patricoaa/ERPGrafico/commit/e0d82dba2a8a28f39d6e7d91bad1c951b6177b43))
+
+
+### 💅 Styling
+
+* acorta un docstring de test (gate de Ruff) ([8a7ff87](https://github.com/Patricoaa/ERPGrafico/commit/8a7ff878f6c4f4c20ddd3249efcf817f71024cd9))
+* formato y longitud de línea para el gate de Ruff ([8c66dab](https://github.com/Patricoaa/ERPGrafico/commit/8c66dab0808e00764be3ef354ad17a88e2ad7f4e))
+* restituye la firma del test y deja el docstring dentro del límite ([b96cdd9](https://github.com/Patricoaa/ERPGrafico/commit/b96cdd968a5b5a750dea9adf38448bb46f5ba712))
+
 ### [0.4.332](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.331...v0.4.332) (2026-12-23)
 
 
