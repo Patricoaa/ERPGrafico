@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.336](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.335...v0.4.336) (2026-12-23)
+
+
+### 📚 Documentation
+
+* **adr:** ADR-0237 pasa a Accepted con el estado de la implementación ([#825](https://github.com/Patricoaa/ERPGrafico/issues/825)) ([feb06f9](https://github.com/Patricoaa/ERPGrafico/commit/feb06f9b26c5e66b1c2e7adb9d05ca971b606f04))
+
 ### [0.4.335](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.334...v0.4.335) (2026-12-23)
 
 
