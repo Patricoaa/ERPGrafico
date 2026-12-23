@@ -295,7 +295,7 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0234](0234-ot-modal-sin-pestana.md) | La OT es un modal y no ocupa pestaña | Proposed |
 | [0235](0235-riel-colapsable.md) | Riel de módulos colapsable y etiquetas cortas | Proposed |
 | [0236](0236-pulido-por-pantalla-tarjetas-formularios-foco.md) | Franja de tarjeta solo con imagen, rojo como excepción y foco inicial del drawer | Proposed |
-| [0237](0237-productos-equivalentes-en-ldm.md) | Productos equivalentes (sustitutos) por línea de LdM | Proposed |
+| [0237](0237-productos-equivalentes-en-ldm.md) | Productos equivalentes (sustitutos) por línea de LdM | Accepted |
 | [0238](0238-nombre-y-datos-de-las-variantes.md) | Nombre completo de las variantes y datos que toman de su plantilla | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.
