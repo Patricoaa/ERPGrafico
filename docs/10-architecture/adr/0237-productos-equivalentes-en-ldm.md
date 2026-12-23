@@ -1,7 +1,7 @@
 ---
 id: 0237
 title: Productos equivalentes (sustitutos) por línea de LdM
-status: Proposed
+status: Accepted
 date: 2026-12-21
 author: production-team
 ---
@@ -81,3 +81,13 @@ La fase 5 es la de menor riesgo y puede adelantarse.
 - I14: los sustitutos y su stock se precargan en `product_stock_queryset`, `list_products`, `check_availability` y `build_stock_context`; cada ruta lleva un test de número de consultas. `get_manufacturable_quantity` no puede hacer consultas por sustituto.
 - Una línea de LdM puede terminar con varias filas en la OT (fase 4): las vistas de la OT, la rectificación y el costeo real agrupan por la clave de grupo.
 - Sin verificar en la revisión: permisos de los sustitutos (se heredan de LdM y producto) y el editor anidado de LdM del frontend.
+
+## Estado de la implementación (2026-12-23)
+
+Aceptado con las seis fases mergeadas (#829–#834; PRs #841, #842, #845–#849). Diferencias respecto del diseño y lo que queda:
+
+- La OT guarda el factor de equivalencia (`WorkOrderMaterial.equivalence_factor`) además de la clave de grupo, para agrupar cantidades en términos del primario sin recalcular costos. El análisis de producción agrupa por cantidad, no por costo.
+- El rango de costo de la fase 5 sale en `bom.cost_range` del análisis de costos; el costo estándar sigue siendo el del primario.
+- Fase 4: la rectificación agrega al grupo una fila con planificado 0 mediante `POST /production/orders/{id}/add-group-material/`. **Falta su interfaz.**
+- Ninguna fase se ha probado en navegador (POS, selector de la OT, reparto, análisis agrupado, rango de costo).
+- #839 (retirar el ignore de pip-audit de pillow) queda fuera del ADR y abierta.
