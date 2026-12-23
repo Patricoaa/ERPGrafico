@@ -17,7 +17,7 @@ export interface ProductBasicInfoProps {
 }
 
 import { ProductImageUpload } from "./ProductImageUpload"
-import { VariantSharedNote } from "./VariantSharedNote"
+import { VariantSharedPanel } from "./VariantSharedPanel"
 
 export function ProductBasicInfo({ form, isEditing, imagePreview, setImagePreview, lockedType }: ProductBasicInfoProps) {
     const productType = form.watch("product_type")
@@ -187,7 +187,7 @@ export function ProductBasicInfo({ form, isEditing, imagePreview, setImagePrevie
                     />
                 </FormGrid.Item>
             </FormGrid>
-            {templateId !== null && <VariantSharedNote templateId={templateId} what="El tipo, la categoría y la disponibilidad para compra" />}
+            {templateId !== null && <VariantSharedPanel templateId={templateId} what="El tipo, la categoría y la disponibilidad para compra" />}
         </FormStack>
     )
 }

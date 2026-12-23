@@ -14,7 +14,7 @@ import { type ProductInitialData } from "@/types/forms"
 import { cn } from "@/lib/utils"
 import { Switch } from "@/components/ui/switch"
 
-import { VariantSharedNote } from "./VariantSharedNote"
+import { VariantSharedPanel } from "./VariantSharedPanel"
 import { useBOMs } from "../../hooks/useBOMs"
 import type { BOM, ProductMinimal } from "@/features/production"
 import { useState, lazy, Suspense } from "react"
@@ -108,7 +108,7 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                 </Section>
 
                 <Section title="Etapas de fabricación" icon={Layers}>
-                    {templateId !== null && <VariantSharedNote templateId={templateId} what="Las etapas y los ajustes de producción" />}
+                    {templateId !== null && <VariantSharedPanel templateId={templateId} what="Las etapas y los ajustes de producción" />}
                     {isExpress && (
                         <Section.Note>
                             Con alguna etapa activa, las ventas irán al taller salvo que se desactiven al vender.

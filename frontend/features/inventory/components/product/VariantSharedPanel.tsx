@@ -4,14 +4,14 @@ import { Section } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { useOptionalGlobalModalActions } from "@/components/providers/GlobalModalProvider"
 
-interface VariantSharedNoteProps {
+interface VariantSharedPanelProps {
     templateId: number
     /** Qué se comparte en este tab, p. ej. «La categoría y el tipo». */
     what: string
 }
 
 /** ADR-0238: en una variante, los datos compartidos se ven pero se editan en la plantilla. */
-export function VariantSharedNote({ templateId, what }: VariantSharedNoteProps) {
+export function VariantSharedPanel({ templateId, what }: VariantSharedPanelProps) {
     const modals = useOptionalGlobalModalActions()
     return (
         <Section.Note>

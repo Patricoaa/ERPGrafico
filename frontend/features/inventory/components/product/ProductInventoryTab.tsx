@@ -5,7 +5,7 @@ import {Package, Warehouse} from "lucide-react"
 import { type UseFormReturn } from "react-hook-form"
 import { type ProductFormValues } from "./schema"
 import { ProductBarcodesPanel } from "./ProductBarcodesPanel"
-import { VariantSharedNote } from "./VariantSharedNote"
+import { VariantSharedPanel } from "./VariantSharedPanel"
 import { FormStack, LabeledSwitch, MultiSelectTagInput, Section, fadeInClass } from "@/components/shared"
 import { UoMSelector, WarehouseSelector, AdvancedContactSelector } from "@/components/selectors"
 import { cn } from "@/lib/utils"
@@ -121,7 +121,7 @@ export function ProductInventoryTab({ form, initialData, uoms = [], isEditing }:
                                 }}
                             />
                         )}
-                        {templateId !== null && <VariantSharedNote templateId={templateId} what="Las unidades y el seguimiento de inventario" />}
+                        {templateId !== null && <VariantSharedPanel templateId={templateId} what="Las unidades y el seguimiento de inventario" />}
                     </FormStack>
                 </div>
 
