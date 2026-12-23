@@ -4,6 +4,7 @@ from functools import cached_property
 from rest_framework import serializers
 
 from inventory.product_traits import is_stocked_goods
+from inventory.sellable import unsellable_reason
 from sales.fulfillment import fulfillment_mode_of
 from sales.selectors import SaleOrderSelector
 from sales.services import SalesService
@@ -442,6 +443,13 @@ class CreateSaleOrderSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "number", "status", "journal_entry"]
 
     def validate(self, attrs):
+        # Solo al crear: una orden existente conserva líneas de productos retirados después.
+        if self.instance is None:
+            for line in attrs.get("lines", []):
+                product = line.get("product")
+                reason = unsellable_reason(product) if product else None
+                if reason:
+                    raise serializers.ValidationError(reason)
         settings = SalesSettings.get_solo()
         if settings and settings.restrict_stock_sales:
             for line in attrs.get("lines", []):

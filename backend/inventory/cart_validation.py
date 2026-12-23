@@ -16,6 +16,8 @@ from decimal import Decimal
 
 from django.db.models import Prefetch, Sum
 
+from .sellable import unsellable_reason
+
 EPSILON = 0.0001
 _PENDING_EPSILON = 1e-9
 
@@ -123,11 +125,12 @@ def validate_cart(items):
     """Consumo total del carrito y faltantes.
 
     ``items``: ``[{"product_id", "quantity", "uom_id"}]`` en el orden del carrito. Devuelve
-    ``{"valid", "consumption": {product_id: qty}, "shortages": [...]}``.
+    ``{"valid", "consumption": {product_id: qty}, "shortages": [...], "unsellable": [...]}``.
+    ``unsellable`` son los productos que la venta rechazaría (`inventory.sellable`).
     """
     parsed = _parse_items(items)
     if not parsed:
-        return {"valid": True, "consumption": {}, "shortages": []}
+        return {"valid": True, "consumption": {}, "shortages": [], "unsellable": []}
 
     products, uoms, stocked = _load(parsed)
     consumption = defaultdict(float)  # solo se escribe con consumo real; leer con .get
@@ -179,8 +182,14 @@ def validate_cart(items):
                     "available_qty": round(available, 4),
                 }
             )
+    unsellable = [
+        {"product_id": product.id, "reason": reason}
+        for product in products.values()
+        if (reason := unsellable_reason(product))
+    ]
     return {
-        "valid": not shortages,
+        "valid": not shortages and not unsellable,
         "consumption": {pid: round(q, 6) for pid, q in consumption.items()},
         "shortages": shortages,
+        "unsellable": unsellable,
     }
