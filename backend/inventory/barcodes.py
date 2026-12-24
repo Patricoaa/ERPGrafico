@@ -58,16 +58,28 @@ def _check_free(product: Product, code: str) -> None:
         raise _error(f"El código «{code}» ya pertenece a {owner.internal_code} - {owner.name}.")
 
 
+def _clear_barcodes_cache(product: Product) -> None:
+    # La respuesta del alta/edición no debe leer la lista precargada antes de escribir.
+    getattr(product, "_prefetched_objects_cache", {}).pop("barcodes", None)
+
+
+def release_barcodes(product: Product, entries) -> None:
+    """Quita de ``product`` los códigos que no están en ``entries``."""
+    wanted = _clean(entries)
+    removed = [b.pk for b in product.barcodes.all() if b.code.lower() not in wanted]
+    if removed:
+        ProductBarcode.objects.filter(pk__in=removed).delete()
+        _clear_barcodes_cache(product)
+
+
 def sync_barcodes(product: Product, entries) -> None:
     """Deja en ``product`` exactamente los códigos de ``entries``. ``None`` no toca nada."""
     if entries is None:
         return
+    release_barcodes(product, entries)
     wanted = _clean(entries)
     current = {barcode.code.lower(): barcode for barcode in product.barcodes.all()}
 
-    ProductBarcode.objects.filter(
-        pk__in=[barcode.pk for key, barcode in current.items() if key not in wanted]
-    ).delete()
     for key, (code, description) in wanted.items():
         barcode = current.get(key)
         if barcode is None:
@@ -76,8 +88,7 @@ def sync_barcodes(product: Product, entries) -> None:
         elif (barcode.code, barcode.description) != (code, description):
             barcode.code, barcode.description = code, description
             barcode.save(update_fields=["code", "description"])
-    # La respuesta del alta/edición no debe leer la lista precargada antes de escribir.
-    getattr(product, "_prefetched_objects_cache", {}).pop("barcodes", None)
+    _clear_barcodes_cache(product)
 
 
 def check_sku_is_not_a_barcode(product: Product) -> None:

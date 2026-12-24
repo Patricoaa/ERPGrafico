@@ -591,8 +591,8 @@ def test_variant_updates_multipart_with_nested_pricing_string(api, template, var
     assert variant.pricing_rules.get(layer=BASE, active=True).fixed_price_gross == Decimal("2380")
 
 
-def test_variant_updates_only_apply_pricing(api, template, variant):
-    """En esta fase `variant_updates[i]` procesa solo `id` + `pricing`; el resto se ignora."""
+def test_variant_updates_ignore_what_is_not_theirs(api, template, variant):
+    """`variant_updates[i]` procesa `name`, `code`, `barcodes` y `pricing`; el resto se ignora."""
     from production.models import BillOfMaterials
 
     template_bom = BillOfMaterials.objects.create(
@@ -621,7 +621,7 @@ def test_variant_updates_only_apply_pricing(api, template, variant):
     assert template.boms.get().pk == template_bom.pk
     before = Product.objects.get(pk=variant.pk)
     assert (before.code, before.has_bom, before.sale_uom_id) == (
-        variant.code,
+        "NUEVO",
         variant.has_bom,
         variant.sale_uom_id,
     )

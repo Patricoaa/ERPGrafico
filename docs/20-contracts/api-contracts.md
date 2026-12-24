@@ -541,7 +541,7 @@ Precio de venta ([ADR-0163](../10-architecture/adr/0163-precio-de-venta-como-reg
 
 - Sin `pricing` las reglas no cambian (un PATCH de stock no las toca). Es un upsert por diferencia: el ajuste que no viene se **desactiva**, nunca se borra.
 - Errores `400` con ruta: `pricing.base.gross`, `pricing.adjustments.2.min_quantity`, `variant_updates.1.pricing.base.surcharge`. Invariantes: un vendible (no suscripción) necesita base propia o de su plantilla; con base `OPEN` no hay ajustes activos; `SURCHARGE` solo en variantes; base `FIXED` > 0; ajustes de la misma unidad con tramos idénticos, igual prioridad y vigencia → 400.
-- `variant_updates[i]` procesa solo `id` + `pricing` (las demás claves se ignoran).
+- `variant_updates[i]` acepta `id` y, opcionales, `name` (vacío: automático), `code`, `barcodes` y `pricing`; una clave ausente no cambia nada y las demás se ignoran. Se guarda todo o nada con la plantilla. Dos variantes pueden intercambiar SKU o códigos en la misma operación. Una variante ajena o repetida responde `400`.
 - El bruto manda (ADR-0151): el neto de la regla se deriva con `accounting/vat.py`.
 
 Lectura: el listado anota `list_price_gross`/`list_price_net`/`price_mode` en SQL (sin N+1). El detalle agrega `pricing` con `base` (`{id, mode, gross, net}`; una variante sin base propia devuelve `mode: "INHERIT"` con `id`/`gross` nulos), `adjustments` propios (activos e inactivos) e `inherited_adjustments` (de la categoría y, si la variante hereda, de la plantilla; con `scope`). `min_variant_price_gross` es el mínimo de los precios de lista de las variantes (omite OPEN y sin base); `min_variant_price` es su neto derivado.

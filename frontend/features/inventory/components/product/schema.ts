@@ -57,6 +57,9 @@ export const variantPricingBaseSchema = z.discriminatedUnion("mode", [
     }),
 ])
 
+/** Lo editado de una variante desde la ficha de su plantilla. */
+const variantEditSchema = z.object({ base: variantPricingBaseSchema })
+
 /** Códigos de barras (ADR-0221): la unicidad la valida el backend. */
 const barcodesSchema = z.array(z.object({
     code: z.string().trim().min(1, "Escribe el código o quita la fila").max(50, "Máximo 50 caracteres"),
@@ -82,6 +85,7 @@ export type VariantBulkEditValues = z.infer<typeof variantBulkEditSchema>
 export type PricingAdjustmentFormValues = z.infer<typeof adjustmentSchema>
 export type ProductPricingFormValues = z.infer<typeof productPricingSchema>
 export type VariantPricingBase = z.infer<typeof variantPricingBaseSchema>
+export type VariantEdits = Record<string, z.infer<typeof variantEditSchema>>
 
 /** El nombre es lo único que cambia entre un producto y una variante. */
 const buildProductSchema = (name: z.ZodString) => z.object({
@@ -117,7 +121,8 @@ const buildProductSchema = (name: z.ZodString) => z.object({
     parent_template: z.string().optional().or(z.literal("")).nullable(),
     attribute_values: z.array(z.string()).default([]),
     variant_display_name: z.string().optional().or(z.literal("")),
-    variant_updates: z.array(z.unknown()).default([]), // Tracks pending local updates to variants
+    /** Cambios pendientes de las variantes, por `variantKey(id)`: solo las que se editaron. */
+    variant_edits: z.record(z.string(), variantEditSchema).default({}),
     variant_generation_selection: z.array(z.object({ attribute: z.number(), values: z.array(z.string()) })).optional(), // Temporary state for generating variants during creation
     allows_immediate_delivery: z.boolean().default(false),
     // Print Shop Workflow

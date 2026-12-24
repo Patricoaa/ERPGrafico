@@ -2,7 +2,7 @@
 // (SURCHARGE sobre la base de la plantilla). Solo viaja el bruto (ADR-0151).
 
 import type { PricingAdjustmentRead, Product, ProductPricingRead } from "@/types/entities"
-import type { VariantPricingBase } from "./schema"
+import type { ProductPricingFormValues, VariantEdits, VariantPricingBase } from "./schema"
 
 export type VariantPricingBaseWrite =
     | { id?: number; mode: "INHERIT" }
@@ -33,6 +33,21 @@ export function bulkVariantUpdates(variants: ReadonlyArray<{ id: number }>, base
     // En bloque no se reutiliza la BASE de una variante concreta: cada una resuelve la suya.
     const { pricing } = variantPricingPayload({ ...base, id: null })
     return variants.map((v) => ({ id: v.id, pricing }))
+}
+
+/** Clave de una variante en `variant_edits`: no numérica, para que el formulario no la tome por un índice. */
+export const variantKey = (id: number) => `v${id}`
+
+/** Variantes editadas, en el orden en que se envían: el índice identifica los errores del servidor. */
+export function editedVariants(edits: VariantEdits): Array<{ id: number; key: string } & VariantEdits[string]> {
+    return Object.entries(edits).map(([key, edit]) => ({ ...edit, key, id: Number(key.slice(1)) }))
+}
+
+/** Precio final c/IVA de una variante; `null` si es abierto o la plantilla no tiene precio. */
+export function finalVariantPrice(base: VariantPricingBase, template: ProductPricingFormValues["base"]): number | null {
+    if (base.mode === "FIXED") return base.gross
+    if (template?.mode !== "FIXED" || !(template.gross > 0)) return null
+    return template.gross + (base.mode === "SURCHARGE" ? base.gross : 0)
 }
 
 /** Ajustes vigentes de la plantilla (su bloque `pricing`): también aplican a la variante. */
