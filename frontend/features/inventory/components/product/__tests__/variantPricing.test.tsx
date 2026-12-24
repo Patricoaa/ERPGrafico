@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form"
 import { Form } from "@/components/ui/form"
 import type { PricingBaseRead, ProductPricingRead } from "@/types/entities"
 import type { VariantPricingBase } from "../schema"
-import { bulkVariantUpdates, templateAdjustments, variantBaseFromList, variantPricingPayload } from "../variantPricing"
+import { bulkVariantUpdates, editedVariants, finalVariantPrice, templateAdjustments, variantBaseFromList, variantPricingPayload } from "../variantPricing"
 import { VariantPriceBaseSection } from "../VariantPriceBaseSection"
 import { applyApiFieldErrors } from "@/lib/errors"
 
@@ -46,6 +46,19 @@ describe("variantPricing", () => {
     it("solo los ajustes vigentes de la plantilla aplican a la variante", () => {
         expect(templateAdjustments(templatePricing).map((r) => r.id)).toEqual([30])
         expect(templateAdjustments(undefined)).toEqual([])
+    })
+
+    it("precio final según el modo y la base de la plantilla", () => {
+        const fixed = { mode: "FIXED", gross: 1000 } as const
+        expect(finalVariantPrice({ mode: "INHERIT" }, fixed)).toBe(1000)
+        expect(finalVariantPrice({ mode: "SURCHARGE", gross: -200 }, fixed)).toBe(800)
+        expect(finalVariantPrice({ mode: "FIXED", gross: 700 }, { mode: "OPEN" })).toBe(700)
+        expect(finalVariantPrice({ mode: "SURCHARGE", gross: 200 }, { mode: "OPEN" })).toBeNull()
+        expect(finalVariantPrice({ mode: "INHERIT" }, null)).toBeNull()
+    })
+
+    it("las variantes editadas recuperan su id", () => {
+        expect(editedVariants({ v12: { base: { mode: "INHERIT" } } })).toEqual([{ id: 12, key: "v12", base: { mode: "INHERIT" } }])
     })
 
     it("bulk arma variant_updates solo con id+pricing", () => {

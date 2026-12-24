@@ -22,6 +22,7 @@ export const productVariantEntity = defineEntity<Product>()((f) => ({
     title: "Variante",
     fields: {
         sku: f.code((v) => v.internal_code || v.code || "Sin SKU", { ...fixed, label: "SKU" }),
+        name: f.text((v) => v.name, { ...fixed, label: "Variante" }),
         attributes: f.tags((v) => (v.attribute_values_data ?? []).map((av) => String(av.value)), { ...fixed, label: "Atributos" }),
         priceMode: f.status((v) => {
             const mode = v.price_mode ?? "INHERIT"

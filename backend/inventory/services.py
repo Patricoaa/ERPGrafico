@@ -37,6 +37,7 @@ from .variant_sharing import (
     frozen_values,
     propagate_to_variants,
 )
+from .variant_updates import apply_variant_updates
 
 logger = logging.getLogger(__name__)
 
@@ -1293,7 +1294,7 @@ class ProductService:
         - Variant field propagation to child variants
         - BOM sync (create/update/delete)
         - Pricing rules upsert (`pricing`, ADR-0163)
-        - Inline variant_updates (only `pricing` per variant)
+        - Inline variant_updates (`name`, `code`, `barcodes` and `pricing` per variant)
         """
         from production.models import BillOfMaterials
         from production.services import BillOfMaterialsService
@@ -1374,19 +1375,7 @@ class ProductService:
                     bom = BillOfMaterials.objects.create(product=instance, **bom_item)
                     BillOfMaterialsService.create_lines(bom, lines_data)
 
-        # Inline variant updates: en esta fase solo `id` + `pricing` (#276). El resto de claves
-        # (code, has_bom, product_type, sale_uom, copy_bom_from, precios viejos) se ignora.
-        for index, update_data in enumerate(variant_updates or []):
-            if not isinstance(update_data, dict) or "pricing" not in update_data:
-                continue
-            variant_product = Product.objects.filter(
-                id=update_data.get("id"), parent_template=instance
-            ).first()
-            if variant_product is None:
-                continue
-            prefix = f"variant_updates.{index}.pricing"
-            apply_product_pricing(variant_product, update_data["pricing"], error_prefix=prefix)
-            ensure_sellable_has_base(variant_product, error_prefix=prefix)  # I3
+        apply_variant_updates(instance, variant_updates)
 
         ensure_sellable_has_base(instance)  # I3 (también si solo cambia can_be_sold)
         return instance
