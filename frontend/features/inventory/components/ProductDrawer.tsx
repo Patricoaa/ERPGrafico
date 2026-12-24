@@ -17,7 +17,7 @@ import { useWarehouses } from "../hooks/useWarehouses"
 import { type ProductInitialData } from "@/types/forms"
 import {CalendarClock, Package, Truck, Layers, Factory, DollarSign, Info} from "lucide-react"
 import { isService } from "@/lib/product-traits"
-import { applyApiFieldErrors, getFieldErrorMessage, showApiError } from "@/lib/errors"
+import { applyApiFieldErrors, errorEnvelope, getFieldErrorMessage, showApiError } from "@/lib/errors"
 import { Form } from "@/components/ui/form"
 
 import { useOptionalGlobalModalActions } from '@/components/providers/GlobalModalProvider'
@@ -37,7 +37,7 @@ import { ProductVariantsTab } from "./product/ProductVariantsTab"
 import { ProductInventoryTab } from "./product/ProductInventoryTab"
 import { ProductPriceEditor } from "./product/ProductPriceEditor"
 import { VariantPricesSection } from "./product/VariantPricesSection"
-import { editedVariants, variantPricingPayload } from "./product/variantPricing"
+import { editedVariants, variantUpdateRows } from "./product/variantPricing"
 import { productSchema, variantSchema, type ProductFormValues } from "./product/schema"
 import type { Product as InventoryProduct } from "../types"
 
@@ -162,6 +162,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         attribute_values: [],
         variant_display_name: "",
             variant_edits: {},
+            new_variants: [],
     }, [effectiveInitialData, lockedType])
 
     const form = useForm<ProductFormValues>({
@@ -183,12 +184,18 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         })
 
         // Pricing tab fields (ADR-0163: base + ajustes bajo `pricing.*`)
-        const pricingFields = ['pricing', 'sale_uom', 'variant_edits']
+        const pricingFields = ['pricing', 'sale_uom']
         pricingFields.forEach(field => {
             if (errors[field as keyof typeof errors]) {
                 tabErrors['pricing'] = (tabErrors['pricing'] || 0) + 1
             }
         })
+
+        for (const edit of Object.values(errors.variant_edits ?? {})) {
+            if (!edit || typeof edit !== "object") continue
+            const tab = "name" in edit ? "variants" : "pricing"
+            tabErrors[tab] = (tabErrors[tab] || 0) + 1
+        }
 
         // Manufacturing tab fields
         const mfgFields = ['boms', 'has_bom', 'allows_immediate_delivery']
@@ -354,6 +361,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                 attribute_values: data.attribute_values?.map((v: unknown) => String(v)) || [],
                 variant_display_name: data.variant_display_name || "",
                 variant_edits: {},
+                new_variants: [],
                 boms: data.boms?.map(b => ({
                     id: b.id,
                     name: b.name || "",
@@ -409,6 +417,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                 attribute_values: [],
                 variant_display_name: "",
             variant_edits: {},
+            new_variants: [],
                 preferred_supplier: "",
             }
         },
@@ -421,7 +430,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         category: "Categoría",
         product_type: "Tipo de Producto",
         pricing: "Precio de Venta",
-        variant_edits: "Precio de las variantes",
+        variant_edits: "Nombre o precio de las variantes",
         uom: "Unidad de Medida Stock",
         sale_uom: "Unidad de Medida Venta",
         purchase_uom: "Unidad de Medida Compra",
@@ -512,21 +521,16 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             if (data.attribute_values && data.attribute_values.length > 0) {
                 data.attribute_values.forEach(v => formData.append('attribute_values', v))
             }
-            if (data.variant_generation_selection?.length) {
-                formData.append('variant_generation_selection', JSON.stringify(data.variant_generation_selection.map((item) => ({
-                    attribute: item.attribute,
-                    values: item.values.map(Number),
-                }))))
+            if (!effectiveInitialData?.id && data.has_variants && data.new_variants.length > 0) {
+                formData.append('new_variants', JSON.stringify(data.new_variants))
             }
 
             // BOMs - Always send if present (fixes persistence bug on PUT)
             if (data.boms && data.boms.length > 0) {
                 formData.append('boms', JSON.stringify(data.boms))
             }
-            const edited = editedVariants(data.variant_edits)
-            if (edited.length > 0) {
-                formData.append('variant_updates', JSON.stringify(edited.map(({ id, base }) => ({ id, ...variantPricingPayload(base) }))))
-            }
+            const variantUpdates = variantUpdateRows(data.variant_edits)
+            if (variantUpdates.length > 0) formData.append('variant_updates', JSON.stringify(variantUpdates))
 
             if (data.image instanceof File) {
                 formData.append('image', data.image)
@@ -564,18 +568,22 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             console.error("Error saving product", error)
             // Errores de precio con ruta (`pricing.adjustments.2.min_quantity`) van a su fila.
             const applied = applyApiFieldErrors(error, form.setError, { known: (path) => path.startsWith("pricing") || path === "barcodes" })
-            // El servidor numera las variantes en el orden en que se enviaron.
-            const variantErrors = editedVariants(data.variant_edits).filter(({ key }, i) =>
+            // El servidor numera las variantes en el orden en que se enviaron; su precio llega bajo `pricing.`.
+            const rejected = editedVariants(data.variant_edits).flatMap(({ key }, i) =>
                 applyApiFieldErrors<ProductFormValues>(
                     error,
-                    (path, detail) => form.setError(`variant_edits.${key}.${path}` as FieldPath<ProductFormValues>, detail),
-                    { prefix: `variant_updates.${i}.pricing.` },
-                ).length > 0).length > 0
+                    (path, detail) => form.setError(`variant_edits.${key}.${path.replace(/^pricing\./, "")}` as FieldPath<ProductFormValues>, detail),
+                    { prefix: `variant_updates.${i}.` },
+                ))
+            const newVariants = Object.entries(errorEnvelope(error)?.details ?? {}).find(([path]) => path.startsWith("variants"))
             if (applied.includes("barcodes")) {
                 setActiveTab("logistics")
                 // El mensaje general llega con el prefijo «barcodes:»; el del campo, no.
                 toast.error(getFieldErrorMessage(error, "barcodes") ?? "No se pudo guardar el producto.")
-            } else if (applied.length > 0 || variantErrors) {
+            } else if (rejected.includes("name") || newVariants) {
+                setActiveTab("variants")
+                toast.error(newVariants ? String(Array.isArray(newVariants[1]) ? newVariants[1][0] : newVariants[1]) : "Revise los nombres de las variantes.")
+            } else if (applied.length > 0 || rejected.length > 0) {
                 setActiveTab("pricing")
                 toast.error("Revise los precios del producto.")
             } else {

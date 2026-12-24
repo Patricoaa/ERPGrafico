@@ -43,6 +43,22 @@ export function editedVariants(edits: VariantEdits): Array<{ id: number; key: st
     return Object.entries(edits).map(([key, edit]) => ({ ...edit, key, id: Number(key.slice(1)) }))
 }
 
+/** Anota un cambio de una variante; `undefined` lo quita, y una variante sin cambios sale del registro. */
+export function patchVariantEdit(edits: VariantEdits, id: number, change: Partial<VariantEdits[string]>): VariantEdits {
+    const { [variantKey(id)]: current, ...rest } = edits
+    const next = Object.fromEntries(Object.entries({ ...current, ...change }).filter(([, value]) => value !== undefined))
+    return Object.keys(next).length > 0 ? { ...rest, [variantKey(id)]: next } : rest
+}
+
+/** Filas de `variant_updates`: solo lo que cambió en cada variante. */
+export function variantUpdateRows(edits: VariantEdits) {
+    return editedVariants(edits).map(({ id, base, name }) => ({
+        id,
+        ...(name !== undefined && { name }),
+        ...(base && variantPricingPayload(base)),
+    }))
+}
+
 /** Precio final c/IVA de una variante; `null` si es abierto o la plantilla no tiene precio. */
 export function finalVariantPrice(base: VariantPricingBase, template: ProductPricingFormValues["base"]): number | null {
     if (base.mode === "FIXED") return base.gross

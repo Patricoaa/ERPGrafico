@@ -16,6 +16,8 @@ export type ProductType =
 
 export interface ProductAttributeValue {
     id: number
+    /** Atributo al que pertenece. */
+    attribute: number
     attribute_name: string
     value: string
 }

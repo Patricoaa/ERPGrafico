@@ -58,7 +58,11 @@ export const variantPricingBaseSchema = z.discriminatedUnion("mode", [
 ])
 
 /** Lo editado de una variante desde la ficha de su plantilla. */
-const variantEditSchema = z.object({ base: variantPricingBaseSchema })
+const variantEditSchema = z.object({
+    base: variantPricingBaseSchema.optional(),
+    /** Vacío vuelve al nombre automático (ADR-0238). */
+    name: z.string().max(255, "Máximo 255 caracteres").optional(),
+})
 
 /** Códigos de barras (ADR-0221): la unicidad la valida el backend. */
 const barcodesSchema = z.array(z.object({
@@ -123,7 +127,8 @@ const buildProductSchema = (name: z.ZodString) => z.object({
     variant_display_name: z.string().optional().or(z.literal("")),
     /** Cambios pendientes de las variantes, por `variantKey(id)`: solo las que se editaron. */
     variant_edits: z.record(z.string(), variantEditSchema).default({}),
-    variant_generation_selection: z.array(z.object({ attribute: z.number(), values: z.array(z.string()) })).optional(), // Temporary state for generating variants during creation
+    /** Alta: variantes que se crean junto con el producto (ADR-0239). `name` vacío: automático. */
+    new_variants: z.array(z.object({ values: z.array(z.number()), name: z.string() })).default([]),
     allows_immediate_delivery: z.boolean().default(false),
     // Print Shop Workflow
     mfg_enable_prepress: z.boolean().default(false),

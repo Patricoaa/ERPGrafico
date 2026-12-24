@@ -66,6 +66,8 @@ const CLASSIFICATION: Record<string, Entry> = {
     "features/inventory/components/InventorySettingsModal.tsx": { kind: "workspace" },
     "features/inventory/components/ProductAnalyticsModal.tsx": { kind: "viewer" },
     "features/inventory/components/ProductDrawer.tsx": { kind: "host" },
+    "features/inventory/components/product/CreateVariantsModal.tsx": { kind: "operation", form: "lines" },
+    "features/inventory/components/product/VariantAttributesModal.tsx": { kind: "operation", form: "action" },
     "features/orders/components/AnnulPaymentModal.tsx": { kind: "operation", form: "composite" },
     "features/orders/components/NoteLogisticsModal.tsx": { kind: "operation", form: "lines" },
     "features/orders/components/PaymentHistoryModal.tsx": { kind: "viewer" },

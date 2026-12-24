@@ -1,10 +1,11 @@
-import { act, render, screen } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import { fireEvent } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import type { FieldValues, UseFormReturn } from "react-hook-form"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { ProductInitialData } from "@/types/forms"
 
+const { saveProduct } = vi.hoisted(() => ({ saveProduct: vi.fn<(args: { id: number | null; payload: FormData }) => Promise<unknown>>() }))
 const guard = vi.hoisted(() => ({ form: null as UseFormReturn<FieldValues> | null, isDirty: false }))
 // Como la guarda real: observa isDirty (RHF solo lo calcula si alguien lo lee).
 vi.mock("@/hooks/useDirtyGuard", async () => {
@@ -16,7 +17,7 @@ vi.mock("@/hooks/useDirtyGuard", async () => {
         },
     }
 })
-vi.mock("../../hooks/useProducts", async (orig) => ({ ...(await orig<typeof import("../../hooks/useProducts")>()), useProducts: () => ({ saveProduct: vi.fn(), fetchProductById: vi.fn(), products: [], isLoading: false }) }))
+vi.mock("../../hooks/useProducts", async (orig) => ({ ...(await orig<typeof import("../../hooks/useProducts")>()), useProducts: () => ({ saveProduct, fetchProductById: vi.fn(), products: [], isLoading: false }) }))
 vi.mock("../../hooks/useUoMs", async (orig) => ({ ...(await orig<typeof import("../../hooks/useUoMs")>()), useUoMs: () => ({ uoms: [{ id: 1, name: "Unidad", category: 1, ratio: "1" }], isUoMsLoading: false }) }))
 vi.mock("../../hooks/useWarehouses", async (orig) => ({ ...(await orig<typeof import("../../hooks/useWarehouses")>()), useWarehouses: () => ({ warehouses: [], isLoading: false }) }))
 const auth = vi.hoisted(() => ({ can: vi.fn<(p: string) => boolean>(() => true) }))
@@ -53,6 +54,26 @@ describe("ProductDrawer sobre EntityDrawer master (ADR-0170)", () => {
         expect(await screen.findByRole("button", { name: "Crear Producto" })).toBeInTheDocument()
         expect(screen.queryByRole("button", { name: "Acciones" })).toBeNull()
     })
+
+    it("creación: envía las variantes elegidas, salvo que se apaguen", async () => {
+        saveProduct.mockReset().mockRejectedValue(new Error("no guardar"))
+        const { baseElement } = setup({ initialData: undefined })
+        await screen.findByRole("button", { name: "Crear Producto" })
+        const form = guard.form!
+        const newVariants = [{ values: [10], name: "" }]
+        const submit = async (hasVariants: boolean) => {
+            await act(async () => {
+                for (const [name, value] of Object.entries({ name: "Tarjeta", category: "3", product_type: "STORABLE", uom: "1", sale_uom: "1", can_be_sold: false, has_variants: hasVariants, new_variants: newVariants })) form.setValue(name, value)
+            })
+            fireEvent.submit(baseElement.querySelector("form")!)
+        }
+        await submit(true)
+        await waitFor(() => expect(saveProduct).toHaveBeenCalledTimes(1))
+        expect(JSON.parse(String(saveProduct.mock.calls[0][0].payload.get("new_variants")))).toEqual(newVariants)
+        await submit(false)
+        await waitFor(() => expect(saveProduct).toHaveBeenCalledTimes(2))
+        expect(saveProduct.mock.calls[1][0].payload.has("new_variants")).toBe(false)
+    }, 15000)
 
     it("con registro: «Guardar Cambios» y ⋮ con el análisis del producto", async () => {
         setup()

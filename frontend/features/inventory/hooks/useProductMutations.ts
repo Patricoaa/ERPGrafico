@@ -47,17 +47,6 @@ export function useProductMutations() {
         },
     })
 
-    const generateVariants = useMutation({
-        mutationFn: async ({ templateId, selection }: {
-            templateId: number
-            selection: Array<{ attribute: number, values: number[] }>
-        }) => inventoryApi.generateVariants(templateId, selection),
-        onSuccess: () => {
-            markLocalMutation()
-            invalidateProducts()
-        },
-    })
-
     return {
         updateProduct: updateProduct.mutateAsync,
         isUpdating: updateProduct.isPending,
@@ -65,7 +54,5 @@ export function useProductMutations() {
         isSaving: saveProduct.isPending,
         deleteProduct: deleteProduct.mutateAsync,
         isDeleting: deleteProduct.isPending,
-        generateVariants: generateVariants.mutateAsync,
-        isGeneratingVariants: generateVariants.isPending,
     }
 }

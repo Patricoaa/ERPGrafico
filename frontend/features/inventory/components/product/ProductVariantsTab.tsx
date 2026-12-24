@@ -1,28 +1,31 @@
 "use client"
 
-import { showApiError } from "@/lib/errors"
-import type React from "react";
-import {useState, useMemo} from "react"
-import { type UseFormReturn } from "react-hook-form"
-import { type ProductFormValues } from "./schema"
-import { Button } from "@/components/ui/button"
-import { Layers, Wand2, X, Archive, ArchiveRestore } from "lucide-react"
+import type React from "react"
+import { useMemo, useState } from "react"
+import { useController, useFormState, useWatch, type UseFormReturn } from "react-hook-form"
+import { Archive, ArchiveRestore, ExternalLink, Plus, Tags } from "lucide-react"
 import { toast } from "sonner"
-import { Collection, useEntityCollection } from "@/components/entity-view"
-import { productVariantEntity, productVariantViews } from "../../entity-view/productVariant.entity"
-import { cn } from "@/lib/utils"
-import { type Product } from "@/types/entities"
-import { type ProductInitialData } from "@/types/forms"
-import { ActionConfirmModal, DataCell, type MultiSelectOption, MultiSelectTagInput, fadeInClass } from '@/components/shared'
-
-import { VariantQuickEditForm } from "./VariantQuickEditForm"
-import { BulkVariantEditForm } from "./BulkVariantEditForm"
+import { Collection, EditableCollection, useEntityCollection, type EditableErrors } from "@/components/entity-view"
+import { ActionConfirmModal, Banner, DataCell, FormStack, Section } from "@/components/shared"
+import { Button } from "@/components/ui/button"
 import { useConfirmAction } from "@/hooks/useConfirmAction"
-
+import { showApiError } from "@/lib/errors"
+import type { Product } from "@/types/entities"
+import type { ProductInitialData } from "@/types/forms"
+import { productVariantEntity, productVariantViews } from "../../entity-view/productVariant.entity"
+import { variantNameEditable } from "../../entity-view/variantName.editable"
 import { useAttributes } from "../../hooks/useAttributes"
-import { useVariants } from "../../hooks/useVariants"
 import { useProducts } from "../../hooks/useProducts"
-import { describeGeneration } from "../../utils/variantGeneration"
+import { useVariants } from "../../hooks/useVariants"
+import { autoVariantName, combinationKey, describeValues, type SaveVariantRow } from "../../utils/variantDraft"
+import { variantGaps, type VariantGap } from "../../utils/variantMissing"
+import { BulkVariantEditForm } from "./BulkVariantEditForm"
+import { CreateVariantsModal } from "./CreateVariantsModal"
+import type { ProductFormValues, VariantEdits } from "./schema"
+import { VariantAttributesModal } from "./VariantAttributesModal"
+import { VariantDraftTable } from "./VariantDraftTable"
+import { patchVariantEdit, variantKey } from "./variantPricing"
+import { VariantQuickEditForm } from "./VariantQuickEditForm"
 
 interface ProductVariantsTabProps {
     form: UseFormReturn<ProductFormValues>
@@ -31,66 +34,36 @@ interface ProductVariantsTabProps {
     onTabChange?: (tab: string) => void
 }
 
-interface Attribute {
-    id: number
-    name: string
-    values: AttributeValue[]
-}
-
-interface AttributeValue {
-    id: number
-    value: string
-}
-
-export function ProductVariantsTab({ form, initialData, onTabChange }: ProductVariantsTabProps) {
-    // Attributes y attribute-values vienen unidos por useAttributes.
-    // Cast: el hook tipa AttributeValue con name/code pero el serializer
-    // del backend usa { value } — el componente trabaja con la forma runtime.
-    const { attributes: hookAttributes } = useAttributes()
-    const availableAttributes = hookAttributes as unknown as Attribute[]
-
-    // Variantes de la plantilla, archivadas incluidas: se listan aparte, para restaurarlas.
-    const { variants: variantsData, refetch: refetchVariants } = useVariants({
-        productId: initialData?.id,
-        activeOnly: false,
-    })
+/** Variantes de una plantilla: cuáles existen, qué le falta a cada una, su nombre y sus atributos. */
+export function ProductVariantsTab({ form, initialData, onEditVariant, onTabChange }: ProductVariantsTabProps) {
+    // Archivadas incluidas: se listan aparte, para restaurarlas.
+    const { variants: variantsData, isLoading, refetch: refetchVariants } = useVariants({ productId: initialData?.id, activeOnly: false })
+    const allVariants = variantsData as Product[]
     const variants = useMemo(() => (variantsData as Product[]).filter((v) => v.is_active !== false), [variantsData])
     const archivedVariants = useMemo(() => (variantsData as Product[]).filter((v) => v.is_active === false), [variantsData])
     const [archivedRequested, setArchivedRequested] = useState(false)
     // Al restaurar la última se vuelve sola a las activas.
     const showArchived = archivedRequested && archivedVariants.length > 0
 
-    const { updateProduct, generateVariants, isGeneratingVariants: isGenerating } = useProducts()
-    const { createAttributeValue } = useAttributes()
+    const { updateProduct, saveVariants } = useProducts()
+    const { attributes } = useAttributes()
+    const { field: editsField } = useController({ control: form.control, name: "variant_edits" })
+    const { field: pendingField } = useController({ control: form.control, name: "new_variants" })
+    const { errors: formErrors } = useFormState({ control: form.control, name: "variant_edits" })
+    const edits: VariantEdits = editsField.value ?? {}
+    const pending = pendingField.value ?? []
+    const isNew = !initialData?.id
+    // Un producto guardado nombra sus variantes con su nombre guardado, no con el que se está escribiendo.
+    const typedName = useWatch({ control: form.control, name: "name" })
+    const templateName = (isNew ? typedName : initialData?.name) || "Producto"
 
-    const [selectedValues, setSelectedValues] = useState<Record<number, number[]>>({})
-    const [isPendingGeneration, setIsPendingGeneration] = useState(false)
+    const [creating, setCreating] = useState(false)
+    const [renaming, setRenaming] = useState(false)
+    const [correcting, setCorrecting] = useState<Product | null>(null)
 
     // Master-Detail State
     const [selectedVariantIds, setSelectedVariantIds] = useState<number[]>([])
     const [variantToDelete, setVariantToDelete] = useState<Product | null>(null)
-
-    const handleMultiSelectChange = (attrId: number, selectedValueStrs: string[]) => {
-        setSelectedValues(prev => ({
-            ...prev,
-            [attrId]: selectedValueStrs.map(v => Number(v))
-        }))
-    }
-
-    const handleCreateAttributeValue = async (attrId: number, value: string) => {
-        try {
-            const newVal = await createAttributeValue({ attribute: attrId, value })
-            toast.success(`Valor "${value}" creado`)
-            // useAttributes invalida ATTRIBUTES_QUERY_KEY → el listado de
-            // attributes+values se recompone solo. Auto-seleccionamos el nuevo.
-            setSelectedValues(prev => {
-                const current = prev[attrId] || []
-                return { ...prev, [attrId]: [...current, (newVal as { id: number }).id] }
-            })
-        } catch (error) {
-            showApiError(error, "Error al crear valor de atributo")
-        }
-    }
 
     const deleteConfirm = useConfirmAction(async () => {
         if (!variantToDelete) return
@@ -126,47 +99,19 @@ export function ProductVariantsTab({ form, initialData, onTabChange }: ProductVa
         }
     }
 
-    const handleGenerateVariants = async () => {
-        const selection = Object.entries(selectedValues).map(([id, vals]) => ({
-            attribute: Number(id),
-            values: vals.map(String)
-        })).filter(item => item.values.length > 0)
-
-        if (selection.length === 0) {
-            toast.error("Seleccione al menos un valor de atributo")
-            return
-        }
-
+    /** Producto nuevo: se guardan con él. Existente: se crean ya, y el modal muestra los errores. */
+    const handleSaveVariants = async (rows: SaveVariantRow[]) => {
         if (!initialData?.id) {
-            // Case: New Product Workflow
-            form.setValue("variant_generation_selection", selection, { shouldDirty: true })
-            setIsPendingGeneration(true)
-            toast.success("Configuración de variantes guardada. Se generarán automáticamente al guardar el producto.")
-            setSelectedValues({})
+            pendingField.onChange(rows.map((row) => ({ values: row.values ?? [], name: row.name ?? "" })))
             return
         }
-
-        // Case: Existing Product Workflow.
-        // generateVariants invalida PRODUCTS_KEYS.all + ['inventory','variants']
-        // → la tabla se refresca automáticamente. isGenerating viene del hook.
-        try {
-            const result = await generateVariants({
-                templateId: initialData.id,
-                selection: selection.map(s => ({
-                    attribute: s.attribute,
-                    values: s.values.map(Number)
-                }))
-            })
-            const { title, description } = describeGeneration(result)
-            if (result.created > 0) {
-                toast.success(title, { description })
-                setSelectedValues({})
-            } else {
-                toast.info(title, { description })
-            }
-        } catch (error: unknown) {
-            showApiError(error, "Error al generar variantes")
-        }
+        const { created, restored, updated } = await saveVariants({ templateId: initialData.id, variants: rows })
+        const done = [
+            created.length > 0 && `${created.length} ${created.length === 1 ? "creada" : "creadas"}`,
+            restored.length > 0 && `${restored.length} ${restored.length === 1 ? "restaurada" : "restauradas"}`,
+            updated.length > 0 && `${updated.length} ${updated.length === 1 ? "actualizada" : "actualizadas"}`,
+        ].filter(Boolean)
+        toast.success("Variantes guardadas", { description: done.join(" · ") || undefined })
     }
 
     // Selection: the collection's checkboxes and a row click edit the same ids (controlled, ADR-0159).
@@ -174,7 +119,10 @@ export function ProductVariantsTab({ form, initialData, onTabChange }: ProductVa
         state: Object.fromEntries(selectedVariantIds.map((id) => [String(id), true])),
         onChange: (next: Record<string, boolean>) => setSelectedVariantIds(Object.entries(next).filter(([, on]) => on).map(([id]) => Number(id))),
     }), [selectedVariantIds])
-    const shownVariants = showArchived ? archivedVariants : variants
+    const shownVariants = (showArchived ? archivedVariants : variants).map((v) => {
+        const name = edits[variantKey(v.id)]?.name
+        return name ? { ...v, name } : v
+    })
     const variantCollection = useEntityCollection(productVariantEntity, { rows: shownVariants, rowCount: shownVariants.length }, { pagination: { mode: "none" }, selection: variantSelection })
 
     const toggleVariantSelect = (id: number) => {
@@ -198,114 +146,130 @@ export function ProductVariantsTab({ form, initialData, onTabChange }: ProductVa
         return variants.filter(v => selectedVariantIds.includes(v.id))
     }, [selectedVariantIds, variants])
 
-    // If it's a variant itself, we don't show the generator
-    if (form.watch("parent_template")) {
+    const gaps = (gap: VariantGap) => variants.filter((v) => variantGaps(v).includes(gap)).map((v) => v.id)
+    const withoutPrice = gaps("price")
+    const withoutBom = gaps("bom")
+    const editing = selectedVariantIds.length > 0
+    const modal = (
+        <CreateVariantsModal
+            open={creating}
+            onOpenChange={setCreating}
+            templateName={templateName}
+            variants={allVariants}
+            pending={pending}
+            onSave={handleSaveVariants}
+        />
+    )
+
+    if (isNew) {
+        const drafts = pending.map(({ values }) => {
+            const described = describeValues(attributes, values)
+            return { key: combinationKey(values), values: described, name: autoVariantName(templateName, described), restores: false }
+        })
         return (
-            <div className="mt-0 text-center space-y-4">
-                <div className="flex flex-col items-center justify-center py-12 bg-muted/20 rounded-md border-2 border-dashed">
-                    <Layers className="h-12 w-12 text-muted-foreground mb-4" />
-                    <h3 className="text-lg font-bold">Este producto es una variante</h3>
-                    <p className="text-sm text-muted-foreground">
-                        Las variantes se gestionan desde el producto plantilla.
-                    </p>
-                    {initialData?.parent_template && (
-                        <Button type="button" variant="link" className="mt-2">Ver Plantilla Origen</Button>
-                    )}
-                </div>
-            </div>
+            <FormStack>
+                <Section.Header
+                    title="Variantes"
+                    count={pending.length}
+                    description="Se crean al guardar el producto."
+                    actions={
+                        <Button type="button" variant="outline" size="sm" onClick={() => setCreating(true)}>
+                            <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden />{pending.length > 0 ? "Cambiar variantes" : "Crear variantes"}
+                        </Button>
+                    }
+                />
+                <VariantDraftTable
+                    drafts={drafts}
+                    names={Object.fromEntries(pending.filter((p) => p.name).map((p) => [combinationKey(p.values), p.name]))}
+                    onNamesChange={(names) => pendingField.onChange(pending.map((p, i) => {
+                        const name = names[drafts[i].key] ?? ""
+                        return { ...p, name: name === drafts[i].name ? "" : name }
+                    }))}
+                    onRemove={(key) => pendingField.onChange(pending.filter((p) => combinationKey(p.values) !== key))}
+                    emptyText="Úsalas cuando el mismo producto se vende en varios papeles, tamaños o terminaciones."
+                />
+                {modal}
+            </FormStack>
         )
     }
 
-    return (
-        <div className={cn("mt-0 space-y-2 flex flex-col h-[650px]", fadeInClass({ duration: 500 }))}>
-            {/* Header / Actions */}
-            <div className="surface-panel flex items-center justify-between border-primary/20 p-4">
-                <div className="flex items-center gap-4">
-                    <div className="p-2.5 bg-primary/10 rounded-md border border-primary/20">
-                        <Layers className="h-5 w-5 text-primary" />
-                    </div>
-                    <div>
-                        <h3 className="text-sm font-black uppercase tracking-widest text-primary">
-                            {selectedVariantIds.length > 1
-                                ? `Edición Masiva (${selectedVariantIds.length} variantes)`
-                                : selectedVariantIds.length === 1
-                                    ? `Editar Variante`
-                                    : `Generador de Variantes`
-                            }
-                        </h3>
-                        {selectedVariantIds.length > 0 || activeEditVariant ? (
-                            <p className="text-3xs text-muted-foreground font-bold italic">Modifique los campos y guarde los cambios.</p>
-                        ) : (
-                            <p className="text-3xs text-muted-foreground font-bold italic">Seleccione los atributos para combinar.</p>
-                        )}
-                    </div>
-                </div>
+    const nameErrors: EditableErrors = {}
+    const editErrors = formErrors.variant_edits as Record<string, { name?: { message?: string } }> | undefined
+    for (const v of variants) {
+        const message = editErrors?.[variantKey(v.id)]?.name?.message
+        if (message) nameErrors[String(v.id)] = { name: message }
+    }
+    const showNames = !showArchived && (renaming || Object.keys(nameErrors).length > 0)
 
-                <div className="flex items-center gap-3">
-                    {selectedVariantIds.length > 1 ? (
-                        <>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="h-control-md px-4 text-3xs font-medium uppercase tracking-widest"
-                                onClick={() => setSelectedVariantIds([])}
-                            >
-                                <X className="h-3.5 w-3.5 mr-2" />
-                                Cancelar
+    return (
+        <FormStack>
+            <Section.Header
+                title={showArchived ? "Variantes archivadas" : "Variantes"}
+                count={shownVariants.length}
+                actions={
+                    <>
+                        {archivedVariants.length > 0 && !editing && !showNames && (
+                            <Button type="button" variant="ghost" size="sm" onClick={() => setArchivedRequested(!showArchived)}>
+                                {showArchived ? "Ver activas" : `Ver archivadas (${archivedVariants.length})`}
                             </Button>
-                            <Button
-                                type="submit"
-                                form="bulk-edit-form"
-                                size="sm"
-                                className="h-control-md px-5 text-3xs font-medium uppercase tracking-widest bg-primary text-primary-foreground hover:scale-[1.02]"
-                            >
-                                Guardar Variantes
+                        )}
+                        {variants.length > 0 && !showArchived && !editing && (
+                            <Button type="button" variant="ghost" size="sm" onClick={() => setRenaming(!showNames)} disabled={Object.keys(nameErrors).length > 0}>
+                                {showNames ? "Volver a la lista" : "Editar nombres"}
                             </Button>
-                        </>
-                    ) : selectedVariantIds.length === 1 ? (
-                        <>
-                            <Button
-                                type="button"
-                                variant="outline"
-                                size="sm"
-                                className="h-control-md px-4 text-3xs font-medium uppercase tracking-widest"
-                                onClick={() => setSelectedVariantIds([])}
-                            >
-                                <X className="h-3.5 w-3.5 mr-2" />
-                                Cancelar
+                        )}
+                        {!showArchived && !editing && (
+                            <Button type="button" variant="outline" size="sm" onClick={() => setCreating(true)} disabled={isLoading}>
+                                <Plus className="mr-1.5 h-3.5 w-3.5" aria-hidden />{variants.length > 0 ? "Agregar variantes" : "Crear variantes"}
                             </Button>
-                            <Button
-                                type="submit"
-                                form="quick-edit-form"
-                                size="sm"
-                                className="h-control-md px-5 text-3xs font-medium uppercase tracking-widest bg-primary text-primary-foreground hover:scale-[1.02]"
-                            >
-                                Guardar Variante
-                            </Button>
-                        </>
-                    ) : (
-                        <>
-                            <div className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">
-                                {showArchived ? `${archivedVariants.length} archivadas` : `${variants.length} variantes`}
-                            </div>
-                            {archivedVariants.length > 0 && (
-                                <Button type="button" variant="outline" size="sm" onClick={() => setArchivedRequested(!showArchived)}>
-                                    {showArchived ? "Ver activas" : `Ver archivadas (${archivedVariants.length})`}
+                        )}
+                        {editing && (
+                            <>
+                                <Button type="button" variant="outline" size="sm" onClick={() => setSelectedVariantIds([])}>Cancelar</Button>
+                                <Button type="submit" form={selectedVariantIds.length > 1 ? "bulk-edit-form" : "quick-edit-form"} size="sm">
+                                    {selectedVariantIds.length > 1 ? `Guardar ${selectedVariantIds.length} variantes` : "Guardar variante"}
                                 </Button>
+                            </>
+                        )}
+                    </>
+                }
+            />
+
+            {!showArchived && !editing && (withoutPrice.length > 0 || withoutBom.length > 0) && (
+                <Banner
+                    tone="warning"
+                    title="Hay variantes que todavía no se pueden vender"
+                    actions={
+                        <>
+                            {withoutPrice.length > 0 && (
+                                <Button type="button" variant="outline" size="sm" onClick={() => onTabChange?.("pricing")}>{`${withoutPrice.length} sin precio`}</Button>
+                            )}
+                            {withoutBom.length > 0 && (
+                                <Button type="button" variant="outline" size="sm" onClick={() => { setRenaming(false); setSelectedVariantIds(withoutBom) }}>{`${withoutBom.length} sin LdM`}</Button>
                             )}
                         </>
-                    )}
-                </div>
-            </div>
+                    }
+                />
+            )}
 
-            <div className={cn("flex-1 flex gap-4 overflow-hidden relative", fadeInClass({ from: "left", distance: 8, duration: 300 }))}>
-                {/* Left: Master Table */}
-                <div className={cn(
-                    "surface-panel flex flex-1 flex-col overflow-hidden transition-all duration-300",
-                    "md:w-1/2 lg:w-7/12"
-                )}>
-                    <div className="overflow-y-auto scrollbar-thin flex-1">
+            {showNames ? (
+                <>
+                    <Section.Note>Los nombres se guardan con el producto. Si dejas uno vacío, vuelve al nombre del producto con sus atributos.</Section.Note>
+                    <EditableCollection
+                        definition={variantNameEditable}
+                        rows={variants}
+                        value={variants.map((v) => ({ key: String(v.id), values: {}, textValues: { name: edits[variantKey(v.id)]?.name ?? v.name } }))}
+                        onChange={(next) => editsField.onChange(next.reduce((result, row, i) => {
+                            const name = row.textValues?.name ?? ""
+                            return patchVariantEdit(result, variants[i].id, { name: name === variants[i].name ? undefined : name })
+                        }, edits))}
+                        errors={nameErrors}
+                        label="Nombre de cada variante"
+                    />
+                </>
+            ) : (
+                <div className="flex min-h-0 gap-4">
+                    <div className="min-w-0 flex-1">
                         <Collection.Root
                             collection={variantCollection}
                             selection={showArchived ? undefined : "bulk"}
@@ -314,105 +278,51 @@ export function ProductVariantsTab({ form, initialData, onTabChange }: ProductVa
                                 <DataCell.ActionGroup>
                                     {showArchived
                                         ? <DataCell.Action icon={ArchiveRestore} title="Restaurar variante" onClick={() => void handleRestoreVariant(v)} />
-                                        : <DataCell.Action icon={Archive} title="Archivar variante" onClick={(e) => handleDeleteVariant(v, e)} />}
+                                        : (
+                                            <>
+                                                {onEditVariant && <DataCell.Action icon={ExternalLink} title="Abrir ficha" onClick={(e) => { e.stopPropagation(); onEditVariant(v) }} />}
+                                                <DataCell.Action icon={Tags} title="Corregir atributos" onClick={(e) => { e.stopPropagation(); setCorrecting(v) }} />
+                                                <DataCell.Action icon={Archive} title="Archivar variante" onClick={(e) => handleDeleteVariant(v, e)} />
+                                            </>
+                                        )}
                                 </DataCell.ActionGroup>
                             )}
                             label="Variantes del producto"
                         >
                             <Collection.View
                                 table={productVariantViews.table}
-                                emptyTitle={isPendingGeneration ? "Variantes configuradas" : "Sin variantes"}
-                                emptyDescription={isPendingGeneration
-                                    ? "Se generarán automáticamente una vez que guarde este producto."
-                                    : "Genere variantes con el generador de la derecha."}
+                                emptyTitle="Sin variantes"
+                                emptyDescription="Úsalas cuando el mismo producto se vende en varios papeles, tamaños o terminaciones."
                             />
                         </Collection.Root>
                     </div>
-                </div>
-
-                {/* Right: Detail View / Generator */}
-                <div className="w-full md:w-1/2 lg:w-5/12 flex-shrink-0 h-full">
-                    {selectedVariantIds.length > 1 ? (
-                        <BulkVariantEditForm
-                            selectedVariants={selectedVariantsList}
-                            availableVariants={variants}
-                            templateData={initialData as Product | undefined}
-                            onSaved={() => {
-                                refetchVariants();
-                                setSelectedVariantIds([]);
-                            }}
-                            onCancel={() => setSelectedVariantIds([])}
-                        />
-                    ) : selectedVariantIds.length === 1 && activeEditVariant ? (
-                        <VariantQuickEditForm
-                            variant={activeEditVariant}
-                            templateData={initialData as Product | undefined}
-                            availableVariants={variants}
-                            onSaved={() => {
-                                refetchVariants();
-                            }}
-                            onCancel={() => setSelectedVariantIds([])}
-                            onTabChange={(tab: string) => onTabChange?.(tab)}
-                        />
-                    ) : (
-                        <div className={cn("surface-panel flex h-full min-h-0 w-full flex-1 flex-col p-5", fadeInClass({ from: "right", distance: 4, duration: 300 }))}>
-                            <div className="flex-1 overflow-y-auto scrollbar-thin pb-4">
-                                <div className="flex flex-col gap-y-6">
-                                    {availableAttributes.map(attr => {
-                                        const options: MultiSelectOption[] = attr.values.map(v => ({
-                                            label: v.value,
-                                            value: String(v.id)
-                                        }))
-                                        const selectedStrs = (selectedValues[attr.id] || []).map(String)
-
-                                        return (
-                                            <div key={attr.id} className="flex flex-col">
-                                                <div className="flex items-center gap-2 mb-2">
-                                                    <Layers className="h-4 w-4 text-primary" />
-                                                    <h4 className="font-bold text-sm uppercase tracking-wider text-foreground/80">{attr.name}</h4>
-                                                </div>
-                                                <MultiSelectTagInput
-                                                    placeholder="Buscar o crear..."
-                                                    options={options}
-                                                    value={selectedStrs}
-                                                    onChange={(val) => handleMultiSelectChange(attr.id, val)}
-                                                    onCreateOption={(val) => handleCreateAttributeValue(attr.id, val)}
-                                                />
-                                            </div>
-                                        )
-                                    })}
-                                    {availableAttributes.length === 0 && (
-                                        <div className="text-center text-sm text-muted-foreground italic py-8">
-                                            No hay atributos configurados en el sistema.
-                                        </div>
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="shrink-0 pt-4 mt-4">
-                                <Button
-                                    type="button"
-                                    className="w-full rounded-md font-medium uppercase tracking-widest text-2xs shadow-elevated bg-primary hover:bg-primary/90 text-primary-foreground transition-all hover:scale-[1.01] active:scale-[0.98]"
-                                    onClick={handleGenerateVariants}
-                                    disabled={isGenerating || availableAttributes.length === 0}
-                                >
-                                    <Wand2 className="h-3.5 w-3.5 mr-2" />
-                                    {isGenerating ? "Procesando..." : !initialData?.id ? "Fijar Configuración" : "Generar variantes"}
-                                </Button>
-
-                                {!initialData?.id && (
-                                    <div className="mt-4 p-3 bg-warning/10 border border-warning/20 rounded-md">
-                                        <p className="text-3xs text-warning-text text-center font-bold uppercase tracking-tighter italic">
-                                            * Las variantes se crearán automáticamente al guardar la ficha principal del producto.
-                                        </p>
-                                    </div>
-                                )}
-                            </div>
+                    {editing && (
+                        <div className="w-full shrink-0 md:w-1/2 lg:w-5/12">
+                            {activeEditVariant ? (
+                                <VariantQuickEditForm
+                                    variant={activeEditVariant}
+                                    templateData={initialData as Product | undefined}
+                                    availableVariants={variants}
+                                    onSaved={() => { refetchVariants() }}
+                                    onCancel={() => setSelectedVariantIds([])}
+                                    onTabChange={(tab: string) => onTabChange?.(tab)}
+                                />
+                            ) : (
+                                <BulkVariantEditForm
+                                    selectedVariants={selectedVariantsList}
+                                    availableVariants={variants}
+                                    templateData={initialData as Product | undefined}
+                                    onSaved={() => { refetchVariants(); setSelectedVariantIds([]) }}
+                                    onCancel={() => setSelectedVariantIds([])}
+                                />
+                            )}
                         </div>
                     )}
                 </div>
-            </div>
+            )}
 
+            {modal}
+            <VariantAttributesModal variant={correcting} onClose={() => setCorrecting(null)} onSave={handleSaveVariants} />
             <ActionConfirmModal
                 open={deleteConfirm.isOpen}
                 onOpenChange={(open) => {
@@ -426,6 +336,6 @@ export function ProductVariantsTab({ form, initialData, onTabChange }: ProductVa
                 description={`¿Archivar la variante "${variantToDelete?.variant_display_name || variantToDelete?.name || ''}"? Dejará de aparecer en listas pero no se eliminará del sistema.`}
                 variant="destructive"
             />
-        </div>
+        </FormStack>
     )
 }
