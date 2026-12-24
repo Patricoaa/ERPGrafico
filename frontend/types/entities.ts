@@ -95,6 +95,8 @@ export interface Product {
     list_price_gross?: number | string | null
     list_price_net?: number | string | null
     price_mode?: PriceMode | null
+    /** BASE propia de una variante al listar las de una plantilla (null: hereda). El detalle trae `pricing`. */
+    own_base?: { id: number; mode: Exclude<PriceMode, "INHERIT">; gross: number | null } | null
     /** Bloque de precios del detalle, con la misma forma que la escritura. */
     pricing?: ProductPricingRead
 }

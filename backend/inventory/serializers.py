@@ -701,6 +701,24 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
         prices = [p for p in prices if p is not None and p > 0]
         return _float_or_none(min(prices)) if prices else None
 
+    has_active_bom = serializers.SerializerMethodField()
+    own_base = serializers.SerializerMethodField()
+
+    def get_has_active_bom(self, obj):
+        """Tiene una LdM vigente. `list_products` precarga `boms`."""
+        return any(bom.active for bom in obj.boms.all())
+
+    def get_own_base(self, obj):
+        """BASE propia de una variante, `{id, mode, gross}`; `None` si hereda.
+
+        Solo se carga al listar las variantes de una plantilla (`?parent_template=`).
+        """
+        rule = next(iter(getattr(obj, "own_base_rules", ())), None)
+        if rule is None:
+            return None
+        gross = _float_or_none(rule.fixed_price_gross)
+        return {"id": rule.pk, "mode": rule.base_mode, "gross": gross}
+
     variants_qty_available = serializers.SerializerMethodField()
 
     def get_variants_qty_available(self, obj):
@@ -760,6 +778,7 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
             "code",
             "barcodes",
             "name",
+            "variant_display_name",
             "category",
             "category_name",
             "product_type",
@@ -776,6 +795,7 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
             "list_price_gross",
             "list_price_net",
             "price_mode",
+            "own_base",
             "purchase_uom",
             "receiving_warehouse",
             "preferred_supplier",
@@ -795,6 +815,7 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
             "min_variant_price_gross",
             "variants_qty_available",
             "has_bom",
+            "has_active_bom",
             "allows_immediate_delivery",
             "manufacturable_quantity",
         ]

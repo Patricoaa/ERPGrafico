@@ -4,20 +4,18 @@ import { useForm } from "react-hook-form"
 import { Form } from "@/components/ui/form"
 import type { PricingBaseRead, ProductPricingRead } from "@/types/entities"
 import type { VariantPricingBase } from "../schema"
-import { bulkVariantUpdates, templateAdjustments, variantPricingFromRead, variantPricingPayload } from "../variantPricing"
+import { bulkVariantUpdates, templateAdjustments, variantBaseFromList, variantPricingPayload } from "../variantPricing"
 import { VariantPriceBaseSection } from "../VariantPriceBaseSection"
 import { applyApiFieldErrors } from "@/lib/errors"
 
 vi.mock("@/hooks/useVatRate", () => ({ useVatRate: () => ({ multiplier: 1.19, rate: 19 }) }))
 
-const pricing = (base: PricingBaseRead | null): ProductPricingRead => ({
-    base,
-    adjustments: [],
-    inherited_adjustments: [
-        { id: 30, name: "Docena", uom: 1, operator: "GE", min_quantity: "12", max_quantity: null, rule_type: "DISCOUNT_PERCENTAGE", fixed_price_gross: null, discount_percentage: "10", scope: "template" },
-        { id: 31, name: "Cat", uom: 1, operator: "GE", min_quantity: "1", max_quantity: null, rule_type: "DISCOUNT_PERCENTAGE", fixed_price_gross: null, discount_percentage: "2", scope: "category" },
-    ],
-})
+const adjustment = { uom: 1, operator: "GE", min_quantity: "12", max_quantity: null, rule_type: "DISCOUNT_PERCENTAGE", fixed_price_gross: null, discount_percentage: "10" } as const
+const templatePricing: ProductPricingRead = {
+    base: null,
+    adjustments: [{ ...adjustment, id: 30, name: "Docena", active: true }, { ...adjustment, id: 31, name: "Vieja", active: false }],
+    inherited_adjustments: [],
+}
 
 function Harness({ base, templateBase }: { base: VariantPricingBase; templateBase: PricingBaseRead | null }) {
     const form = useForm<{ base: VariantPricingBase }>({ defaultValues: { base } })
@@ -39,13 +37,15 @@ describe("variantPricing", () => {
     })
 
     it("lectura: sin base propia es INHERIT; con base conserva id y monto", () => {
-        expect(variantPricingFromRead(pricing({ id: null, mode: "INHERIT", gross: null, net: null }))).toEqual({ mode: "INHERIT", id: null })
-        expect(variantPricingFromRead(undefined)).toEqual({ mode: "INHERIT", id: null })
-        expect(variantPricingFromRead(pricing({ id: 8, mode: "FIXED", gross: 2000, net: 1681 }))).toEqual({ mode: "FIXED", id: 8, gross: 2000 })
+        expect(variantBaseFromList({ own_base: null })).toEqual({ mode: "INHERIT", id: null })
+        expect(variantBaseFromList({})).toEqual({ mode: "INHERIT", id: null })
+        expect(variantBaseFromList({ own_base: { id: 8, mode: "FIXED", gross: 2000 } })).toEqual({ mode: "FIXED", id: 8, gross: 2000 })
+        expect(variantBaseFromList({ own_base: { id: 9, mode: "SURCHARGE", gross: -300 } })).toEqual({ mode: "SURCHARGE", id: 9, gross: -300 })
     })
 
-    it("solo los ajustes de la plantilla aplican a la variante", () => {
-        expect(templateAdjustments(pricing(null)).map((r) => r.id)).toEqual([30])
+    it("solo los ajustes vigentes de la plantilla aplican a la variante", () => {
+        expect(templateAdjustments(templatePricing).map((r) => r.id)).toEqual([30])
+        expect(templateAdjustments(undefined)).toEqual([])
     })
 
     it("bulk arma variant_updates solo con id+pricing", () => {
