@@ -9,17 +9,15 @@ const { updateProduct, saveVariants, get } = vi.hoisted(() => ({ updateProduct: 
 vi.mock("@/lib/api", () => ({ default: { get } }))
 vi.mock("../../../hooks/useProducts", () => ({ useProducts: () => ({ updateProduct, saveVariants }) }))
 vi.mock("../../../hooks/useAttributes", () => ({ useAttributes: () => ({ attributes: [{ id: 1, name: "Papel", values: [{ id: 10, value: "Couché" }] }], isLoading: false, createAttributeValue: vi.fn() }) }))
-vi.mock("../VariantQuickEditForm", () => ({ VariantQuickEditForm: () => null }))
-vi.mock("../BulkVariantEditForm", () => ({ BulkVariantEditForm: () => null }))
 
 import { ProductVariantsTab } from "../ProductVariantsTab"
 
 const row = (id: number, sku: string, is_active: boolean) => ({ id, name: `Tarjeta ${sku}`, internal_code: sku, is_active, attribute_values_data: [], product_type: "STORABLE" })
 
 /** Monta la pestaña y devuelve el formulario del producto. */
-function show(id?: number) {
+function show(id?: number, onTabChange?: (tab: string) => void) {
     const { result } = renderHook(() => useForm<ProductFormValues>({ defaultValues: { name: "Tarjeta", variant_edits: {}, new_variants: id ? [] : [{ values: [10], name: "" }] } }))
-    render(<QueryClientProvider client={new QueryClient()}><ProductVariantsTab form={result.current} initialData={{ id, name: "Tarjeta" }} /></QueryClientProvider>)
+    render(<QueryClientProvider client={new QueryClient()}><ProductVariantsTab form={result.current} initialData={{ id, name: "Tarjeta" }} onTabChange={onTabChange} /></QueryClientProvider>)
     return result.current
 }
 
@@ -62,6 +60,16 @@ describe("ProductVariantsTab · nombres y faltantes (#851)", () => {
         await userEvent.click(screen.getByRole("button", { name: "Editar nombres" }))
         fireEvent.change(screen.getByLabelText("Nombre — ACTIVA-1"), { target: { value: "Tarjeta ACTIVA-1" } })
         expect(form.getValues("variant_edits")).toEqual({})
+    }, 15000)
+
+    it("lo que falta lleva a la pestaña donde se completa", async () => {
+        get.mockResolvedValue({ data: { results: [{ ...row(10, "A", true), can_be_sold: true, list_price_gross: 0, allows_immediate_delivery: true }] } })
+        const onTabChange = vi.fn()
+        show(1, onTabChange)
+        await userEvent.click(await screen.findByRole("button", { name: "1 sin LdM" }, { timeout: 5000 }))
+        await userEvent.click(screen.getByRole("button", { name: "1 sin precio" }))
+        await userEvent.click(screen.getByRole("button", { name: "1 sin código" }))
+        expect(onTabChange.mock.calls.flat()).toEqual(["manufacturing", "pricing", "logistics"])
     }, 15000)
 
     it("en un producto nuevo las variantes se eligen antes de guardar", async () => {

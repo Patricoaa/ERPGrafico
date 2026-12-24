@@ -989,7 +989,7 @@ Response key fields (`WorkOrderSerializer` — partial; see serializer for full 
 ### boms/ (Bill of Materials)
 
 ```
-GET    /api/production/boms/           list
+GET    /api/production/boms/           list (`product_id`; `parent_id` = la plantilla y sus variantes; `active`)
 POST   /api/production/boms/           create
 GET    /api/production/boms/{id}/      detail
 PATCH  /api/production/boms/{id}/      update

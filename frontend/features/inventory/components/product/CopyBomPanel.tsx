@@ -4,29 +4,30 @@ import { useState } from "react"
 import { Copy } from "lucide-react"
 import { Banner, FormStack, LabeledSelect, LabeledSwitch } from "@/components/shared"
 import { Button } from "@/components/ui/button"
-import type { Product } from "@/types/entities"
+import type { VariantBomRow } from "../../entity-view/variantBom.entity"
 import { useCopyBom } from "../../hooks/useCopyBom"
 
 interface CopyBomPanelProps {
-    template: Product
+    template: { id: number; name: string }
+    templateHasBom: boolean
     /** Variantes de la plantilla: las que tienen LdM pueden ser el origen. */
-    variants: Product[]
-    targets: Product[]
+    variants: VariantBomRow[]
+    targets: VariantBomRow[]
     onCopied: () => void
 }
 
 /** Copia una LdM existente a las variantes elegidas (#851). */
-export function CopyBomPanel({ template, variants, targets, onCopied }: CopyBomPanelProps) {
+export function CopyBomPanel({ template, templateHasBom, variants, targets, onCopied }: CopyBomPanelProps) {
     const { copyBom, isCopying } = useCopyBom(template.id)
     const [chosenSource, setSource] = useState("")
     const [replace, setReplace] = useState(false)
 
     const onlyTarget = targets.length === 1 ? targets[0].id : null
     const sources = [
-        ...(template.has_active_bom ? [{ value: String(template.id), label: `Plantilla: ${template.name}` }] : []),
+        ...(templateHasBom ? [{ value: String(template.id), label: `Plantilla: ${template.name}` }] : []),
         ...variants
-            .filter((v) => v.has_active_bom && v.id !== onlyTarget)
-            .map((v) => ({ value: String(v.id), label: v.variant_display_name || v.name })),
+            .filter((v) => v.bom && v.id !== onlyTarget)
+            .map((v) => ({ value: String(v.id), label: v.name })),
     ]
     if (sources.length === 0) {
         return <Banner tone="info">Cuando la plantilla u otra variante tenga una LdM, podrá copiarla aquí.</Banner>
@@ -34,7 +35,7 @@ export function CopyBomPanel({ template, variants, targets, onCopied }: CopyBomP
 
     const source = sources.some((s) => s.value === chosenSource) ? chosenSource : sources[0].value
     const destinations = targets.filter((v) => String(v.id) !== source)
-    const withBom = destinations.filter((v) => v.has_active_bom).length
+    const withBom = destinations.filter((v) => v.bom).length
     const pending = replace ? destinations.length : destinations.length - withBom
 
     return (

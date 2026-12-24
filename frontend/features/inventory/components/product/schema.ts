@@ -74,20 +74,6 @@ const barcodesSchema = z.array(z.object({
 
 export type ProductBarcodesFormValues = { barcodes: z.infer<typeof barcodesSchema> }
 
-/** Edición rápida de una variante: SKU, códigos de barras y base de precio. */
-export const variantQuickEditSchema = z.object({
-    code: z.string().optional(),
-    barcodes: barcodesSchema,
-    base: variantPricingBaseSchema,
-})
-
-/** Edición en bloque de variantes: la base es opcional («mantener actual»). */
-export const variantBulkEditSchema = z.object({
-    base: variantPricingBaseSchema.nullable(),
-})
-
-export type VariantQuickEditValues = z.infer<typeof variantQuickEditSchema>
-export type VariantBulkEditValues = z.infer<typeof variantBulkEditSchema>
 export type PricingAdjustmentFormValues = z.infer<typeof adjustmentSchema>
 export type ProductPricingFormValues = z.infer<typeof productPricingSchema>
 export type VariantPricingBase = z.infer<typeof variantPricingBaseSchema>

@@ -4,8 +4,8 @@ import { GAP_LABEL, variantGaps } from "../utils/variantMissing"
 
 /**
  * Variants of a product template, in the product record's Variants tab (ADR-0087): SKU, attribute
- * values, effective price, availability and what each one still lacks. Rows are selected
- * to edit them in the side panel (one or several at once).
+ * values, effective price, availability and what each one still lacks. Prices, barcodes and BOMs are
+ * edited in their own tabs.
  */
 
 const stock = (v: Product) => v.current_stock ?? 0
