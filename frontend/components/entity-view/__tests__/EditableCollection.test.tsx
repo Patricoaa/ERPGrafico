@@ -162,4 +162,24 @@ describe("EditableCollection · processed / check / rowStatus", () => {
         expect(screen.getByRole("spinbutton", { name: "Costo — Tinta" })).toHaveValue(1000)
         expect(screen.queryByText("Completo")).not.toBeInTheDocument()
     })
+
+    it("una columna de texto `wide` toma el ancho libre en lugar de la primera", () => {
+        const names = (wide: boolean) => defineEditable(entity, {
+            rowKey: (l) => l.id,
+            context: ["name"],
+            inputs: { alias: { kind: "text", header: "Alias", label: (l) => `Alias — ${l.name}`, wide } },
+        })
+        const rows: Line[] = [{ id: 1, name: "Papel", quantity: 1, delivered: 0, blocked: false }]
+        const show = (wide: boolean) => (
+            <EditableCollection definition={names(wide)} rows={rows} value={[{ key: "1", values: {}, textValues: { alias: "" } }]} onChange={() => {}} label="Alias" />
+        )
+        const { rerender } = render(show(false))
+        const header = (name: string) => screen.getByRole("columnheader", { name })
+        expect(header("Producto")).toHaveClass("w-full")
+        expect(header("Alias")).not.toHaveClass("w-full")
+        rerender(show(true))
+        expect(header("Producto")).not.toHaveClass("w-full")
+        expect(header("Alias")).toHaveClass("w-full")
+        expect(screen.getByLabelText("Alias — Papel")).toHaveClass("w-full")
+    })
 })

@@ -121,6 +121,7 @@ export function EditableCollection<T, F extends FieldMap<T>, I extends Record<st
     const hasStatus = !!def.rowStatus
     // The first column (the product) stays visible while the inputs scroll horizontally on phones (ED-5).
     const STICKY = "sticky left-0 z-[1] bg-card"
+    const hasWide = Object.values<EditableInput<T>>(def.inputs).some((input) => input.wide)
 
     return (
         <div className="flex flex-col gap-2" data-editable-collection="">
@@ -142,14 +143,14 @@ export function EditableCollection<T, F extends FieldMap<T>, I extends Record<st
                             {hasSelect && <th scope="col" className={cn("px-(--table-header-px) py-(--table-header-py) w-10", HEADER_TEXT)} aria-label="Selección" />}
                             {contextFields.map(({ id, field, align }, i) => (
                                 // The first column absorbs the free width so the inputs sit next to their reference columns.
-                                <th key={id} scope="col" className={cn("px-(--table-header-px) py-(--table-header-py) whitespace-nowrap", HEADER_TEXT, i === 0 && cn("w-full", !hasSelect && STICKY), ALIGN_TEXT[align])}>
+                                <th key={id} scope="col" className={cn("px-(--table-header-px) py-(--table-header-py) whitespace-nowrap", HEADER_TEXT, i === 0 && cn(!hasWide && "w-full", !hasSelect && STICKY), ALIGN_TEXT[align])}>
                                     {field.header ?? field.label}
                                 </th>
                             ))}
                             {inputNames.map((name) => {
                                 const input = def.inputs[name]
                                 return (
-                                    <th key={name} scope="col" className={cn("px-(--table-header-px) py-(--table-header-py)", isStringInput(input) ? "text-left" : "text-right", HEADER_TEXT)}>
+                                    <th key={name} scope="col" className={cn("px-(--table-header-px) py-(--table-header-py)", isStringInput(input) ? "text-left" : "text-right", input.wide && "w-full", HEADER_TEXT)}>
                                         {input.header}
                                     </th>
                                 )
@@ -421,7 +422,7 @@ function StringCell<T>({ input, row, value, onChange, disabled, error, errorId }
             disabled={disabled}
             value={value}
             onChange={(e) => onChange(e.target.value)}
-            className={cn("h-control-sm w-40", error && "border-destructive")}
+            className={cn("h-control-sm", input.wide ? "w-full min-w-64" : "w-40", error && "border-destructive")}
         />
     )
 }

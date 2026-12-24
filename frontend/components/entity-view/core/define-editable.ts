@@ -48,6 +48,8 @@ export interface EditableInput<T> {
     /** Initial value for text, choice and date inputs; defaults to `""`. */
     initialText?: (row: T) => string
     placeholder?: string
+    /** Text only: the column takes the free width of the table (names, descriptions) instead of the first one. */
+    wide?: boolean
     /** Choice and date: an empty value is an error ("Elige una opción" / "Ingresa una fecha"). */
     required?: boolean
     // ── Choice-only ────────────────────────────────────────────────────────
