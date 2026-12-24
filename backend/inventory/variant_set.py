@@ -209,6 +209,11 @@ def assert_can_be_template(data: dict, product: Product | None = None) -> None:
     parent = data.get("parent_template", product.parent_template if product else None)
     if has_variants and parent:
         raise ValidationError({"has_variants": "Una variante no puede tener variantes."})
+    if product and has_variants and not product.has_variants:
+        # Marcarlo sin más dejaría su stock y sus ventas en un producto que ya no se elige.
+        raise ValidationError(
+            {"has_variants": "Para agregar variantes a un producto existente, conviértalo."}
+        )
     if product and product.has_variants and not has_variants:
         if product.variants.filter(is_active=True).exists():
             raise ValidationError(

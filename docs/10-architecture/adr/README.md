@@ -299,5 +299,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0238](0238-nombre-y-datos-de-las-variantes.md) | Nombre completo de las variantes y datos que toman de su plantilla | Accepted |
 | [0239](0239-lista-revisada-de-variantes.md) | Lista revisada de variantes y atributos comunes por plantilla | Accepted |
 | [0240](0240-las-plantillas-no-se-usan-en-documentos.md) | Las plantillas no se compran ni se usan como material | Accepted |
+| [0241](0241-convertir-un-producto-en-plantilla.md) | Convertir un producto existente en uno con variantes | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

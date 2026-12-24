@@ -448,6 +448,7 @@ PATCH  /api/inventory/products/{id}/     update
 DELETE /api/inventory/products/{id}/     soft-delete (sets active=false)
 POST   /api/inventory/products/{id}/generate_variants/   generate variants for an existing template
 POST   /api/inventory/products/{id}/save-variants/       crea, corrige y restaura variantes desde una lista revisada (ADR-0239)
+POST   /api/inventory/products/{id}/convert-to-variants/ convierte un producto existente en la primera variante de una plantilla nueva (requiere `Idempotency-Key`, ADR-0241)
 POST   /api/inventory/products/{id}/bulk-clone-bom/      copia una LdM vigente a variantes activas (requiere `Idempotency-Key`)
 GET    /api/inventory/products/analytics/    agregación servidor (ProductAnalyticsService)
 GET    /api/inventory/products/by-code/?code=       producto o variante activa con ese código exacto (barras, SKU o interno), con la forma de la lista; `404` si ninguno (ADR-0221)
@@ -495,6 +496,8 @@ Request schema (create/update key fields — partial; see serializer for full sc
 ```
 
 Nombre de una variante ([ADR-0238](../10-architecture/adr/0238-nombre-y-datos-de-las-variantes.md)): `name` es el nombre completo, «Plantilla (Valor, Valor)». En `PUT`/`PATCH` de una variante es opcional: ausente no cambia nada y vacío o `null` vuelve al automático. En los demás productos sigue siendo obligatorio.
+
+`convert-to-variants/` request: `{ "template_name": "opcional", "variants": [{ "values": [31], "name": "opcional" }, { "values": [32] }] }`. La primera fila es el producto; las demás se crean. Sin `id` en las filas; sin `template_name`, la plantilla toma el nombre del producto. Respuesta `201`: `{ "template": id, "variant": id, "created": [ids] }`. Los errores usan las claves de `save-variants/`, más `template_name`. Responde `400` si el producto está archivado, ya es una variante o ya usa variantes. Permisos `inventory.add_product` y `inventory.change_product`. Activar `has_variants` con `PATCH` en un producto existente responde `400`.
 
 `bulk-clone-bom/` request: `{ "variant_ids": [31, 32], "source_variant": null, "replace": false }`. Sin `variant_ids`, todas las activas; sin `source_variant`, la LdM de la plantilla. Respuesta: `{ "created": [ids], "replaced": [ids], "skipped": [ids] }`. Sin `replace`, una variante con LdM vigente va a `skipped`; con `replace`, la suya queda no vigente y nunca se borra. Permiso `production.add_billofmaterials`, y además `production.change_billofmaterials` con `replace`. Responde `400` si el origen no tiene LdM vigente o si una variante no es fabricable, está archivada o es de otra plantilla.
 
