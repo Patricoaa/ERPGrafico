@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.343](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.342...v0.4.343) (2026-12-24)
+
+
+### ✨ Features
+
+* **inventory:** códigos de barras por variante con escaneo en cadena ([#851](https://github.com/Patricoaa/ERPGrafico/issues/851)) ([021c26e](https://github.com/Patricoaa/ERPGrafico/commit/021c26eb54f12f4ed9f165786b1ca63451a01415))
+* **inventory:** modal «Crear variantes» y pestaña renovada ([#851](https://github.com/Patricoaa/ERPGrafico/issues/851)) ([85e704c](https://github.com/Patricoaa/ERPGrafico/commit/85e704c35ca7e874ea098626d5b35469f530a169))
+
 ### [0.4.342](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.341...v0.4.342) (2026-12-24)
 
 
