@@ -1,4 +1,4 @@
-"""Qué se puede vender, comprar o usar como material (#851): única regla para todos los documentos."""
+"""Qué se puede vender, comprar o usar como material (#851): una regla para todo documento."""
 
 
 def template_reason(product) -> str | None:
