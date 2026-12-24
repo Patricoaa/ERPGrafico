@@ -16,6 +16,8 @@ vi.mock("../ProductBarcodesPanel", () => ({
     ProductBarcodesPanel: () => <div>Panel de códigos</div>,
 }))
 
+vi.mock("../VariantBarcodesSection", () => ({ VariantBarcodesSection: () => <div>Códigos por variante</div> }))
+
 vi.mock("@/components/selectors", () => ({
     UoMSelector: ({ label }: { label: string }) => <div>{label}</div>,
     WarehouseSelector: ({ label }: { label: string }) => <div>{label}</div>,
@@ -134,7 +136,7 @@ describe("ProductInventoryTab", () => {
     it("sends barcodes to each variant on a template", () => {
         render(<InventoryTabHarness productType="STORABLE" hasVariants />)
 
-        expect(screen.getByText("Los códigos de barras se registran en cada variante.")).toBeInTheDocument()
+        expect(screen.getByText(/se registran en cada variante, después de guardar/)).toBeInTheDocument()
         expect(screen.queryByText("Panel de códigos")).not.toBeInTheDocument()
     })
 })
