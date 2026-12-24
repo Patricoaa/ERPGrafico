@@ -19,8 +19,8 @@ vi.mock("../product/ProductVariantsTab", () => ({ ProductVariantsTab: () => null
 vi.mock("../product/ProductManufacturingTab", () => ({ ProductManufacturingTab: () => null }))
 vi.mock("@/components/selectors", async (orig) => ({ ...(await orig<typeof import("@/components/selectors")>()), CategorySelector: () => null }))
 const rows: SaveVariantRow[] = [{ id: 38, values: [10] }, { values: [11], name: "Económica" }]
-vi.mock("../product/CreateVariantsModal", () => ({
-    CreateVariantsModal: ({ open, onSave }: { open: boolean; onSave: (rows: SaveVariantRow[], name: string) => Promise<void> }) =>
+vi.mock("../product/VariantSetModal", () => ({
+    VariantSetModal: ({ open, onSave }: { open: boolean; onSave: (rows: SaveVariantRow[], name: string) => Promise<void> }) =>
         open ? <button type="button" onClick={() => void onSave(rows, "Tarjetas")}>Confirmar conversión</button> : null,
 }))
 

@@ -1,28 +1,26 @@
 "use client"
 
 import type React from "react"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { useController, useFormState, useWatch, type UseFormReturn } from "react-hook-form"
-import { Archive, ArchiveRestore, ExternalLink, Plus, Tags } from "lucide-react"
+import { Archive, ArchiveRestore, Check, ExternalLink, Pencil, Plus, Tags, X } from "lucide-react"
 import { toast } from "sonner"
-import { Collection, EditableCollection, useEntityCollection, type EditableErrors } from "@/components/entity-view"
-import { ActionConfirmModal, Banner, DataCell, FormStack, Section } from "@/components/shared"
+import { EditableCollection, type EditableErrors } from "@/components/entity-view"
+import { ActionConfirmModal, Banner, DataCell, FormStack, Section, SkeletonShell } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { useConfirmAction } from "@/hooks/useConfirmAction"
 import { showApiError } from "@/lib/errors"
 import type { Product } from "@/types/entities"
 import type { ProductInitialData } from "@/types/forms"
-import { productVariantEntity, productVariantViews } from "../../entity-view/productVariant.entity"
-import { variantNameEditable } from "../../entity-view/variantName.editable"
+import { productVariantEditable } from "../../entity-view/productVariant.editable"
 import { useAttributes } from "../../hooks/useAttributes"
 import { useProducts } from "../../hooks/useProducts"
 import { useVariants } from "../../hooks/useVariants"
 import { autoVariantName, combinationKey, describeValues, type SaveVariantRow } from "../../utils/variantDraft"
 import { variantGaps, type VariantGap } from "../../utils/variantMissing"
-import { CreateVariantsModal } from "./CreateVariantsModal"
 import type { ProductFormValues, VariantEdits } from "./schema"
-import { VariantAttributesModal } from "./VariantAttributesModal"
 import { VariantDraftTable } from "./VariantDraftTable"
+import { VariantSetModal } from "./VariantSetModal"
 import { patchVariantEdit, variantKey } from "./variantPricing"
 
 interface ProductVariantsTabProps {
@@ -56,8 +54,16 @@ export function ProductVariantsTab({ form, initialData, onEditVariant, onTabChan
     const templateName = (isNew ? typedName : initialData?.name) || "Producto"
 
     const [creating, setCreating] = useState(false)
-    const [renaming, setRenaming] = useState(false)
     const [correcting, setCorrecting] = useState<Product | null>(null)
+    /** Fila cuyo nombre se edita, con lo que tenía anotado antes por si se cancela. */
+    const [renaming, setRenaming] = useState<{ id: number; previous: string | undefined } | null>(null)
+    const tableRef = useRef<HTMLDivElement>(null)
+    useEffect(() => {
+        if (!renaming) return
+        const input = tableRef.current?.querySelector<HTMLInputElement>(`[data-row-key="${renaming.id}"] input[type="text"]`)
+        input?.focus()
+        input?.select()
+    }, [renaming])
 
     const [variantToDelete, setVariantToDelete] = useState<Product | null>(null)
 
@@ -109,20 +115,17 @@ export function ProductVariantsTab({ form, initialData, onEditVariant, onTabChan
         toast.success("Variantes guardadas", { description: done.join(" · ") || undefined })
     }
 
-    const shownVariants = (showArchived ? archivedVariants : variants).map((v) => {
-        const name = edits[variantKey(v.id)]?.name
-        return name ? { ...v, name } : v
-    })
-    const variantCollection = useEntityCollection(productVariantEntity, { rows: shownVariants, rowCount: shownVariants.length }, { pagination: { mode: "none" } })
+    const shownVariants = showArchived ? archivedVariants : variants
 
     const gaps = (gap: VariantGap) => variants.filter((v) => variantGaps(v).includes(gap)).map((v) => v.id)
     const withoutPrice = gaps("price")
     const withoutBom = gaps("bom")
     const withoutBarcode = gaps("barcode")
     const modal = (
-        <CreateVariantsModal
-            open={creating}
-            onOpenChange={setCreating}
+        <VariantSetModal
+            open={creating || correcting !== null}
+            onOpenChange={(open) => { if (!open) { setCreating(false); setCorrecting(null) } }}
+            correctingId={correcting?.id}
             templateName={templateName}
             variants={allVariants}
             pending={pending}
@@ -148,13 +151,17 @@ export function ProductVariantsTab({ form, initialData, onEditVariant, onTabChan
                     }
                 />
                 <VariantDraftTable
+                    label="Variantes por crear"
                     drafts={drafts}
                     names={Object.fromEntries(pending.filter((p) => p.name).map((p) => [combinationKey(p.values), p.name]))}
                     onNamesChange={(names) => pendingField.onChange(pending.map((p, i) => {
                         const name = names[drafts[i].key] ?? ""
                         return { ...p, name: name === drafts[i].name ? "" : name }
                     }))}
-                    onRemove={(key) => pendingField.onChange(pending.filter((p) => combinationKey(p.values) !== key))}
+                    rowActions={(d) => (
+                        <DataCell.Action icon={X} title={`Quitar ${d.values.map((v) => v.value).join(", ")}`}
+                            onClick={() => pendingField.onChange(pending.filter((p) => combinationKey(p.values) !== d.key))} />
+                    )}
                     emptyText="Úsalas cuando el mismo producto se vende en varios papeles, tamaños o terminaciones."
                 />
                 {modal}
@@ -168,7 +175,26 @@ export function ProductVariantsTab({ form, initialData, onEditVariant, onTabChan
         const message = editErrors?.[variantKey(v.id)]?.name?.message
         if (message) nameErrors[String(v.id)] = { name: message }
     }
-    const showNames = !showArchived && (renaming || Object.keys(nameErrors).length > 0)
+    const isRenaming = (v: Product) => !showArchived && (renaming?.id === v.id || nameErrors[String(v.id)] !== undefined)
+    const setName = (v: Product, name: string | undefined) =>
+        editsField.onChange(patchVariantEdit(edits, v.id, { name: name === v.name ? undefined : name }))
+    const startRenaming = (v: Product) => setRenaming({ id: v.id, previous: edits[variantKey(v.id)]?.name })
+    const cancelRenaming = (v: Product) => {
+        setName(v, renaming?.id === v.id ? renaming.previous : undefined)
+        setRenaming(null)
+    }
+    const onNameKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+        if (!(event.target instanceof HTMLInputElement) || (event.key !== "Enter" && event.key !== "Escape")) return
+        // Ni Enter guarda la ficha ni Escape la cierra: los dos terminan de editar el nombre.
+        event.preventDefault()
+        event.stopPropagation()
+        const row = event.target.closest<HTMLElement>("[data-row-key]")
+        const variant = variants.find((v) => String(v.id) === row?.dataset.rowKey)
+        if (!variant) return
+        if (event.key === "Escape") cancelRenaming(variant)
+        else setRenaming(null)
+        requestAnimationFrame(() => row?.querySelector("button")?.focus())
+    }
 
     return (
         <FormStack>
@@ -177,18 +203,13 @@ export function ProductVariantsTab({ form, initialData, onEditVariant, onTabChan
                 count={shownVariants.length}
                 actions={
                     <>
-                        {archivedVariants.length > 0 && !showNames && (
+                        {archivedVariants.length > 0 && (
                             <Button type="button" variant="ghost" size="sm" onClick={() => setArchivedRequested(!showArchived)}>
                                 {showArchived ? "Ver activas" : `Ver archivadas (${archivedVariants.length})`}
                             </Button>
                         )}
-                        {withoutBarcode.length > 0 && !showArchived && !showNames && (
+                        {withoutBarcode.length > 0 && !showArchived && (
                             <Button type="button" variant="ghost" size="sm" onClick={() => onTabChange?.("logistics")}>{`${withoutBarcode.length} sin código`}</Button>
-                        )}
-                        {variants.length > 0 && !showArchived && (
-                            <Button type="button" variant="ghost" size="sm" onClick={() => setRenaming(!showNames)} disabled={Object.keys(nameErrors).length > 0}>
-                                {showNames ? "Volver a la lista" : "Editar nombres"}
-                            </Button>
                         )}
                         {!showArchived && (
                             <Button type="button" variant="outline" size="sm" onClick={() => setCreating(true)} disabled={isLoading}>
@@ -216,50 +237,42 @@ export function ProductVariantsTab({ form, initialData, onEditVariant, onTabChan
                 />
             )}
 
-            {showNames ? (
-                <>
-                    <Section.Note>Los nombres se guardan con el producto. Si dejas uno vacío, vuelve al nombre del producto con sus atributos.</Section.Note>
+            {isLoading ? <SkeletonShell isLoading ariaLabel="Cargando variantes" /> : (
+                <div ref={tableRef} onKeyDown={onNameKeyDown}>
                     <EditableCollection
-                        definition={variantNameEditable}
-                        rows={variants}
-                        value={variants.map((v) => ({ key: String(v.id), values: {}, textValues: { name: edits[variantKey(v.id)]?.name ?? v.name } }))}
-                        onChange={(next) => editsField.onChange(next.reduce((result, row, i) => {
-                            const name = row.textValues?.name ?? ""
-                            return patchVariantEdit(result, variants[i].id, { name: name === variants[i].name ? undefined : name })
-                        }, edits))}
+                        definition={productVariantEditable(isRenaming)}
+                        rows={shownVariants}
+                        value={shownVariants.map((v) => ({ key: String(v.id), values: {}, textValues: { name: edits[variantKey(v.id)]?.name ?? v.name } }))}
+                        onChange={(next) => {
+                            const i = next.findIndex((row, index) => row.textValues?.name !== (edits[variantKey(shownVariants[index].id)]?.name ?? shownVariants[index].name))
+                            if (i >= 0) setName(shownVariants[i], next[i].textValues?.name ?? "")
+                        }}
                         errors={nameErrors}
-                        label="Nombre de cada variante"
+                        label="Variantes del producto"
+                        emptyText="Sin variantes. Úsalas cuando el mismo producto se vende en varios papeles, tamaños o terminaciones."
+                        rowActions={(v) => (
+                            <DataCell.ActionGroup>
+                                {showArchived ? <DataCell.Action icon={ArchiveRestore} title="Restaurar variante" onClick={() => void handleRestoreVariant(v)} />
+                                    : isRenaming(v) ? (
+                                        <>
+                                            <DataCell.Action icon={Check} title="Aceptar nombre" onClick={() => setRenaming(null)} />
+                                            <DataCell.Action icon={X} title="Cancelar cambio de nombre" onClick={() => cancelRenaming(v)} />
+                                        </>
+                                    ) : (
+                                        <>
+                                            <DataCell.Action icon={Pencil} title="Cambiar nombre" onClick={() => startRenaming(v)} />
+                                            <DataCell.Action icon={Tags} title="Corregir atributos" onClick={() => setCorrecting(v)} />
+                                            {onEditVariant && <DataCell.Action icon={ExternalLink} title="Abrir ficha" onClick={() => onEditVariant(v)} />}
+                                            <DataCell.Action icon={Archive} title="Archivar variante" onClick={(e) => handleDeleteVariant(v, e)} />
+                                        </>
+                                    )}
+                            </DataCell.ActionGroup>
+                        )}
                     />
-                </>
-            ) : (
-                <Collection.Root
-                    collection={variantCollection}
-                    onOpen={showArchived ? undefined : onEditVariant}
-                    actions={(v) => (
-                        <DataCell.ActionGroup>
-                            {showArchived
-                                ? <DataCell.Action icon={ArchiveRestore} title="Restaurar variante" onClick={() => void handleRestoreVariant(v)} />
-                                : (
-                                    <>
-                                        {onEditVariant && <DataCell.Action icon={ExternalLink} title="Abrir ficha" onClick={(e) => { e.stopPropagation(); onEditVariant(v) }} />}
-                                        <DataCell.Action icon={Tags} title="Corregir atributos" onClick={(e) => { e.stopPropagation(); setCorrecting(v) }} />
-                                        <DataCell.Action icon={Archive} title="Archivar variante" onClick={(e) => handleDeleteVariant(v, e)} />
-                                    </>
-                                )}
-                        </DataCell.ActionGroup>
-                    )}
-                    label="Variantes del producto"
-                >
-                    <Collection.View
-                        table={productVariantViews.table}
-                        emptyTitle="Sin variantes"
-                        emptyDescription="Úsalas cuando el mismo producto se vende en varios papeles, tamaños o terminaciones."
-                    />
-                </Collection.Root>
+                </div>
             )}
 
             {modal}
-            <VariantAttributesModal variant={correcting} onClose={() => setCorrecting(null)} onSave={handleSaveVariants} />
             <ActionConfirmModal
                 open={deleteConfirm.isOpen}
                 onOpenChange={(open) => {

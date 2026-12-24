@@ -30,3 +30,5 @@ La lógica vive en `inventory/variant_set.py` y `ProductService.save_variants`.
 - Una plantilla que ya mezclaba atributos se corrige enviando el valor de todas sus variantes activas; hasta entonces no admite nuevas.
 - Para archivar un producto con variantes hay que archivar antes sus variantes.
 - Los códigos internos se asignan en bloque, sin releer los productos de la categoría por cada variante.
+
+> **Enmienda (2026-12-24): un solo modal.** Crear, convertir, agregar, restaurar y corregir atributos ocurren en `VariantSetModal`, que envía una sola lista a `save-variants/`; la API no cambia. Las combinaciones se eligen con casillas: solo vienen marcadas las que llevan un valor recién elegido, de modo que las que ya faltaban, o la que deja libre una corrección, no se crean sin pedirlo. El nombre no pasa por el modal en las variantes existentes: se edita en su fila y se guarda con el producto.

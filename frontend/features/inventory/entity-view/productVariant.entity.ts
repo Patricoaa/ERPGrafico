@@ -29,7 +29,3 @@ export const productVariantEntity = defineEntity<Product>()((f) => ({
         }, { ...fixed, label: "Disp." }),
     },
 }))
-
-export const productVariantViews = productVariantEntity.views({
-    table: { columns: ["name", "sku", "attributes", "price", "availability", "missing"], primary: "name" },
-})

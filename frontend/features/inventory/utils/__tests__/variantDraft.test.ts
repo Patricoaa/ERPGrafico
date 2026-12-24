@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { Product } from "@/types/entities"
-import { combinationKey, initialPlan, planVariants, saveRows, type PickedAttribute } from "../variantDraft"
+import { combinationKey, hasNewValue, initialPlan, planVariants, saveRows, type PickedAttribute, type VariantCorrections } from "../variantDraft"
 import { variantGaps } from "../variantMissing"
 
 const attributes = [
@@ -14,7 +14,8 @@ const variant = (id: number, values: number[], over: Partial<Product> = {}) => (
 }) as unknown as Product
 const pick = (attribute: number, values: number[], current?: number): PickedAttribute =>
     ({ attribute, values, needsCurrent: current !== undefined, current: current ?? null })
-const plan = (picked: PickedAttribute[], variants: Product[] = []) => planVariants({ attributes, picked, variants, templateName: "Tarjeta" })
+const plan = (picked: PickedAttribute[], variants: Product[] = [], corrections: VariantCorrections = {}) =>
+    planVariants({ attributes, picked, variants, templateName: "Tarjeta", corrections })
 
 describe("planVariants (#851)", () => {
     it("combina en orden de atributo, con el nombre automático del servidor", () => {
@@ -23,8 +24,7 @@ describe("planVariants (#851)", () => {
     })
 
     it("omite las activas y restaura las archivadas con su nombre", () => {
-        const { drafts, existing } = plan([pick(1, [10, 11])], [variant(1, [10]), variant(2, [11], { is_active: false, name: "La vieja" })])
-        expect(existing).toBe(1)
+        const { drafts } = plan([pick(1, [10, 11])], [variant(1, [10]), variant(2, [11], { is_active: false, name: "La vieja" })])
         expect(drafts).toMatchObject([{ key: "c11", name: "La vieja", restores: true }])
     })
 
@@ -41,6 +41,21 @@ describe("planVariants (#851)", () => {
         expect(plan([pick(1, many)])).toMatchObject({ drafts: [], combinations: 201 })
     })
 
+    it("una corrección cambia la variante y deja libre su combinación anterior", () => {
+        const result = plan([pick(1, [10, 11])], [variant(1, [10])], { 1: [11] })
+        expect(result).toMatchObject({ corrected: 1, updates: [{ id: 1, values: [11] }] })
+        expect(result.drafts.map((d) => d.key)).toEqual(["c10"])
+        // Dejarla igual no es un cambio.
+        expect(plan([pick(1, [10])], [variant(1, [10])], { 1: [10] })).toMatchObject({ corrected: 0, updates: [] })
+    })
+
+    it("una corrección no puede repetir la combinación de otra, archivada incluida; intercambiarlas sí", () => {
+        const both = [variant(1, [10]), variant(2, [11])]
+        expect([...plan([], both, { 1: [11] }).conflicts]).toEqual([1])
+        expect(plan([], both, { 1: [11], 2: [10] }).conflicts.size).toBe(0)
+        expect([...plan([], [variant(1, [10]), variant(2, [11], { is_active: false })], { 1: [11] }).conflicts]).toEqual([1])
+    })
+
     it("solo envía el nombre si se escribió otro", () => {
         const { drafts } = plan([pick(1, [10, 11])])
         expect(saveRows({ updates: [] }, drafts, { c10: "Tarjeta premium", c11: " Tarjeta (Bond) " })).toEqual([{ values: [10], name: "Tarjeta premium" }, { values: [11] }])
@@ -49,16 +64,21 @@ describe("planVariants (#851)", () => {
 })
 
 describe("initialPlan", () => {
-    it("parte de los atributos en uso y deja omitidas las combinaciones que ya faltaban", () => {
-        const variants = [variant(1, [10, 20]), variant(2, [11, 21])]
-        const start = initialPlan({ attributes, variants, pending: [], templateName: "Tarjeta" })
-        expect(start.picked.map((p) => p.values)).toEqual([[10, 11], [20, 21]])
-        expect(start.removed.sort()).toEqual(["c10-21", "c11-20"])
+    it("parte de los atributos en uso y solo propone combinaciones con un valor recién elegido", () => {
+        const start = initialPlan({ attributes, variants: [variant(1, [10, 20])], pending: [] })
+        expect(start.picked.map((p) => p.values)).toEqual([[10], [20]])
+        const offered = (picked: PickedAttribute[], initial: PickedAttribute[]) => plan(picked).drafts.filter((d) => hasNewValue(d, picked, initial)).map((d) => d.key)
+        expect(offered([pick(1, [10, 11]), pick(2, [20])], start.picked)).toEqual(["c11-20"])
+        // Lo que ya faltaba entre los valores de partida no se propone.
+        const known = [pick(1, [10, 11]), pick(2, [20, 21])]
+        expect(offered(known, known)).toEqual([])
+        // Un atributo nuevo: lo conocido es el valor que toman las actuales.
+        expect(offered([pick(1, [10]), pick(2, [20, 21], 20)], [pick(1, [10])])).toEqual(["c10-21"])
     })
 
     it("recupera lo elegido en un producto sin guardar", () => {
-        const start = initialPlan({ attributes, variants: [], pending: [{ values: [10], name: "Una" }, { values: [11], name: "" }], templateName: "Tarjeta" })
-        expect(start).toMatchObject({ names: { c10: "Una" }, removed: [] })
+        const start = initialPlan({ attributes, variants: [], pending: [{ values: [10], name: "Una" }, { values: [11], name: "" }] })
+        expect(start).toMatchObject({ names: { c10: "Una" }, choices: { c10: true, c11: true } })
         expect(combinationKey([21, 10])).toBe("c10-21")
     })
 })
