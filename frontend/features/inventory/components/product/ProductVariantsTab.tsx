@@ -149,6 +149,7 @@ export function ProductVariantsTab({ form, initialData, onEditVariant, onTabChan
     const gaps = (gap: VariantGap) => variants.filter((v) => variantGaps(v).includes(gap)).map((v) => v.id)
     const withoutPrice = gaps("price")
     const withoutBom = gaps("bom")
+    const withoutBarcode = gaps("barcode")
     const editing = selectedVariantIds.length > 0
     const modal = (
         <CreateVariantsModal
@@ -212,6 +213,9 @@ export function ProductVariantsTab({ form, initialData, onEditVariant, onTabChan
                             <Button type="button" variant="ghost" size="sm" onClick={() => setArchivedRequested(!showArchived)}>
                                 {showArchived ? "Ver activas" : `Ver archivadas (${archivedVariants.length})`}
                             </Button>
+                        )}
+                        {withoutBarcode.length > 0 && !showArchived && !editing && !showNames && (
+                            <Button type="button" variant="ghost" size="sm" onClick={() => onTabChange?.("logistics")}>{`${withoutBarcode.length} sin código`}</Button>
                         )}
                         {variants.length > 0 && !showArchived && !editing && (
                             <Button type="button" variant="ghost" size="sm" onClick={() => setRenaming(!showNames)} disabled={Object.keys(nameErrors).length > 0}>

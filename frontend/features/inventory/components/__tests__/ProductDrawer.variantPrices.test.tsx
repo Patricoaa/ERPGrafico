@@ -69,8 +69,20 @@ describe("ProductDrawer · precios de las variantes (#851)", () => {
         saveProduct.mockRejectedValue({ response: { status: 400, data: { error: { message: "x", code: "validation_error", details } } } })
         const save = await open()
         await save("2500")
-        const row = screen.getByText("Propia").closest("tr")
+        const row = screen.getByLabelText("Monto — Propia").closest("tr")
         await waitFor(() => expect(row).toHaveTextContent("Precio no permitido"))
+    }, 15000)
+
+    it("un código rechazado lleva a Almacenamiento, en la fila de su variante", async () => {
+        const details = { "variant_updates.0.barcodes": ["El código «555» ya pertenece a PT-9 - Otro."] }
+        saveProduct.mockRejectedValue({ response: { status: 400, data: { error: { message: "x", code: "validation_error", details } } } })
+        const save = await open()
+        fireEvent.change(screen.getByLabelText("Código — Propia"), { target: { value: "555" } })
+        await save()
+        const sent = saveProduct.mock.calls[0][0].payload.get("variant_updates")
+        expect(JSON.parse(String(sent))).toEqual([{ id: 39, barcodes: [{ code: "555", description: "" }] }])
+        await waitFor(() => expect(screen.getByLabelText("Código — Propia").closest("tr")).toHaveTextContent("ya pertenece a PT-9"))
+        expect(screen.getByRole("tab", { name: /Almacenamiento/ })).toHaveAttribute("data-state", "active")
     }, 15000)
 
     it("un nombre rechazado lleva a la pestaña Variantes", async () => {

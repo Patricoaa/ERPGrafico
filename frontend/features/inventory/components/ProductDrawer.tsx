@@ -193,8 +193,9 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
 
         for (const edit of Object.values(errors.variant_edits ?? {})) {
             if (!edit || typeof edit !== "object") continue
-            const tab = "name" in edit ? "variants" : "pricing"
-            tabErrors[tab] = (tabErrors[tab] || 0) + 1
+            for (const [field, tab] of Object.entries({ name: "variants", base: "pricing", barcodes: "logistics" })) {
+                if (field in edit) tabErrors[tab] = (tabErrors[tab] || 0) + 1
+            }
         }
 
         // Manufacturing tab fields
@@ -430,7 +431,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         category: "Categoría",
         product_type: "Tipo de Producto",
         pricing: "Precio de Venta",
-        variant_edits: "Nombre o precio de las variantes",
+        variant_edits: "Datos de las variantes",
         uom: "Unidad de Medida Stock",
         sale_uom: "Unidad de Medida Venta",
         purchase_uom: "Unidad de Medida Compra",
@@ -576,10 +577,10 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                     { prefix: `variant_updates.${i}.` },
                 ))
             const newVariants = Object.entries(errorEnvelope(error)?.details ?? {}).find(([path]) => path.startsWith("variants"))
-            if (applied.includes("barcodes")) {
+            if (applied.includes("barcodes") || rejected.includes("barcodes")) {
                 setActiveTab("logistics")
                 // El mensaje general llega con el prefijo «barcodes:»; el del campo, no.
-                toast.error(getFieldErrorMessage(error, "barcodes") ?? "No se pudo guardar el producto.")
+                toast.error(getFieldErrorMessage(error, "barcodes") ?? "Revise los códigos de barras.")
             } else if (rejected.includes("name") || newVariants) {
                 setActiveTab("variants")
                 toast.error(newVariants ? String(Array.isArray(newVariants[1]) ? newVariants[1][0] : newVariants[1]) : "Revise los nombres de las variantes.")
@@ -654,6 +655,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                     warehouses={warehouses}
                     uoms={uoms as unknown as UoM[]}
                     isEditing={!!effectiveInitialData}
+                    disabled={locked}
                 />
             ),
         },

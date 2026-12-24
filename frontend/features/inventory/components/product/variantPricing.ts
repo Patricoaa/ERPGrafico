@@ -2,6 +2,7 @@
 // (SURCHARGE sobre la base de la plantilla). Solo viaja el bruto (ADR-0151).
 
 import type { PricingAdjustmentRead, Product, ProductPricingRead } from "@/types/entities"
+import { filledBarcodes } from "../../utils/variantBarcodes"
 import type { ProductPricingFormValues, VariantEdits, VariantPricingBase } from "./schema"
 
 export type VariantPricingBaseWrite =
@@ -52,9 +53,10 @@ export function patchVariantEdit(edits: VariantEdits, id: number, change: Partia
 
 /** Filas de `variant_updates`: solo lo que cambió en cada variante. */
 export function variantUpdateRows(edits: VariantEdits) {
-    return editedVariants(edits).map(({ id, base, name }) => ({
+    return editedVariants(edits).map(({ id, base, name, barcodes }) => ({
         id,
         ...(name !== undefined && { name }),
+        ...(barcodes && { barcodes: filledBarcodes(barcodes) }),
         ...(base && variantPricingPayload(base)),
     }))
 }

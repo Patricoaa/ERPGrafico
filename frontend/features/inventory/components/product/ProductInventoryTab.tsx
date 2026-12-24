@@ -5,6 +5,7 @@ import {Package, Warehouse} from "lucide-react"
 import { type UseFormReturn } from "react-hook-form"
 import { type ProductFormValues } from "./schema"
 import { ProductBarcodesPanel } from "./ProductBarcodesPanel"
+import { VariantBarcodesSection } from "./VariantBarcodesSection"
 import { VariantSharedPanel } from "./VariantSharedPanel"
 import { FormStack, LabeledSwitch, MultiSelectTagInput, Section, fadeInClass } from "@/components/shared"
 import { UoMSelector, WarehouseSelector, AdvancedContactSelector } from "@/components/selectors"
@@ -19,11 +20,13 @@ interface ProductInventoryTabProps {
     warehouses?: { id: number, name: string }[]
     uoms?: UoM[]
     isEditing?: boolean
+    disabled?: boolean
 }
 
-export function ProductInventoryTab({ form, initialData, uoms = [], isEditing }: ProductInventoryTabProps) {
+export function ProductInventoryTab({ form, initialData, uoms = [], isEditing, disabled }: ProductInventoryTabProps) {
     const productType = form.watch("product_type")
     const isService = productType === 'SERVICE'
+    const hasVariants = form.watch("has_variants")
     const canBeSold = form.watch("can_be_sold")
     const canBePurchased = form.watch("can_be_purchased")
     const trackInventory = form.watch("track_inventory")
@@ -213,11 +216,14 @@ export function ProductInventoryTab({ form, initialData, uoms = [], isEditing }:
 
                 {/* ADR-0221: en una plantilla los códigos van en cada variante; los que ya tenga se pueden quitar. */}
                 <div className={cn("col-span-1", showControlSection ? "md:col-span-4" : "md:col-span-2")}>
-                    {form.watch("has_variants") && form.watch("barcodes").length === 0 ? (
-                        <p className="text-sm text-muted-foreground">Los códigos de barras se registran en cada variante.</p>
-                    ) : (
-                        <ProductBarcodesPanel />
-                    )}
+                    <FormStack level="sections">
+                        {(!hasVariants || form.watch("barcodes").length > 0) && <ProductBarcodesPanel />}
+                        {hasVariants && (initialData?.id ? (
+                            <VariantBarcodesSection control={form.control} templateId={initialData.id} disabled={disabled} />
+                        ) : (
+                            <p className="text-sm text-muted-foreground">Los códigos de barras se registran en cada variante, después de guardar el producto.</p>
+                        ))}
+                    </FormStack>
                 </div>
             </div>
         </div>

@@ -48,6 +48,8 @@ export function ProductBarcodesPanel({ disabled }: { disabled?: boolean }) {
                                 {...field}
                                 label="Código"
                                 placeholder="Escanea o escribe"
+                                // El lector termina en Enter: no debe enviar el formulario.
+                                onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault() }}
                                 className="font-mono"
                                 containerClassName="flex-[2] min-w-0"
                                 error={fieldState.error?.message}
