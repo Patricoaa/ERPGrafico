@@ -14,12 +14,14 @@ export interface ProductBasicInfoProps {
     imagePreview: string | null
     setImagePreview: (value: string | null) => void
     lockedType?: string
+    /** Producto existente que se puede convertir (ADR-0241): encender «Variantes» pide la conversión. */
+    onConvert?: () => void
 }
 
 import { ProductImageUpload } from "./ProductImageUpload"
 import { VariantSharedPanel } from "./VariantSharedPanel"
 
-export function ProductBasicInfo({ form, isEditing, imagePreview, setImagePreview, lockedType }: ProductBasicInfoProps) {
+export function ProductBasicInfo({ form, isEditing, imagePreview, setImagePreview, lockedType, onConvert }: ProductBasicInfoProps) {
     const productType = form.watch("product_type")
     const templateId = Number(form.watch("parent_template")) || null
     const isVariant = templateId !== null
@@ -158,11 +160,12 @@ export function ProductBasicInfo({ form, isEditing, imagePreview, setImagePrevie
                                 label="Variantes"
                                 checked={field.value}
                                 onCheckedChange={(val) => {
+                                    if (isEditing) { onConvert?.(); return }
                                     requestAnimationFrame(() => {
                                         form.setValue("has_variants", val, { shouldDirty: true, shouldValidate: false })
                                     })
                                 }}
-                                disabled={isEditing}
+                                disabled={isEditing && !onConvert}
                                 color="info"
                                 icon={<Layers className="h-3.5 w-3.5 transition-colors" />}
                                 className="h-full"

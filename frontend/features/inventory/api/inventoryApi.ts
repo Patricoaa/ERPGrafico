@@ -100,6 +100,18 @@ export interface SaveVariantsResult {
     restored: number[]
 }
 
+/** Cuerpo de `convert-to-variants/`: la primera fila es el producto; las demás se crean. */
+export interface ConvertToVariantsPayload {
+    template_name?: string
+    variants: Array<Omit<SaveVariantRow, 'id'>>
+}
+
+export interface ConvertToVariantsResult {
+    template: number
+    variant: number
+    created: number[]
+}
+
 export const inventoryApi = {
     /**
      * Fetch products with optional filtering
@@ -239,6 +251,14 @@ export const inventoryApi = {
     /** Crea, corrige y restaura variantes desde una lista revisada; todo o nada (ADR-0239). */
     saveVariants: async (templateId: number, variants: SaveVariantRow[]): Promise<SaveVariantsResult> => {
         const { data } = await api.post<SaveVariantsResult>(`inventory/products/${templateId}/save-variants/`, { variants })
+        return data
+    },
+
+    /** El producto pasa a ser la primera variante de una plantilla nueva (ADR-0241). Requiere Idempotency-Key. */
+    convertToVariants: async (productId: number, payload: ConvertToVariantsPayload, idempotencyKey: string): Promise<ConvertToVariantsResult> => {
+        const { data } = await api.post<ConvertToVariantsResult>(`inventory/products/${productId}/convert-to-variants/`, payload, {
+            headers: { 'Idempotency-Key': idempotencyKey },
+        })
         return data
     },
 

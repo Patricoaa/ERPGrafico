@@ -11,6 +11,7 @@ import { useForm, type FieldErrors, type FieldPath, type Resolver } from "react-
 import { zodResolver } from "@hookform/resolvers/zod"
 import { toast } from "sonner"
 import { resolveMediaUrl } from "../api/inventoryApi"
+import { useConvertToVariants } from "../hooks/useConvertToVariants"
 import { useProducts } from "../hooks/useProducts"
 import { useUoMs } from "../hooks/useUoMs"
 import { useWarehouses } from "../hooks/useWarehouses"
@@ -20,6 +21,7 @@ import { isService } from "@/lib/product-traits"
 import { applyApiFieldErrors, errorEnvelope, getFieldErrorMessage, showApiError } from "@/lib/errors"
 import { Form } from "@/components/ui/form"
 
+import { useAuth } from "@/contexts/AuthContext"
 import { useOptionalGlobalModalActions } from '@/components/providers/GlobalModalProvider'
 import { BaseModal, FormStack, SkeletonShell } from '@/components/shared'
 import { Button } from "@/components/ui/button"
@@ -31,6 +33,7 @@ import { ProductAnalyticsModal } from "./ProductAnalyticsModal"
 
 // Product subcomponents and schema
 import { inheritedAdjustments, pricingFormFromRead, pricingSubmitPayload } from "./product/pricingForm"
+import { CreateVariantsModal } from "./product/CreateVariantsModal"
 import { ProductBasicInfo } from "./product/ProductBasicInfo"
 import { ProductManufacturingTab } from "./product/ProductManufacturingTab"
 import { ProductVariantsTab } from "./product/ProductVariantsTab"
@@ -40,6 +43,7 @@ import { VariantPricesSection } from "./product/VariantPricesSection"
 import { editedVariants, variantUpdateRows } from "./product/variantPricing"
 import { productSchema, variantSchema, type ProductFormValues } from "./product/schema"
 import type { Product as InventoryProduct } from "../types"
+import type { SaveVariantRow } from "../utils/variantDraft"
 
 
 // Suscripciones del servicio (ADR-0215): lazy, compras ya importa inventario (sin ciclo, ADR-0180).
@@ -103,12 +107,14 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
     const [imagePreview, setImagePreview] = useState<string | null>(null)
     const [variantsRefreshKey] = useState(0)
     const [prevOpen, setPrevOpen] = useState(open)
+    const [converting, setConverting] = useState(false)
 
     if (open !== prevOpen) {
         setPrevOpen(open)
         if (!open) {
             setCreatedProduct(undefined)
             setPostCreatePromptOpen(false)
+            setConverting(false)
         }
     }
 
@@ -118,6 +124,8 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
 
     const [activeTab, setActiveTab] = useState("general")
     const [insightsOpen, setInsightsOpen] = useState(false)
+    const { can } = useAuth()
+    const { convertToVariants } = useConvertToVariants()
 
     const productDefaultValues = useMemo(() => effectiveInitialData ? {
         code: effectiveInitialData.code || "",
@@ -601,6 +609,34 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
         onOpenChange(false)
     }
 
+    const { isDirty } = form.formState
+    const convertible = !!effectiveInitialData?.id && !effectiveInitialData.has_variants && !effectiveInitialData.parent_template
+        && effectiveInitialData.is_active !== false && can("inventory.add_product") && can("inventory.change_product")
+    const requestConversion = () => {
+        // La conversión trabaja con lo guardado y cierra esta ficha: lo que no se guardó se perdería.
+        if (isDirty) toast.warning("Guarda los cambios de la ficha antes de crear variantes.")
+        else setConverting(true)
+    }
+    // El producto sin valores es la única «variante»: el modal pide los suyos y lo pone en la primera fila.
+    const conversionSource = useMemo(() => [{ ...effectiveInitialData, attribute_values_data: [] } as unknown as Product], [effectiveInitialData])
+    const handleConvert = async (rows: SaveVariantRow[], templateName: string) => {
+        if (!effectiveInitialData?.id) return
+        const { template, created } = await convertToVariants({
+            productId: effectiveInitialData.id,
+            payload: { template_name: templateName, variants: rows.map(({ values, name }) => ({ values, ...(name ? { name } : {}) })) },
+        })
+        const openTemplate = () => modals?.openEntity("inventory.product", template)
+        // Recién creado puede venir de un documento a medio llenar: ahí solo se ofrece abrir la plantilla.
+        const stay = !!createdProduct
+        toast.success("Producto convertido", {
+            description: created.length > 0 ? `${created.length} ${created.length === 1 ? "variante nueva" : "variantes nuevas"}` : undefined,
+            action: stay && modals ? { label: "Abrir plantilla", onClick: openTemplate } : undefined,
+        })
+        onSuccess()
+        onOpenChange(false)
+        if (!stay) openTemplate()
+    }
+
     const makeTabs = (locked: boolean): EntityDrawerTab[] => [
         {
             value: "general",
@@ -617,6 +653,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                         imagePreview={imagePreview}
                         setImagePreview={setImagePreview}
                         lockedType={lockedType}
+                        onConvert={convertible && !locked ? requestConversion : undefined}
                     />
                 </FormStack>
             ),
@@ -784,6 +821,17 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                     Las reglas de precio y las LdM son opcionales. Puedes configurarlas ahora o más tarde.
                 </p>
             </BaseModal>
+
+            {convertible && (
+                <CreateVariantsModal
+                    converting
+                    open={converting}
+                    onOpenChange={setConverting}
+                    templateName={effectiveInitialData?.name ?? ""}
+                    variants={conversionSource}
+                    onSave={handleConvert}
+                />
+            )}
 
             {/* Análisis de producto (modal) */}
             <ProductAnalyticsModal
