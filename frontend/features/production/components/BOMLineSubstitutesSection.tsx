@@ -66,7 +66,6 @@ export function BOMLineSubstitutesSection({ form, lineIndex, excludeIds, disable
                                 render={({ field, fieldState }) => (
                                     <ProductSelector
                                         productTypes={["STORABLE"]}
-                                        shouldResolveVariants={false}
                                         context="purchase"
                                         value={String(field.value ?? "")}
                                         onChange={field.onChange}

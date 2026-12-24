@@ -1,8 +1,7 @@
 "use client"
 
-// ProductSelector/VariantSelectorModal
-// Extracted from @/features/pos/components/POSVariantSelectorModal (PR-3)
-// Migrated to CardRow (ADR-0095); lista compacta alineada con SummaryPanel.
+// Único selector de variantes (#851): POS, ventas, compras, conteos, LdM y OT.
+// Con dos atributos muestra una tabla; si no, una lista con buscador.
 
 /** Desde esta cantidad de variantes se muestra el buscador. */
 const SEARCH_THRESHOLD = 8
@@ -19,6 +18,7 @@ import { BaseModal, Chip, DynamicIcon, EmptyState } from '@/components/shared'
 import { resolveMediaUrl } from '@/lib/media-url'
 import type { BaseProduct, ProductCategory } from '@/features/inventory'
 import { useVariants } from '@/hooks/useVariants'
+import { variantMatrix } from './variantMatrix'
 
 export interface VariantSelectorModalProps {
     open: boolean
@@ -33,6 +33,11 @@ export interface VariantSelectorModalProps {
     extraApiParams?: Record<string, string | number | boolean>
     /** Catálogo de categorías: la imagen ausente hereda el icono de la categoría del producto. */
     categories?: ProductCategory[]
+    /** Monto que se muestra: `sale` = precio c/IVA; `purchase` = costo neto. */
+    context?: 'sale' | 'purchase'
+    /** Variantes que no se ofrecen (p. ej. las que ya están en el conteo). */
+    excludeIds?: ReadonlyArray<string | number>
+    onCloseAutoFocus?: (event: Event) => void
 }
 
 export function VariantSelectorModal({
@@ -43,16 +48,26 @@ export function VariantSelectorModal({
     isVariantDisabled = () => false,
     getVariantLimit,
     extraApiParams,
-    categories = []
+    categories = [],
+    context = 'sale',
+    excludeIds,
+    onCloseAutoFocus,
 }: VariantSelectorModalProps) {
     const [variantLimits, setVariantLimits] = useState<Record<number, number>>({})
     const [query, setQuery] = useState("")
 
-    const { variants = [], isLoading: loading } = useVariants({
+    const { variants: listed, isLoading: loading } = useVariants({
         productId: product?.id,
         enabled: open && !!product?.id,
         extraParams: extraApiParams
     })
+
+    const excludedKey = (excludeIds ?? []).map(String).join(',')
+    const variants = useMemo(() => {
+        const excluded = new Set(excludedKey.split(','))
+        return listed.filter(v => !excluded.has(String(v.id)))
+    }, [listed, excludedKey])
+    const matrix = useMemo(() => variantMatrix(variants), [variants])
 
     // Resolve dynamic limits asynchronously
     useEffect(() => {
@@ -114,9 +129,25 @@ export function VariantSelectorModal({
         }
     }
 
+    const stockChip = (v: BaseProduct) => {
+        const limit = variantLimits[v.id]
+        if (isVariantDisabled(v)) return <Chip size="xs" intent="destructive">{v.has_active_bom ? "Sin insumos" : "Sin stock"}</Chip>
+        if (v.product_type === 'SERVICE') return null
+        if (v.has_active_bom) return <Chip size="xs" intent="success">{limit !== undefined ? limit : (v.manufacturable_quantity || 0)} fab.</Chip>
+        if (v.product_type === 'MANUFACTURABLE') return <Chip size="xs" intent="primary">Disponible</Chip>
+        const stock = limit !== undefined ? limit : v.qty_available ?? 0
+        return <Chip size="xs" intent={stock > 0 ? "success" : "neutral"}>{stock} stock</Chip>
+    }
+
+    const amount = (v: BaseProduct, className: string) => {
+        if (context === 'purchase') return <span className={className}>{formatCurrency(Number(v.cost_price) || 0)}</span>
+        if (v.price_mode === "OPEN") return <span className="text-sm font-semibold text-muted-foreground">Precio abierto</span>
+        return <span className={className}>{formatCurrency(Number(v.effective_price ?? v.list_price_gross) || 0)}</span>
+    }
+
     if (!product) return null
 
-    const showSearch = variants.length > SEARCH_THRESHOLD
+    const showSearch = !matrix && variants.length > SEARCH_THRESHOLD
 
     return (
         <BaseModal
@@ -125,9 +156,10 @@ export function VariantSelectorModal({
             onOpenChange={(next) => { if (!next) setQuery(""); onOpenChange(next) }}
             icon={Package}
             title={product.name}
-            description={loading ? "Cargando variantes…" : availableCount === 0 ? "Ninguna variante está disponible para la venta" : `Elige una variante · ${availableCount} de ${variants.length} disponibles`}
-            size="md"
+            description={loading ? "Cargando variantes…" : variants.length > 0 && availableCount === 0 ? "Ninguna variante está disponible" : `Elige una variante · ${availableCount} de ${variants.length} disponibles`}
+            size={matrix ? "lg" : "md"}
             hideScrollArea
+            onCloseAutoFocus={onCloseAutoFocus}
         >
             <div className="flex flex-col gap-3 p-4">
                 {showSearch && (
@@ -152,31 +184,49 @@ export function VariantSelectorModal({
                         context="search"
                         variant="compact"
                         title="Sin variantes"
-                        description={query ? "Ninguna variante coincide con el filtro." : "Este producto no tiene variantes disponibles."}
+                        description={query ? "Ninguna variante coincide con el filtro." : listed.length > 0 ? "Ya agregaste todas las variantes de este producto." : "Este producto no tiene variantes disponibles."}
                     />
+                ) : matrix ? (
+                    <div className="max-h-[60vh] w-full overflow-auto rounded-sm border border-border">
+                        <div
+                            className="grid min-w-max gap-px bg-border"
+                            style={{ gridTemplateColumns: `minmax(7rem, auto) repeat(${matrix.columns.length}, minmax(6.5rem, 1fr))` }}
+                        >
+                            <span className="sticky left-0 z-10 bg-card px-3 py-2 text-2xs text-muted-foreground">{matrix.rowName} / {matrix.columnName}</span>
+                            {matrix.columns.map((column) => (
+                                <span key={column.id} className="bg-card px-3 py-2 text-center text-sm font-semibold">{column.value}</span>
+                            ))}
+                            {matrix.rows.map((row) => (
+                                <React.Fragment key={row.id}>
+                                    <span className="sticky left-0 z-10 flex items-center bg-card px-3 py-2 text-sm font-semibold">{row.value}</span>
+                                    {matrix.columns.map((column) => {
+                                        const v = matrix.at(row, column)
+                                        if (!v) return <span key={column.id} className="flex items-center justify-center bg-card text-muted-foreground" aria-hidden>—</span>
+                                        return (
+                                            <Button
+                                                key={column.id}
+                                                type="button"
+                                                variant="ghost"
+                                                disabled={isVariantDisabled(v)}
+                                                onClick={() => handleSelect(v)}
+                                                aria-label={`Elegir ${variantLabel(v)}`}
+                                                className="h-auto min-h-16 flex-col gap-1 rounded-none bg-card px-2 py-2 hover:bg-muted active:bg-muted/70 disabled:pointer-events-none disabled:opacity-50"
+                                            >
+                                                {amount(v, "font-mono text-sm font-black tabular-nums")}
+                                                {stockChip(v)}
+                                            </Button>
+                                        )
+                                    })}
+                                </React.Fragment>
+                            ))}
+                        </div>
+                    </div>
                 ) : (
                     <div className="max-h-[55vh] w-full overflow-y-auto rounded-sm border border-border">
                         <ul className="w-full divide-y divide-border">
                             {visibleVariants.map((v) => {
-                                const limit = variantLimits[v.id]
                                 const disabled = isVariantDisabled(v)
                                 const photo = v.image || product.image
-                                const isOpen = v.price_mode === "OPEN"
-                                const price = Number(v.effective_price ?? v.list_price_gross) || 0
-
-                                const stock = disabled ? (
-                                    <Chip size="xs" intent="destructive">{v.has_active_bom ? "Sin insumos" : "Sin stock"}</Chip>
-                                ) : v.has_active_bom ? (
-                                    <Chip size="xs" intent={!disabled ? "success" : "destructive"}>
-                                        {limit !== undefined ? limit : (v.manufacturable_quantity || 0)} fab.
-                                    </Chip>
-                                ) : v.product_type === 'MANUFACTURABLE' ? (
-                                    <Chip size="xs" intent="primary">Disponible</Chip>
-                                ) : (
-                                    <Chip size="xs" intent={!disabled ? "success" : "destructive"}>
-                                        {limit !== undefined ? limit : v.qty_available} stock
-                                    </Chip>
-                                )
 
                                 return (
                                     <li key={v.id}>
@@ -210,12 +260,8 @@ export function VariantSelectorModal({
                                                  )}
                                              </span>
                                              <span className="flex shrink-0 flex-col items-end gap-1">
-                                                 {isOpen ? (
-                                                     <span className="text-sm font-semibold text-muted-foreground">Precio abierto</span>
-                                                 ) : (
-                                                     <span className="font-mono text-base font-black tabular-nums">{formatCurrency(price)}</span>
-                                                 )}
-                                                 {stock}
+                                                 {amount(v, "font-mono text-base font-black tabular-nums")}
+                                                 {stockChip(v)}
                                              </span>
                                              <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden />
                                          </Button>

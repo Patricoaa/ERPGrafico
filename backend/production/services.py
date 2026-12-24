@@ -9,6 +9,7 @@ from django.utils import timezone
 from core.prefix_registry import EntityPrefix
 from core.services.attachments import attach, attach_file
 from inventory.models import Product, UoM, Warehouse
+from inventory.sellable import template_reason
 from purchasing.models import PurchaseLine, PurchaseOrder
 from workflow.models import Task, TaskEvent
 from workflow.services import WorkflowService
@@ -3083,6 +3084,8 @@ class WorkOrderService:
         document_type = request.data.get("document_type", "FACTURA")
 
         product = Product.objects.get(pk=product_id)
+        if reason := template_reason(product):
+            raise ValidationError(reason)
         uom = UoM.objects.get(pk=uom_id) if uom_id else None
         WorkOrderService._assert_entered_quantity(quantity)
 

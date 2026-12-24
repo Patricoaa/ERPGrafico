@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import dynamic from "next/dynamic"
 import { Check, Search, Loader2, Plus } from "lucide-react"
 import { cn } from "@/lib/utils"
@@ -20,12 +20,13 @@ import {
     PopoverTrigger,
 } from "@/components/ui/popover"
 
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { useProductSearch, useSingleProduct } from "@/hooks/useProductSearch"
 
-import { type Product, type ProductType, type ProductVariant, type ProductAttributeValue } from "@/types/entities"
+import { type Product, type ProductType } from "@/types/entities"
+import type { BaseProduct } from "@/features/inventory"
 import type { ProductInitialData } from "@/types/forms"
-import { BaseModal, CardSkeleton, EmptyState, LabeledContainer, MoneyDisplay, Chip, SelectorTrigger } from '@/components/shared'
+import { CardSkeleton, EmptyState, LabeledContainer, MoneyDisplay, Chip, SelectorTrigger } from '@/components/shared'
+import { VariantSelectorModal } from './ProductGridPicker/VariantSelectorModal'
 
 const ProductIcon = getEntityIcon('inventory.product')
 
@@ -35,6 +36,14 @@ const ProductCreateDrawer = dynamic(
     () => import("@/features/inventory/components/ProductDrawer").then((m) => m.ProductDrawer),
     { ssr: false }
 )
+
+/** Las variantes se piden con los mismos filtros que el buscador. */
+const VARIANT_PARAMS: Record<string, Record<string, string>> = {
+    "false-false": {},
+    "true-false": { can_be_sold: "true" },
+    "false-true": { can_be_purchased: "true" },
+    "true-true": { can_be_sold: "true", can_be_purchased: "true" },
+}
 
 interface ProductSelectorProps {
     value?: string | number | null
@@ -46,11 +55,10 @@ interface ProductSelectorProps {
     excludeIds?: (string | number)[]
     canBePurchased?: boolean
     canBeSold?: boolean
-    excludeVariantTemplates?: boolean
     onSelect?: (product: Product) => void
     customFilter?: (product: Product) => boolean
-    customDisabled?: (product: Product) => boolean
     className?: string
+    /** Al elegir un producto con variantes pide cuál. `false` solo donde se elige la plantilla (p. ej. la LdM que comparten). */
     shouldResolveVariants?: boolean
     label?: string
     error?: string
@@ -78,10 +86,8 @@ export function ProductSelector({
     excludeIds = [],
     canBePurchased = false,
     canBeSold = false,
-    excludeVariantTemplates = false,
     onSelect,
     customFilter,
-    customDisabled,
     className,
     shouldResolveVariants = true,
     label,
@@ -101,7 +107,6 @@ export function ProductSelector({
     const resolvedCreateType = createType ?? (productTypes?.length === 1 ? productTypes[0] : undefined)
     const [open, setOpen] = useState(false)
     const [isCreateOpen, setIsCreateOpen] = useState(false)
-    const [filteredProducts, setFilteredProducts] = useState<Product[]>([])
     const [searchTerm, setSearchTerm] = useState("")
     const [displayLimit, setDisplayLimit] = useState(20)
 
@@ -112,15 +117,14 @@ export function ProductSelector({
         limit: 200, // Preload more to allow local filtering
         canBePurchased,
         canBeSold,
-        excludeVariantTemplates
     }, shouldFetchProducts)
 
     const { product: singleProduct } = useSingleProduct(value || null)
     const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
 
-    // Variant Selection state
-    const [isVariantDialogOpen, setIsVariantDialogOpen] = useState(false)
+    // Producto con variantes del que falta elegir una.
     const [templateToResolve, setTemplateToResolve] = useState<Product | null>(null)
+    const triggerRef = useRef<HTMLButtonElement>(null)
 
     // Sync fetched single product to local state
     useEffect(() => {
@@ -131,24 +135,8 @@ export function ProductSelector({
         }
     }, [singleProduct, value])
 
-    // Effect to apply local filters
-    useEffect(() => {
-        let allProducts = [...fetchedProducts]
-
-        if (excludeIds && excludeIds.length > 0) {
-            const excludedStrIds = excludeIds
-                .filter(id => id !== null && id !== undefined)
-                .map(id => id.toString())
-            allProducts = allProducts.filter(p => !excludedStrIds.includes(p.id.toString()))
-        }
-
-        // Apply custom filter
-        if (customFilter) {
-            allProducts = allProducts.filter(customFilter)
-        }
-
-        requestAnimationFrame(() => setFilteredProducts(allProducts))
-    }, [fetchedProducts, excludeIds, customFilter])
+    const excludedIds = new Set(excludeIds.filter(id => id !== null && id !== undefined).map(String))
+    const filteredProducts = fetchedProducts.filter(p => !excludedIds.has(String(p.id)) && (!customFilter || customFilter(p)))
 
     // Load more entries when scrolling down
     const handleScroll = (e: React.UIEvent<HTMLDivElement>) => {
@@ -176,21 +164,13 @@ export function ProductSelector({
 
     const isStockRestricted = (product: Product) => getStockRestrictionReason(product) !== null
 
-    const isCustomDisabled = (product: Product) => {
-        if (customDisabled && customDisabled(product)) {
-            return true
-        }
-        return false
-    }
-
     const handleSelect = (product: Product) => {
-        if (isStockRestricted(product) || isCustomDisabled(product)) {
+        if (isStockRestricted(product)) {
             return;
         }
 
-        if (shouldResolveVariants && product.has_variants && product.variants && product.variants.length > 0) {
+        if (shouldResolveVariants && product.has_variants) {
             setTemplateToResolve(product)
-            setIsVariantDialogOpen(true)
             setOpen(false)
             return
         }
@@ -201,18 +181,21 @@ export function ProductSelector({
         setSearchTerm("")
     }
 
-    const handleVariantSelect = (variant: ProductVariant) => {
-        setIsVariantDialogOpen(false)
-        setTemplateToResolve(null)
-
-        setSelectedProduct(variant as unknown as Product)
+    const handleVariantSelect = (picked: BaseProduct) => {
+        const variant = picked as unknown as Product
+        setSelectedProduct(variant)
         onChange(variant.id.toString())
-        if (onSelect) onSelect(variant as unknown as Product)
+        onSelect?.(variant)
+        setSearchTerm("")
     }
 
     const handleCreated = (product: ProductInitialData) => {
         if (!product?.id) return
         const created = product as Product
+        if (shouldResolveVariants && created.has_variants) {
+            setTemplateToResolve(created)
+            return
+        }
         setSelectedProduct(created)
         onSelect?.(created)
         onCreated?.(created)
@@ -223,6 +206,7 @@ export function ProductSelector({
         <Popover open={open} onOpenChange={setOpen}>
             <PopoverTrigger asChild>
                 <SelectorTrigger
+                    ref={triggerRef}
                     hasValue={!!selectedProduct}
                     placeholder={placeholder}
                     variant={variant}
@@ -299,7 +283,7 @@ export function ProductSelector({
                             return (
                                 <div
                                     key={product.id}
-                                    data-disabled={isStockRestricted(product) || isCustomDisabled(product)}
+                                    data-disabled={isStockRestricted(product)}
                                     className={cn(
                                         "relative mx-1 flex cursor-pointer select-none items-start rounded-sm px-2 py-1.5 outline-none hover:bg-accent hover:text-accent-foreground data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50",
                                         selectedProduct?.id === product.id && "bg-accent"
@@ -403,54 +387,18 @@ export function ProductSelector({
                 />
             )}
 
-            <BaseModal
-                asDialog
-                open={isVariantDialogOpen}
-                onOpenChange={setIsVariantDialogOpen}
-                title="Seleccionar Variante"
-                description={`El producto "${templateToResolve?.name}" tiene múltiples variantes. Por favor seleccione una.`}
-                className="sm:max-w-[500px]"
-            >
-                <div className="py-4">
-                    <div className="rounded-md border overflow-hidden max-h-[300px] overflow-y-auto">
-                        <Table>
-                            <TableHeader>
-                                <TableRow className="bg-muted hover:bg-muted">
-                                    <TableHead className="font-bold text-muted-foreground">Variante / Atributos</TableHead>
-                                    <TableHead className="text-right font-bold text-muted-foreground w-[120px]">Disponibilidad</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {templateToResolve?.variants?.filter((v) => !excludeIds.some((id) => String(id) === String(v.id))).map((v: ProductVariant) => (
-                                    <TableRow
-                                        key={v.id}
-                                        className="cursor-pointer hover:bg-muted/50 transition-colors"
-                                        onClick={() => handleVariantSelect(v)}
-                                    >
-                                        <TableCell>
-                                            <div className="flex flex-col">
-                                                <span className="font-medium">{v.variant_display_name || v.name}</span>
-                                                <div className="flex gap-1 mt-1">
-                                                    {v.attribute_values_data?.map((av: ProductAttributeValue) => (
-                                                        <Chip key={av.id} intent="neutral" size="xs">
-                                                            {av.attribute_name}: {av.value}
-                                                        </Chip>
-                                                    ))}
-                                                </div>
-                                            </div>
-                                        </TableCell>
-                                        <TableCell className="text-right">
-                                            <Chip intent={(v.current_stock || 0) > 0 ? "success" : "neutral"} size="sm">
-                                                {v.current_stock || 0} disp.
-                                            </Chip>
-                                        </TableCell>
-                                    </TableRow>
-                                ))}
-                            </TableBody>
-                        </Table>
-                    </div>
-                </div>
-            </BaseModal>
+            <VariantSelectorModal
+                open={templateToResolve !== null}
+                onOpenChange={(next) => { if (!next) setTemplateToResolve(null) }}
+                product={templateToResolve as unknown as BaseProduct | null}
+                onSelect={handleVariantSelect}
+                context={context}
+                excludeIds={excludeIds}
+                isVariantDisabled={(v) => isStockRestricted(v as unknown as Product)}
+                extraApiParams={VARIANT_PARAMS[`${canBeSold}-${canBePurchased}`]}
+                // El foco vuelve al campo: en una fila editable, perderlo la da por terminada.
+                onCloseAutoFocus={(event) => { event.preventDefault(); triggerRef.current?.focus() }}
+            />
         </>
     )
 }

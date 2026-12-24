@@ -9,7 +9,6 @@ export interface ProductSearchParams {
     limit?: number
     canBeSold?: boolean
     canBePurchased?: boolean
-    excludeVariantTemplates?: boolean
 }
 
 export const PRODUCT_KEYS = {
@@ -18,29 +17,11 @@ export const PRODUCT_KEYS = {
     detail: (id: string | number) => [...PRODUCT_KEYS.all, 'detail', id] as const,
 }
 
-const resolveVariants = async (productList: Product[], limit?: number): Promise<Product[]> => {
-    const resolved = [...productList]
-    const itemsToResolve = limit ? resolved.slice(0, limit) : resolved
-
-    await Promise.all(itemsToResolve.map(async (p, idx) => {
-        if (p.has_variants && (!p.variants || p.variants.length === 0)) {
-            try {
-                const res = await api.get<Product[]>(`/inventory/products/${p.id}/variants/`)
-                resolved[idx] = { ...p, variants: res.data }
-            } catch (e) {
-                console.error("Failed to fetch variants for", p.name, e)
-            }
-        }
-    }))
-
-    return resolved
-}
-
 export function useProductSearch(params: ProductSearchParams = {}, enabled: boolean = true) {
-    const { search = "", productTypes, limit = 20, canBeSold, canBePurchased, excludeVariantTemplates } = params
+    const { search = "", productTypes, limit = 20, canBeSold, canBePurchased } = params
 
     const query = useQuery({
-        queryKey: PRODUCT_KEYS.search({ search, productTypes, limit, canBeSold, canBePurchased, excludeVariantTemplates }),
+        queryKey: PRODUCT_KEYS.search({ search, productTypes, limit, canBeSold, canBePurchased }),
         queryFn: async ({ signal }) => {
             const q = new URLSearchParams()
             if (search) q.append("search", search)
@@ -56,14 +37,11 @@ export function useProductSearch(params: ProductSearchParams = {}, enabled: bool
 
             if (canBeSold) q.append('can_be_sold', 'true')
             if (canBePurchased) q.append('can_be_purchased', 'true')
-            if (excludeVariantTemplates) q.append('exclude_variant_templates', 'true')
             // Solo si el llamador declara un tope; el servidor admite hasta 200 filas por página.
             if (params.limit) q.append("page_size", String(Math.min(params.limit, 200)))
 
             const res = await api.get<{ results: Product[] }>(`/inventory/products/?${q.toString()}`, { signal })
-            const results = res.data.results
-            
-            return await resolveVariants(results, limit)
+            return res.data.results
         },
         enabled,
         staleTime: staleTime.stable, // 5 min

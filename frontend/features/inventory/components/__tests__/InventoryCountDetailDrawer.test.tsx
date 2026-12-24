@@ -11,19 +11,16 @@ const m = vi.hoisted(() => ({
     addLine: vi.fn(async () => ({})),
     addStorables: vi.fn(async () => ({ total_products: 5 })),
     removeLine: vi.fn(async () => ({})),
-    customDisabled: { current: undefined as undefined | ((p: unknown) => boolean) },
     getProductByCode: vi.fn(async (): Promise<{ id: number } | null> => null),
 }))
 
 vi.mock("../../api/inventoryApi", () => ({ inventoryApi: { getProductByCode: m.getProductByCode } }))
 
 vi.mock("@/components/selectors", () => ({
-    ProductSelector: ({ onChange, excludeIds, customDisabled }: {
+    ProductSelector: ({ onChange, excludeIds }: {
         onChange: (v: string | null) => void
         excludeIds?: number[]
-        customDisabled?: (p: unknown) => boolean
     }) => {
-        m.customDisabled.current = customDisabled
         return <button type="button" data-excluded={excludeIds?.join(",")} onClick={() => onChange("9")}>Agregar producto</button>
     },
 }))
@@ -173,16 +170,6 @@ describe("InventoryCountDetailDrawer sobre EditableCollection y DocumentSheet (A
         fireEvent.click(screen.getByRole("button", { name: /Igualar a stock teórico/ }))
         fireEvent.click(await screen.findByRole("button", { name: /Guardar \(1\)/ }))
         await waitFor(() => expect(m.saveLines).toHaveBeenCalledWith({ id: 5, lines: [{ line_id: 1, counted_qty: 10 }] }))
-    })
-
-    it("el selector no deja elegir una plantilla sin variantes por agregar", () => {
-        m.count.current = makeCount("IN_PROGRESS")
-        setup()
-        const disabled = m.customDisabled.current!
-        expect(disabled({ id: 20, has_variants: true, variants: [] })).toBe(true)
-        expect(disabled({ id: 21, has_variants: true, variants: [{ id: 1 }, { id: 2 }] })).toBe(true)
-        expect(disabled({ id: 22, has_variants: true, variants: [{ id: 1 }, { id: 30 }] })).toBe(false)
-        expect(disabled({ id: 23, has_variants: false })).toBe(false)
     })
 })
 

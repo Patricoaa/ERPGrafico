@@ -46,6 +46,8 @@ export interface BaseProduct {
     category_name?: string
     uom?: number
     uom_name?: string
+    /** Costo neto por unidad base. */
+    cost_price?: string | number | null
     is_favorite?: boolean
     has_variants?: boolean
     variants_count?: number

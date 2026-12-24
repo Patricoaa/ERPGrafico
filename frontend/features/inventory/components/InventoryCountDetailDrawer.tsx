@@ -152,13 +152,6 @@ export function InventoryCountDetailDrawer({ countId, open, onOpenChange, onAppl
         }
     }, [countId, removeLine])
 
-    // A template is only worth opening while it has a variant that is not in the count yet.
-    const hasNothingToAdd = useCallback(
-        (product: { has_variants?: boolean; variants?: { id: number }[] }) =>
-            !!product.has_variants && !(product.variants ?? []).some((v) => !countedProductIds.includes(v.id)),
-        [countedProductIds],
-    )
-
     const toPayload = useCallback(
         () => Array.from(edits.entries()).map(([line_id, counted_qty]) => ({ line_id, counted_qty })),
         [edits],
@@ -263,7 +256,6 @@ export function InventoryCountDetailDrawer({ countId, open, onOpenChange, onAppl
                                 placeholder="Buscar producto almacenable…"
                                 productTypes={["STORABLE"]}
                                 excludeIds={countedProductIds}
-                                customDisabled={hasNothingToAdd}
                                 value={null}
                                 onChange={(id) => void handleAddProduct(id)}
                                 disabled={isBusy}

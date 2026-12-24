@@ -231,24 +231,79 @@ describe("ProductSelector: alta sobre una lista ya elegida", () => {
         await openSelector([storable], "Materia Prima")
         expect(queryOf(listUrl()).get("page_size")).toBe("200")
     })
+})
 
-    it("el diálogo de variantes no ofrece las excluidas", async () => {
-        const template: Product = {
-            ...storable,
-            id: 10,
-            name: "Papel",
-            has_variants: true,
-            variants: [
-                { id: 11, name: "Papel A4", variant_display_name: "Papel A4" },
-                { id: 12, name: "Papel A3", variant_display_name: "Papel A3" },
-            ] as Product["variants"],
-        }
-        getMock.mockResolvedValue({ data: { results: [template] } })
-        renderSelector({ value: null, onChange: vi.fn(), excludeIds: [11] })
+describe("ProductSelector: producto con variantes", () => {
+    const template: Product = { ...storable, id: 10, name: "Papel", has_variants: true }
+    const variants = [
+        { id: 11, code: "A4", name: "Papel (A4)", product_type: "STORABLE", cost_price: 80, effective_price: 200 },
+        { id: 12, code: "A3", name: "Papel (A3)", product_type: "STORABLE", cost_price: 90, effective_price: 300 },
+    ]
+    const serve = (rows: unknown[]) => getMock.mockImplementation((url: string) =>
+        Promise.resolve({ data: { results: url.includes("parent_template=10") ? rows : [template] } }))
+    const pickTemplate = async (props: Partial<React.ComponentProps<typeof ProductSelector>> = {}) => {
+        const onChange = vi.fn()
+        const onSelect = vi.fn()
+        renderSelector({ value: null, onChange, onSelect, ...props })
         fireEvent.click(screen.getByRole("combobox"))
         fireEvent.click(await screen.findByText("Papel"))
+        return { onChange, onSelect }
+    }
 
-        expect(await screen.findByText("Papel A3")).toBeInTheDocument()
-        expect(screen.queryByText("Papel A4")).toBeNull()
+    beforeEach(() => { getMock.mockReset() })
+
+    it("pide la variante y entrega la variante, no la plantilla", async () => {
+        serve(variants)
+        const { onChange, onSelect } = await pickTemplate({ context: "purchase", canBePurchased: true })
+
+        fireEvent.click(await screen.findByText("Papel (A3)"))
+
+        expect(onChange).toHaveBeenCalledExactlyOnceWith("12")
+        expect(onSelect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 12, cost_price: 90 }))
+    })
+
+    it("en compras muestra el costo y solo pide variantes que se compran", async () => {
+        serve(variants)
+        await pickTemplate({ context: "purchase", canBePurchased: true })
+
+        expect(await screen.findByText(/\$\s?90/)).toBeInTheDocument()
+        expect(screen.queryByText(/\$\s?300/)).toBeNull()
+        const url = getMock.mock.calls.map((c) => String(c[0])).find((u) => u.includes("parent_template=10")) ?? ""
+        expect(queryOf(url).get("can_be_purchased")).toBe("true")
+    })
+
+    it("no ofrece las excluidas", async () => {
+        serve(variants)
+        await pickTemplate({ excludeIds: [11] })
+        expect(await screen.findByText("Papel (A3)")).toBeInTheDocument()
+        expect(screen.queryByText("Papel (A4)")).toBeNull()
+    })
+
+    it("sin variantes disponibles lo dice y no elige la plantilla", async () => {
+        serve([])
+        const { onChange, onSelect } = await pickTemplate()
+        expect(await screen.findByText("Este producto no tiene variantes disponibles.")).toBeInTheDocument()
+        expect(onChange).not.toHaveBeenCalled()
+        expect(onSelect).not.toHaveBeenCalled()
+    })
+
+    it("si ya se agregaron todas lo dice", async () => {
+        serve(variants)
+        await pickTemplate({ excludeIds: [11, 12] })
+        expect(await screen.findByText("Ya agregaste todas las variantes de este producto.")).toBeInTheDocument()
+    })
+
+    it("con shouldResolveVariants={false} elige la plantilla", async () => {
+        serve(variants)
+        const { onChange } = await pickTemplate({ shouldResolveVariants: false })
+        expect(onChange).toHaveBeenCalledExactlyOnceWith("10")
+    })
+
+    it("buscar no pide las variantes de cada plantilla", async () => {
+        serve(variants)
+        renderSelector({ value: null, onChange: vi.fn() })
+        fireEvent.click(screen.getByRole("combobox"))
+        await screen.findByText("Papel")
+        expect(getMock).toHaveBeenCalledTimes(1)
     })
 })

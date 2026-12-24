@@ -16,11 +16,11 @@ import { UoMSelector } from "@/components/selectors/UoMSelector"
 import { useVatRate } from '@/hooks/useVatRate'
 import { netFromGross } from '@/lib/vat'
 import { useUoMs } from '@/features/inventory'
-import { purchasingApi } from "../../api/purchasingApi"
 import { toast } from "sonner"
 
 import { type CheckoutLine } from "../../types"
 import { suggestedUnitCost } from "../../utils/suggestedUnitCost"
+import { usePurchasableProducts } from "../../hooks/usePurchasableProducts"
 import { type ProductMinimal, type UoM } from "@/types/entities"
 import { formatCurrency } from "@/lib/money"
 import { DataCell, MoneyDisplay, FormLineItemsTable, StepHeader } from '@/components/shared'
@@ -121,8 +121,6 @@ export function Step1_ProductSelection({
     selectedSupplierId
 }: Step1_ProductSelectionProps) {
     const { rate, multiplier } = useVatRate()
-    const [products, setProducts] = useState<ProductMinimal[]>([])
-    const [loading, setLoading] = useState(true)
     const { uoms: rawUoms, isLoading: isUoMsLoading } = useUoMs()
     const uoms = rawUoms as unknown as UoM[]
 
@@ -147,6 +145,12 @@ export function Step1_ProductSelection({
         keyName: "_key",
     })
 
+    const lineIds = (form.watch("lines") ?? []).map((l) => String(l.product || ""))
+    const { products, isLoading: loading, isError } = usePurchasableProducts({ lineIds })
+    useEffect(() => {
+        if (isError) toast.error("Error al cargar productos")
+    }, [isError])
+
     // Sync form changes to parent (strip auto-generated keys)
     useEffect(() => {
         const sub = form.watch((value) => {
@@ -169,43 +173,19 @@ export function Step1_ProductSelection({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
-    // Fetch products
-    useEffect(() => {
-        const fetchData = async () => {
-            try {
-                const allProducts = await purchasingApi.getPurchasableProducts()
-                setProducts((allProducts ?? []) as unknown as ProductMinimal[])
-            } catch (error) {
-                console.error("Error fetching products:", error)
-                toast.error("Error al cargar productos")
-            } finally {
-                setLoading(false)
-            }
-        }
-        fetchData()
-    }, [])
+    /** `product` es el elegido en el selector: también sirve para una variante o un producto recién creado. */
+    const handleProductSelect = (index: number, product: ProductMinimal) => {
+        form.setValue(`lines.${index}.product`, String(product.id))
+        form.setValue(`lines.${index}.name`, product.name)
+        form.setValue(`lines.${index}.product_name`, product.name)
+        form.setValue(`lines.${index}.unit_cost`, suggestedUnitCost(product))
+        const uomId = (product.purchase_uom || product.uom)?.toString() || ""
+        form.setValue(`lines.${index}.uom`, uomId)
+        form.setValue(`lines.${index}.uom_name`, uoms.find(u => u.id.toString() === uomId)?.name || "")
+        form.setValue(`lines.${index}.product_type`, product.product_type || "")
 
-    const handleProductChange = (index: number, productId: string | null) => {
-        if (!productId) {
-            form.setValue(`lines.${index}.product`, "")
-            return
-        }
-        const product = products.find(p => p.id.toString() === productId)
-        if (product) {
-            form.setValue(`lines.${index}.product`, productId)
-            form.setValue(`lines.${index}.name`, product.name)
-            form.setValue(`lines.${index}.product_name`, product.name)
-            form.setValue(`lines.${index}.unit_cost`, suggestedUnitCost(product))
-            const uomId = (product.purchase_uom || product.uom)?.toString() || ""
-            form.setValue(`lines.${index}.uom`, uomId)
-            form.setValue(`lines.${index}.uom_name`, uoms.find(u => u.id.toString() === uomId)?.name || "")
-            form.setValue(`lines.${index}.product_type`, product.product_type || "")
-
-            if (!selectedWarehouseId && product.receiving_warehouse && onWarehouseChange) {
-                onWarehouseChange(product.receiving_warehouse.toString())
-            }
-        } else {
-            form.setValue(`lines.${index}.product`, productId)
+        if (!selectedWarehouseId && product.receiving_warehouse && onWarehouseChange) {
+            onWarehouseChange(product.receiving_warehouse.toString())
         }
     }
 
@@ -234,7 +214,8 @@ export function Step1_ProductSelection({
                                 <ProductSelector
                                     value={lineProductId}
                                     canBePurchased
-                                    onChange={(val) => handleProductChange(index, val)}
+                                    onChange={(val) => { if (!val) form.setValue(`lines.${index}.product`, "") }}
+                                    onSelect={(p) => handleProductSelect(index, p as unknown as ProductMinimal)}
                                     variant="inline"
                                     context="purchase"
                                     creatable
