@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.347](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.346...v0.4.347) (2026-12-24)
+
+
+### 🐛 Bug Fixes
+
+* **inventory:** nombres de variantes legibles y modal de conversión como ventana ([b1ab77f](https://github.com/Patricoaa/ERPGrafico/commit/b1ab77f6c86d12daee42f656a0bc25ce5f529e49)), closes [#851](https://github.com/Patricoaa/ERPGrafico/issues/851)
+
 ### [0.4.346](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.345...v0.4.346) (2026-12-24)
 
 
