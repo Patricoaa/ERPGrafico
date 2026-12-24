@@ -41,7 +41,7 @@ export interface EditableInput<T> {
     check?: (row: T, value: number) => string | undefined
     /**
      * When `true` (or a per-row function returning `true`), the cell renders the value as formatted text
-     * rather than an editable input. The value is still included in the payload.
+     * rather than an editable input. The value is still included in the payload. Numeric and text inputs.
      */
     readOnly?: boolean | ((row: T) => boolean)
     // ── Text, choice and date props (ignored by numeric inputs) ────────────
@@ -74,6 +74,8 @@ export interface EditableSpec<T, Id extends string, Inputs extends Record<string
     rowKey: (row: T) => string | number
     /** Read-only context columns, by entity field id. */
     context: readonly Id[]
+    /** Read-only columns after the inputs, for tables whose first column is the edited one (a name). */
+    trailing?: readonly Id[]
     inputs: Inputs
     eligible?: (row: T) => Eligibility
     /**

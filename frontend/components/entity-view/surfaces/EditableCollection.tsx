@@ -75,11 +75,11 @@ export function EditableCollection<T, F extends FieldMap<T>, I extends Record<st
     const rowByKey = React.useMemo(() => new Map(rows.map((r) => [String(def.rowKey(r)), r])), [rows, def])
     // Resolved once per rows/definition, not per keystroke: eligibility evaluates every cap of the row.
     const eligibility = React.useMemo(() => new Map(rows.map((r) => [String(def.rowKey(r)), eligibilityOf<T, F, I>(def, r)])), [rows, def])
-    const contextFields = React.useMemo(
-        () => def.context.map((id) => {
+    const [contextFields, trailingFields] = React.useMemo(
+        () => [def.context, def.trailing ?? []].map((ids) => ids.map((id) => {
             const field = fieldById(def.entity, id)
             return { id, field, align: alignOf(field) }
-        }),
+        })),
         [def],
     )
     const idBase = React.useId()
@@ -155,6 +155,11 @@ export function EditableCollection<T, F extends FieldMap<T>, I extends Record<st
                                     </th>
                                 )
                             })}
+                            {trailingFields.map(({ id, field, align }) => (
+                                <th key={id} scope="col" className={cn("px-(--table-header-px) py-(--table-header-py) whitespace-nowrap", HEADER_TEXT, ALIGN_TEXT[align])}>
+                                    {field.header ?? field.label}
+                                </th>
+                            ))}
                             {hasStatus && <th scope="col" className={cn("px-(--table-header-px) py-(--table-header-py)", HEADER_TEXT)}>Estado</th>}
                             {rowActions && <th scope="col" className="w-10 px-(--table-header-px) py-(--table-header-py)"><span className="sr-only">Acciones</span></th>}
                         </tr>
@@ -163,7 +168,7 @@ export function EditableCollection<T, F extends FieldMap<T>, I extends Record<st
                         {rows.length === 0 && (
                             <tr className="border-b border-border/40">
                                 <td
-                                    colSpan={def.context.length + inputNames.length + (hasSelect ? 1 : 0) + (hasStatus ? 1 : 0) + (rowActions ? 1 : 0)}
+                                    colSpan={contextFields.length + trailingFields.length + inputNames.length + (hasSelect ? 1 : 0) + (hasStatus ? 1 : 0) + (rowActions ? 1 : 0)}
                                     className={cn(CELL, "text-center text-xs text-muted-foreground")}
                                 >
                                     {emptyText}
@@ -176,7 +181,7 @@ export function EditableCollection<T, F extends FieldMap<T>, I extends Record<st
                             const rowActive = isRowActive(key)
                             const reasonId = `${idBase}-${key}-reason`
                             return (
-                                <tr key={key} className={cn("border-b border-border/40", (!eligible.ok || (hasSelect && !rowActive)) && "opacity-60")}>
+                                <tr key={key} data-row-key={key} className={cn("border-b border-border/40", (!eligible.ok || (hasSelect && !rowActive)) && "opacity-60")}>
                                     {/* E3: per-row selection checkbox */}
                                     {hasSelect && (
                                         <td className={cn(CELL, "text-center align-middle")}>
@@ -215,6 +220,7 @@ export function EditableCollection<T, F extends FieldMap<T>, I extends Record<st
                                                         disabled={isDisabled}
                                                         error={error}
                                                         errorId={errorId}
+                                                        readOnly={isReadOnly}
                                                     />
                                                     {/* The date input shows its own message (and the closed-period one). */}
                                                     {error && input.kind !== "date" && (
@@ -267,6 +273,11 @@ export function EditableCollection<T, F extends FieldMap<T>, I extends Record<st
                                             </td>
                                         )
                                     })}
+                                    {trailingFields.map(({ id, field, align }) => (
+                                        <td key={id} className={cn(CELL, "align-middle whitespace-nowrap", ALIGN_TEXT[align])}>
+                                            <FieldValue def={field} row={row} surface="table" align={align} />
+                                        </td>
+                                    ))}
                                     {hasStatus && <RowStatusCell def={def} row={row} values={byKey.get(key)?.values ?? {}} isActive={rowActive} />}
                                     {rowActions && <td className={cn(CELL, "align-middle text-right whitespace-nowrap")}>{rowActions(row)}</td>}
                                 </tr>
@@ -296,6 +307,7 @@ export function EditableCollection<T, F extends FieldMap<T>, I extends Record<st
                                         .join(" · ")
                                     return <td key={name} className={cn(CELL, "text-right text-xs font-semibold tabular-nums")} aria-live="polite">{text}</td>
                                 })}
+                                {trailingFields.map(({ id }) => <td key={id} />)}
                                 {hasStatus && <td />}
                                 {rowActions && <td />}
                             </tr>
@@ -362,7 +374,7 @@ function RowStatusCell<T, F extends FieldMap<T>, I extends Record<string, Editab
 }
 
 /** A text, choice or date cell (the value is a string in `textValues`). */
-function StringCell<T>({ input, row, value, onChange, disabled, error, errorId }: {
+function StringCell<T>({ input, row, value, onChange, disabled, error, errorId, readOnly }: {
     input: EditableInput<T>
     row: T
     value: string
@@ -370,8 +382,10 @@ function StringCell<T>({ input, row, value, onChange, disabled, error, errorId }
     disabled: boolean
     error: string | undefined
     errorId: string
+    readOnly: boolean
 }) {
     const label = input.label(row)
+    if (input.kind === "text" && readOnly) return <span className="block py-1.5 font-medium">{value || input.placeholder}</span>
     if (input.kind === "choice") {
         const options = input.options?.(row) ?? []
         // Nothing to choose between: the current option (or the value itself while options load) as text.

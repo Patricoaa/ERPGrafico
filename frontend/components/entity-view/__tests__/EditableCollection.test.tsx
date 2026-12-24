@@ -182,4 +182,21 @@ describe("EditableCollection · processed / check / rowStatus", () => {
         expect(header("Alias")).toHaveClass("w-full")
         expect(screen.getByLabelText("Alias — Papel")).toHaveClass("w-full")
     })
+
+    it("`trailing` va después de los inputs y un texto `readOnly` se muestra sin campo", () => {
+        const names = defineEditable(entity, {
+            rowKey: (l) => l.id,
+            context: [],
+            trailing: ["quantity"],
+            inputs: { alias: { kind: "text", header: "Alias", label: (l) => `Alias — ${l.name}`, readOnly: (l) => l.blocked } },
+        })
+        const rows: Line[] = [
+            { id: 1, name: "Papel", quantity: 1, delivered: 0, blocked: true },
+            { id: 2, name: "Tinta", quantity: 1, delivered: 0, blocked: false },
+        ]
+        render(<EditableCollection definition={names} rows={rows} value={rows.map((l) => ({ key: String(l.id), values: {}, textValues: { alias: `Alias de ${l.name}` } }))} onChange={() => {}} label="Alias" />)
+        expect(screen.getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Alias", "Cantidad"])
+        expect(screen.getByText("Alias de Papel")).toBeInTheDocument()
+        expect(screen.getAllByRole("textbox")).toEqual([screen.getByLabelText("Alias — Tinta")])
+    })
 })

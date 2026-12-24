@@ -33,7 +33,7 @@ import { ProductAnalyticsModal } from "./ProductAnalyticsModal"
 
 // Product subcomponents and schema
 import { inheritedAdjustments, pricingFormFromRead, pricingSubmitPayload } from "./product/pricingForm"
-import { CreateVariantsModal } from "./product/CreateVariantsModal"
+import { VariantSetModal } from "./product/VariantSetModal"
 import { ProductBasicInfo } from "./product/ProductBasicInfo"
 import { ProductManufacturingTab } from "./product/ProductManufacturingTab"
 import { ProductVariantsTab } from "./product/ProductVariantsTab"
@@ -823,7 +823,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             </BaseModal>
 
             {convertible && (
-                <CreateVariantsModal
+                <VariantSetModal
                     converting
                     open={converting}
                     onOpenChange={setConverting}

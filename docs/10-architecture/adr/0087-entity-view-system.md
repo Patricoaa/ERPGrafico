@@ -168,6 +168,8 @@ All recorded in `component-entity-view.md`; each approved at its Gate D (`docs/5
 > **Numpad en modo táctil (misma fecha).** `EditableCollection` acepta `numpad`. Cuando está activo y el equipo está en modo táctil (`useTouchMode`), las celdas numéricas quedan de solo lectura: un toque abre `NumpadModal` con el tope de la fila («Máximo» lo completa) y al confirmar se escribe el valor. Así migra el despacho parcial del checkout de venta (POS) sin perder el numpad. Es opcional porque fuera del POS el teclado del equipo basta.
 
 > **Enmienda (2026-12-24): columna de texto ancha.** `EditableInput` suma `wide` (solo `"text"`): su columna toma el ancho libre de la tabla, que por defecto es de la primera. Lo usan las tablas donde se edita un nombre, que con el ancho fijo quedaba cortado.
+>
+> **Nombre como primera columna (misma fecha).** `EditableSpec` suma `trailing`: campos de solo lectura que van después de los inputs, para tablas cuya primera columna es la que se edita. `readOnly` vale también para `"text"`: la celda muestra el valor sin campo, y así una lista edita una sola fila a la vez. Cada fila lleva `data-row-key`, con el que la pantalla ubica la fila que recibe el foco. Lo usa la lista de variantes de un producto (#851).
 
 ## Alternatives considered
 

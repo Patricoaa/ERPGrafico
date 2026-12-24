@@ -50,14 +50,23 @@ describe("ProductVariantsTab · nombres y faltantes (#851)", () => {
     it("avisa qué falta y anota el nombre editado para guardarlo con el producto", async () => {
         const form = show(1)
         expect(await screen.findByRole("button", { name: "1 sin precio" }, { timeout: 5000 })).toBeInTheDocument()
-        await userEvent.click(screen.getByRole("button", { name: "Editar nombres" }))
+        expect(screen.queryByLabelText("Nombre — ACTIVA-1")).not.toBeInTheDocument()
+        await userEvent.click(screen.getByRole("button", { name: "Cambiar nombre" }))
         const input = screen.getByLabelText("Nombre — ACTIVA-1")
         expect(input).toHaveValue("Tarjeta ACTIVA-1")
+        expect(input).toHaveFocus()
         fireEvent.change(input, { target: { value: "Premium" } })
         expect(form.getValues("variant_edits")).toEqual({ v10: { name: "Premium" } })
-        await userEvent.click(screen.getByRole("button", { name: "Volver a la lista" }))
+        await userEvent.keyboard("{Enter}")
         expect(await screen.findByText("Premium")).toBeInTheDocument()
-        await userEvent.click(screen.getByRole("button", { name: "Editar nombres" }))
+
+        // Cancelar vuelve a lo anotado antes, no al nombre guardado.
+        await userEvent.click(screen.getByRole("button", { name: "Cambiar nombre" }))
+        fireEvent.change(screen.getByLabelText("Nombre — ACTIVA-1"), { target: { value: "Otro" } })
+        await userEvent.keyboard("{Escape}")
+        expect(form.getValues("variant_edits")).toEqual({ v10: { name: "Premium" } })
+
+        await userEvent.click(screen.getByRole("button", { name: "Cambiar nombre" }))
         fireEvent.change(screen.getByLabelText("Nombre — ACTIVA-1"), { target: { value: "Tarjeta ACTIVA-1" } })
         expect(form.getValues("variant_edits")).toEqual({})
     }, 15000)
