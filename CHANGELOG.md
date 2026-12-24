@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.344](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.343...v0.4.344) (2026-12-24)
+
+
+### ✨ Features
+
+* **inventory:** un solo selector de variantes en POS, compras, LdM y OT ([#851](https://github.com/Patricoaa/ERPGrafico/issues/851)) ([8a3831f](https://github.com/Patricoaa/ERPGrafico/commit/8a3831fc56d7486b280a611a6b4eacadda4831bd))
+
+
+### 💅 Styling
+
+* **inventory:** acortar el docstring de sellable ([4dc9443](https://github.com/Patricoaa/ERPGrafico/commit/4dc9443566d3a4cf3f77dd4ed808633f9e175ce8))
+
 ### [0.4.343](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.342...v0.4.343) (2026-12-24)
 
 
