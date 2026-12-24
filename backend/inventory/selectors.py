@@ -202,17 +202,16 @@ def list_products(*, user, params: dict) -> QuerySet:
     if params.get("sort") == "popular":
         from sales.models import SaleLine, SaleOrder
 
-        sales_subquery = (
-            SaleLine.objects.filter(
-                product=OuterRef("id"),
-                order__status=SaleOrder.Status.CONFIRMED,
+        def confirmed_lines(owner: str):
+            lines = SaleLine.objects.filter(
+                **{owner: OuterRef("id")}, order__status=SaleOrder.Status.CONFIRMED
             )
-            .values("product")
-            .annotate(count=Count("id"))
-            .values("count")
-        )
+            count = lines.values(owner).annotate(count=Count("id")).values("count")
+            return Coalesce(Subquery(count), Value(0), output_field=IntegerField())
+
+        # A template is never sold: its popularity is that of its variants (ADR-0241).
         queryset = queryset.annotate(
-            sales_count=Coalesce(Subquery(sales_subquery), Value(0), output_field=IntegerField())
+            sales_count=confirmed_lines("product") + confirmed_lines("product__parent_template")
         ).order_by("-is_favorite", "-sales_count", "name")
     else:
         queryset = queryset.order_by("-is_favorite", "-id")

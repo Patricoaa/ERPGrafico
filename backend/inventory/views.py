@@ -129,6 +129,7 @@ class ProductViewSet(
         "generate_variants": None,
         # Crea variantes y modifica las existentes
         "save_variants": ("inventory.add_product", "inventory.change_product"),
+        "convert_to_variants": ("inventory.add_product", "inventory.change_product"),
         "bulk_import": None,
         # Cross-resource creation → explicit permission
         "bulk_clone_bom": "production.add_billofmaterials",
@@ -422,6 +423,23 @@ class ProductViewSet(
         except DjangoValidationError as exc:
             detail = exc.message_dict if hasattr(exc, "error_dict") else {"error": exc.messages[0]}
             return Response(detail, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=["post"], url_path="convert-to-variants")
+    @idempotent_endpoint(scope="inventory.product.convert_to_variants")
+    def convert_to_variants(self, request, pk=None):
+        """El producto pasa a ser la primera variante de una plantilla nueva (ADR-0241)."""
+        from .variant_conversion import convert_to_variants
+
+        try:
+            result = convert_to_variants(
+                self.get_object(),
+                request.data.get("variants"),
+                template_name=request.data.get("template_name"),
+            )
+        except DjangoValidationError as exc:
+            detail = exc.message_dict if hasattr(exc, "error_dict") else {"error": exc.messages[0]}
+            return Response(detail, status=status.HTTP_400_BAD_REQUEST)
+        return Response(result, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["post"], url_path="bulk-clone-bom")
     @idempotent_endpoint(scope="inventory.product.bulk_clone_bom")
