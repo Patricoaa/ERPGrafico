@@ -9,7 +9,6 @@ import { ProductPriceEditor } from "../ProductPriceEditor"
 
 vi.mock("@/hooks/useVatRate", () => ({ useVatRate: () => ({ multiplier: 1.19, rate: 19 }) }))
 const updateProduct = vi.hoisted(() => vi.fn())
-vi.mock("../../../hooks/useProductMutations", () => ({ useProductMutations: () => ({ updateProduct, saveProduct: updateProduct }) }))
 globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} } as unknown as typeof ResizeObserver
 
 const uoms = [{ id: 1, name: "Unidad", category: 1, ratio: 1 }]

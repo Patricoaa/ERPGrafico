@@ -14,6 +14,7 @@ import { type ProductInitialData } from "@/types/forms"
 import { cn } from "@/lib/utils"
 import { Switch } from "@/components/ui/switch"
 
+import { VariantBomsSection } from "./VariantBomsSection"
 import { VariantSharedPanel } from "./VariantSharedPanel"
 import { useBOMs } from "../../hooks/useBOMs"
 import type { BOM, ProductMinimal } from "@/features/production"
@@ -262,11 +263,15 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                     )}
                                             {hasVariants && (
                             <Section.Note>
-                                Esta LdM es del <strong>producto plantilla</strong>.
-                                Cada variante necesita la suya: se crea en su ficha{isExpress ? ", y sin ella no se puede vender" : ""}.
+                                Esta LdM es del <strong>producto plantilla</strong> y sirve para copiarla.
+                                Cada variante usa la suya{isExpress ? ", y sin ella no se puede vender" : ""}.
                             </Section.Note>
                         )}
                 </div>
+
+                {hasVariants && initialData?.id && initialData.product_type === "MANUFACTURABLE" && (
+                    <VariantBomsSection template={{ id: initialData.id, name: initialData.name ?? "" }} disabled={disabled} />
+                )}
 
                 {isBomModalOpen && (
                     <Suspense fallback={null}>

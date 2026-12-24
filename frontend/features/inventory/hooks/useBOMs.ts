@@ -6,7 +6,7 @@ import type { BOM } from '@/features/production'
 import { useRealtime } from '@/features/realtime'
 import { staleTime } from '@/lib/query-config'
 import { getDomainConcept, getDomainConceptMessage } from '@/lib/entity-registry'
-import { BOMS_QUERY_KEY, PRODUCTS_QUERY_KEY } from './queryKeys'
+import { BOMS_QUERY_KEY, PRODUCTS_QUERY_KEY, VARIANT_LISTS_QUERY_KEY } from './queryKeys'
 
 /** Lista de LdM de un producto con sus acciones (borrar, activar); la usa la ficha de producto. */
 export function useBOMs(params: { product_id?: string | number, parent_id?: string | number }) {
@@ -26,7 +26,7 @@ export function useBOMs(params: { product_id?: string | number, parent_id?: stri
         mutationFn: (id: number) => api.delete(`/production/boms/${id}/`),
         onSuccess: () => {
             markLocalMutation()
-            invalidateCrossFeature(queryClient, [BOMS_QUERY_KEY, PRODUCTS_QUERY_KEY])
+            invalidateCrossFeature(queryClient, [BOMS_QUERY_KEY, PRODUCTS_QUERY_KEY, VARIANT_LISTS_QUERY_KEY])
             toast.success(getDomainConceptMessage('ldm', 'deleted'))
         },
         onError: () => toast.error(getDomainConceptMessage('ldm', 'deleteError'))
@@ -36,7 +36,7 @@ export function useBOMs(params: { product_id?: string | number, parent_id?: stri
         mutationFn: (id: number) => api.patch(`/production/boms/${id}/`, { active: true }),
         onSuccess: () => {
             markLocalMutation()
-            invalidateCrossFeature(queryClient, [BOMS_QUERY_KEY, PRODUCTS_QUERY_KEY])
+            invalidateCrossFeature(queryClient, [BOMS_QUERY_KEY, PRODUCTS_QUERY_KEY, VARIANT_LISTS_QUERY_KEY])
             toast.success(`${getDomainConcept('ldm').title} establecida como vigente`)
         },
         onError: () => toast.error('Error al actualizar estado')
