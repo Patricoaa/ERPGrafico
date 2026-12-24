@@ -72,4 +72,12 @@ describe("ProductDrawer · precios de las variantes (#851)", () => {
         const row = screen.getByText("Propia").closest("tr")
         await waitFor(() => expect(row).toHaveTextContent("Precio no permitido"))
     }, 15000)
+
+    it("un nombre rechazado lleva a la pestaña Variantes", async () => {
+        const details = { "variant_updates.0.name": ["Nombre no válido"] }
+        saveProduct.mockRejectedValue({ response: { status: 400, data: { error: { message: "x", code: "validation_error", details } } } })
+        const save = await open()
+        await save("2500")
+        await waitFor(() => expect(screen.getByRole("tab", { name: /Variantes/ })).toHaveAttribute("data-state", "active"))
+    }, 15000)
 })

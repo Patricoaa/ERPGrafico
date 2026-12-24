@@ -14,7 +14,7 @@ import { toServerGroups, type ServerGroup } from '@/lib/server-groups'
 import type { Product, ProductFilters, ProductUpdatePayload, InventoryDocument, InventoryDocumentFilters, InventoryCount, InventoryCountFilters, InventoryCountLine } from '../types'
 import type { StockMoveAnalyticsParams, StockMoveAnalyticsResponse, ProductAnalyticsParams, ProductAnalyticsResponse } from '../analyticsTypes'
 import { toPage, type Page } from '@/lib/pagination'
-import type { VariantGenerationResult } from '../utils/variantGeneration'
+import type { SaveVariantRow } from '../utils/variantDraft'
 
 /** DRF serializa los decimales como texto; las líneas de conteo se consumen como números. */
 function parseCount(count: InventoryCount): InventoryCount {
@@ -91,6 +91,13 @@ function inventoryDocumentParams(filters?: InventoryDocumentFilters): URLSearchP
     if (filters?.date_to) params.append('date_to', filters.date_to)
     if (filters?.ordering) params.append('ordering', filters.ordering)
     return params
+}
+
+/** Respuesta de `save-variants/`: id de las variantes afectadas. */
+export interface SaveVariantsResult {
+    created: number[]
+    updated: number[]
+    restored: number[]
 }
 
 export const inventoryApi = {
@@ -229,16 +236,9 @@ export const inventoryApi = {
         const { data } = await api.get<ProductStockAnalysis>(`inventory/products/${id}/stock-analysis/`, { params })
         return data
     },
-    /**
-     * Custom action: generate technical variants of a product template
-     * from a cartesian product of attribute → values selections.
-     * Used by ProductVariantsTab when the parent template already exists.
-     */
-    generateVariants: async (
-        templateId: number,
-        selection: Array<{ attribute: number, values: number[] }>,
-    ): Promise<VariantGenerationResult> => {
-        const { data } = await api.post<VariantGenerationResult>(`inventory/products/${templateId}/generate_variants/`, { selection })
+    /** Crea, corrige y restaura variantes desde una lista revisada; todo o nada (ADR-0239). */
+    saveVariants: async (templateId: number, variants: SaveVariantRow[]): Promise<SaveVariantsResult> => {
+        const { data } = await api.post<SaveVariantsResult>(`inventory/products/${templateId}/save-variants/`, { variants })
         return data
     },
 

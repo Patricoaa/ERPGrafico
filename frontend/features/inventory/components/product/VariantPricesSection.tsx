@@ -9,7 +9,7 @@ import { useVariants } from "@/hooks/useVariants"
 import type { Product } from "@/types/entities"
 import { variantPriceEditable } from "../../entity-view/variantPrice.editable"
 import type { ProductFormValues, VariantEdits, VariantPricingBase } from "./schema"
-import { finalVariantPrice, variantBaseFromList, variantKey } from "./variantPricing"
+import { finalVariantPrice, patchVariantEdit, variantBaseFromList, variantKey } from "./variantPricing"
 
 interface VariantPricesSectionProps {
     control: Control<ProductFormValues>
@@ -60,13 +60,10 @@ export function VariantPricesSection({ control, templateId, disabled }: VariantP
 
     /** Una fila que vuelve a su valor guardado deja de estar editada. */
     const withBases = (next: Array<[Product, VariantPricingBase]>) => {
-        const result = { ...edits }
-        for (const [variant, base] of next) {
-            const key = variantKey(variant.id)
-            if (sameBase(base, variantBaseFromList(variant))) delete result[key]
-            else result[key] = { ...result[key], base }
-        }
-        field.onChange(result)
+        field.onChange(next.reduce(
+            (result, [variant, base]) => patchVariantEdit(result, variant.id, { base: sameBase(base, variantBaseFromList(variant)) ? undefined : base }),
+            edits,
+        ))
     }
 
     const onTableChange = (next: EditableRowValue[]) => {

@@ -8,7 +8,7 @@ vi.mock("../../api/inventoryApi", () => ({ inventoryApi: {
     getProducts: vi.fn(async () => ({ results: [], count: 0 })),
     saveProduct: vi.fn(async (id: number | null) => ({ id: id ?? 9 })),
     updateProduct: vi.fn(async (id: number) => ({ id })),
-    generateVariants: vi.fn(async () => []),
+    saveVariants: vi.fn(async () => ({ created: [], updated: [], restored: [] })),
 } }))
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock("@/features/realtime", () => ({ useRealtime: () => ({ markLocalMutation: vi.fn() }) }))
@@ -28,7 +28,7 @@ describe("productos — detalle del drawer (ADR-0170)", () => {
         await act(async () => {
             if (kind === "save") await result.current.saveProduct({ id: 7, payload: new FormData() })
             else if (kind === "update") await result.current.updateProduct({ id: 7, payload: {} })
-            else await result.current.generateVariants({ templateId: 7, selection: [] })
+            else await result.current.saveVariants({ templateId: 7, variants: [] })
         })
         expect(state(client, "7")).toBe(true)
         expect(state(client, "8")).toBe(false)

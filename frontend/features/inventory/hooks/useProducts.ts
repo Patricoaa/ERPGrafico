@@ -4,6 +4,7 @@ import { inventoryApi } from '../api/inventoryApi'
 import { useRealtime } from '@/features/realtime'
 import type { ProductFilters, ProductUpdatePayload } from '../types'
 import type { ProductCapabilities } from '../analytics/productAnalyticsRegistry'
+import type { SaveVariantRow } from '../utils/variantDraft'
 import { BOMS_QUERY_KEY, PRODUCTS_KEYS, PRODUCTS_QUERY_KEY, VARIANT_LISTS_QUERY_KEY, VARIANTS_QUERY_KEY } from './queryKeys'
 import { invalidateCrossFeature } from '@/lib/invalidation'
 import { staleTime } from '@/lib/query-config'
@@ -79,14 +80,11 @@ export function useProducts({ filters, page = 1, page_size = 50, enabled = true 
         },
     })
 
-    const generateVariantsMutation = useMutation({
-        mutationFn: async ({ templateId, selection }: {
-            templateId: number
-            selection: Array<{ attribute: number, values: number[] }>
-        }) => inventoryApi.generateVariants(templateId, selection),
+    const saveVariantsMutation = useMutation({
+        mutationFn: ({ templateId, variants }: { templateId: number; variants: SaveVariantRow[] }) => inventoryApi.saveVariants(templateId, variants),
         onSuccess: (_, { templateId }) => {
             markLocalMutation()
-            // Genera N nuevos productos hijos — invalida lista, detalle y BOMs.
+            // Cambia los productos hijos: invalida lista, detalle y BOMs.
             // También invalida las queries de variants (parent_template-filtradas).
             invalidateCrossFeature(queryClient, [PRODUCTS_KEYS.all, BOMS_QUERY_KEY, VARIANT_LISTS_QUERY_KEY, VARIANTS_QUERY_KEY])
             queryClient.invalidateQueries({ queryKey: ['/inventory/products', String(templateId)] })
@@ -119,8 +117,7 @@ export function useProducts({ filters, page = 1, page_size = 50, enabled = true 
         isSaving: saveProductMutation.isPending,
         deleteProduct: deleteProductMutation.mutateAsync,
         isDeleting: deleteProductMutation.isPending,
-        generateVariants: generateVariantsMutation.mutateAsync,
-        isGeneratingVariants: generateVariantsMutation.isPending,
+        saveVariants: saveVariantsMutation.mutateAsync,
     }
 }
 

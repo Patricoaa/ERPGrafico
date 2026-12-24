@@ -36,16 +36,16 @@ function Harness({ onSelected }: { onSelected: (ids: number[]) => void }) {
 }
 
 describe("productVariantEntity (ProductVariantsTab)", () => {
-    it("shows price mode, BOM and stock as badges and selects through the controlled selection", async () => {
+    it("shows the name, stock and what is missing, and selects through the controlled selection", async () => {
         const selected: number[][] = []
         render(<Harness onSelected={(ids) => selected.push(ids)} />)
         const blue = within(screen.getByText("TAR-AZU").closest("tr") as HTMLElement)
-        expect(blue.getByText("Propio")).toBeInTheDocument()
-        expect(blue.getByText("Sin LDM")).toBeInTheDocument()
+        expect(blue.getByText("LdM")).toBeInTheDocument()
+        expect(blue.getByText("Código")).toBeInTheDocument()
         expect(blue.getByText("Stock: 0")).toBeInTheDocument()
         expect(within(screen.getByText("TAR-ROJ").closest("tr") as HTMLElement).getByText("Rojo")).toBeInTheDocument()
         expect(blue.getByText(/1\.500/)).toBeInTheDocument()
-        expect(within(screen.getByText("TAR-VER").closest("tr") as HTMLElement).getByText("Abierto")).toBeInTheDocument()
+        expect(within(screen.getByText("TAR-VER").closest("tr") as HTMLElement).queryByText("LdM")).not.toBeInTheDocument()
 
         await userEvent.click(within(screen.getByText("TAR-AZU").closest("tr") as HTMLElement).getByRole("checkbox"))
         expect(selected.at(-1)).toEqual([2])
