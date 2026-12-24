@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.346](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.345...v0.4.346) (2026-12-24)
+
+
+### ✨ Features
+
+* **inventory:** convertir un producto en uno con variantes desde su ficha ([91a1fd3](https://github.com/Patricoaa/ERPGrafico/commit/91a1fd3c645bab101e9e85638b3f834edc2fbb27)), closes [#851](https://github.com/Patricoaa/ERPGrafico/issues/851)
+
 ### [0.4.345](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.344...v0.4.345) (2026-12-24)
 
 
