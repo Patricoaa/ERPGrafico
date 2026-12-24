@@ -128,8 +128,9 @@ def test_incoming_display_name_is_ignored(client, setup):
 
 
 def test_changing_the_attributes_renames_the_variant(client, setup):
-    variant = _put(client, _variant(setup), attribute_values=[setup["red"].pk])
-    assert variant.name == "Tarjeta (Rojo)"
+    green = ProductAttributeValue.objects.create(attribute=setup["red"].attribute, value="Verde")
+    variant = _put(client, _variant(setup), attribute_values=[green.pk, setup["big"].pk])
+    assert variant.name == "Tarjeta (Verde, Grande)"
 
 
 def test_a_plain_product_still_requires_a_name(client, setup):
@@ -142,6 +143,7 @@ def test_a_plain_product_still_requires_a_name(client, setup):
 
 def test_create_product_with_a_parent_gets_the_automatic_name(setup):
     template = setup["template"]
+    green = ProductAttributeValue.objects.create(attribute=setup["red"].attribute, value="Verde")
     variant = ProductService.create_product(
         {
             "name": template.name,
@@ -150,10 +152,10 @@ def test_create_product_with_a_parent_gets_the_automatic_name(setup):
             "uom": template.uom,
             "can_be_sold": False,
             "parent_template": template,
-            "attribute_values": [setup["blue"]],
+            "attribute_values": [green, setup["big"]],
         }
     )
-    assert variant.name == "Tarjeta (Azul)"
+    assert variant.name == "Tarjeta (Verde, Grande)"
 
 
 def test_name_fits_the_column(setup):
@@ -173,7 +175,11 @@ def test_refresh_queries_do_not_grow_with_the_variants(setup):
         ProductAttributeValue.objects.create(attribute=color, value=f"C{i}") for i in range(8)
     ]
     ProductService.generate_variants(
-        setup["template"], [{"attribute": color.pk, "values": [v.pk for v in values]}]
+        setup["template"],
+        [
+            {"attribute": color.pk, "values": [v.pk for v in values]},
+            {"attribute": setup["big"].attribute_id, "values": [setup["big"].pk]},
+        ],
     )
     assert rename("Dos") == before
 

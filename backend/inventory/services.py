@@ -25,10 +25,20 @@ from .models import (
     StockMove,
     UoM,
     Warehouse,
+    next_internal_codes,
 )
 from .pricing_engine import NoBasePrice, PriceResolution  # noqa: F401  (reexport: ADR-0163)
 from .pricing_write import apply_product_pricing, ensure_sellable_has_base
 from .variant_naming import refresh_auto_names, set_variant_name
+from .variant_set import (
+    MAX_VARIANTS,
+    assert_can_be_template,
+    assert_has_room,
+    assert_same_attributes,
+    assert_variant_fits,
+    review_rows,
+    variants_with_values,
+)
 from .variant_sharing import (
     VARIANT_INITIAL_FIELDS,
     VARIANT_SHARED_FIELDS,
@@ -1191,10 +1201,6 @@ class UoMService:
             return ""
 
 
-# Límite de variantes por operación de generate_variants (Big O: producto cartesiano).
-MAX_VARIANT_COMBINATIONS = 500
-
-
 def net_write_to_gross(data: dict, net_key: str, gross_key: str, *, clear_on_none: bool) -> dict:
     """ADR-0151: una escritura solo-neto se convierte a bruto (el bruto manda si vienen ambos).
 
@@ -1220,20 +1226,6 @@ def net_write_to_gross(data: dict, net_key: str, gross_key: str, *, clear_on_non
     return data
 
 
-def _existing_combinations(template) -> dict[frozenset, bool]:
-    """Combinaciones que ya tienen variante → si hay alguna activa (1 query + prefetch)."""
-    from django.db.models import Prefetch
-
-    variants = Product.objects.filter(parent_template=template).prefetch_related(
-        Prefetch("attribute_values", queryset=ProductAttributeValue.objects.only("id"))
-    )
-    existing: dict[frozenset, bool] = {}
-    for variant in variants:
-        signature = frozenset(value.pk for value in variant.attribute_values.all())
-        existing[signature] = existing.get(signature, False) or variant.is_active
-    return existing
-
-
 class ProductService:
     @staticmethod
     @transaction.atomic
@@ -1252,9 +1244,11 @@ class ProductService:
         allowed_sale_uoms = validated_data.pop("allowed_sale_uoms", [])
         attribute_values = validated_data.pop("attribute_values", [])
         variant_generation_selection = validated_data.pop("variant_generation_selection", None)
+        new_variants = validated_data.pop("new_variants", None)
         pricing = validated_data.pop("pricing", None)
         barcodes = validated_data.pop("barcodes", None)
 
+        assert_can_be_template(validated_data)
         product = Product(**validated_data)
         if product.parent_template_id:
             set_variant_name(product, product.name, attribute_values)
@@ -1268,6 +1262,8 @@ class ProductService:
 
         if attribute_values:
             product.attribute_values.set(attribute_values)
+        if product.parent_template_id and product.is_active:
+            assert_variant_fits(product)
 
         for bom_data in boms_data:
             lines_data = bom_data.pop("lines", [])
@@ -1278,6 +1274,8 @@ class ProductService:
             if not product.has_variants:
                 raise ValidationError("Active la opción de variantes antes de generarlas.")
             ProductService.generate_variants(product, variant_generation_selection)
+        if new_variants:
+            ProductService.save_variants(product, new_variants)
 
         ensure_sellable_has_base(product)  # I3
         return product
@@ -1311,6 +1309,8 @@ class ProductService:
             assert_shared_fields_are_kept(instance, validated_data, allowed_sale_uoms)
         else:
             assert_type_is_kept(instance, validated_data)
+        assert_can_be_template(validated_data, instance)
+        restored = validated_data.get("is_active", instance.is_active) and not instance.is_active
         previous_name = instance.name
         previous_can_be_sold = instance.can_be_sold
         previous_frozen = frozen_values(instance)
@@ -1334,8 +1334,14 @@ class ProductService:
         if allowed_sale_uoms is not None:
             instance.allowed_sale_uoms.set(allowed_sale_uoms)
 
-        if attribute_values is not None:
+        values_changed = attribute_values is not None and (
+            {v.pk for v in attribute_values}
+            != set(instance.attribute_values.values_list("pk", flat=True))
+        )
+        if values_changed:
             instance.attribute_values.set(attribute_values)
+        if instance.parent_template_id and instance.is_active and (restored or values_changed):
+            assert_variant_fits(instance)
 
         if variant_generation_selection:
             if not instance.has_variants:
@@ -1482,6 +1488,20 @@ class ProductService:
         Returns a list of dicts with {type, label, description, count, link} for feedback.
         """
         restrictions = []
+
+        # 0. Variantes activas: se quedarían vendiéndose sin plantilla
+        active_variants = product.variants.filter(is_active=True).count()
+        if active_variants:
+            restrictions.append(
+                {
+                    "type": "variants",
+                    "label": "Variantes activas",
+                    "description": f"El producto tiene {active_variants} variante(s) activa(s).",
+                    "action_hint": "Archive primero sus variantes.",
+                    "count": active_variants,
+                    "link": "/inventory/products",
+                }
+            )
 
         # 1. Stock
         on_hand = product.qty_on_hand
@@ -1818,6 +1838,56 @@ class ProductService:
         return value
 
     @staticmethod
+    @transaction.atomic
+    def save_variants(template: Product, rows: list) -> dict:
+        """Crea, corrige y restaura variantes desde una lista ya revisada (ADR-0239).
+
+        Las variantes que no vienen en ``rows`` no cambian. Es todo o nada. Devuelve los ids en
+        ``created``, ``updated`` y ``restored``.
+        """
+        # El bloqueo evita que dos guardados simultáneos creen la misma combinación.
+        template = (
+            Product.objects.select_for_update(of=("self",))
+            .select_related("category", "uom", "sale_uom", "purchase_uom")
+            .get(pk=template.pk)
+        )
+        if template.parent_template_id or not template.has_variants or not template.is_active:
+            raise ValidationError("El producto no usa variantes o está archivado.")
+        reviewed = review_rows(template, rows)
+
+        result: dict[str, list[int]] = {"created": [], "updated": [], "restored": []}
+        sale_uoms = list(template.allowed_sale_uoms.all())
+        new_rows = sum(row.variant is None for row in reviewed)
+        codes = iter(next_internal_codes(template.category, new_rows) if new_rows else [])
+        for row in reviewed:
+            if row.variant is None:
+                variant = ProductService.create_variant(
+                    template,
+                    row.values,
+                    name=row.data.get("name"),
+                    sale_uoms=sale_uoms,
+                    internal_code=next(codes),
+                )
+                result["created"].append(variant.pk)
+                continue
+            variant = row.variant
+            variant.parent_template = template
+            before = (variant.name, variant.variant_display_name)
+            current = list(variant.attribute_values.all())
+            values = current if row.values is None else row.values
+            requested = row.data["name"] if row.has_name else variant.variant_display_name
+            set_variant_name(variant, requested, values)
+            restored = not variant.is_active
+            values_changed = {v.pk for v in values} != {v.pk for v in current}
+            variant.is_active = True
+            if restored or values_changed or before != (variant.name, variant.variant_display_name):
+                variant.save()
+                result["restored" if restored else "updated"].append(variant.pk)
+            if values_changed:
+                variant.attribute_values.set(values)
+        return result
+
+    @staticmethod
     def generate_variants(template: Product, selection: list) -> dict:
         """
         Generates product variants for a given template and attribute selection.
@@ -1870,15 +1940,23 @@ class ProductService:
 
         # Cartesian product of attribute values
         combinations = list(itertools.product(*attr_values_lists))
-        if len(combinations) > MAX_VARIANT_COMBINATIONS:
+        if len(combinations) > MAX_VARIANTS:
             raise ValidationError(
-                f"La selección genera {len(combinations)} variantes; el máximo por operación es "
-                f"{MAX_VARIANT_COMBINATIONS}. Reduzca los valores seleccionados."
+                f"La selección genera {len(combinations)} variantes; el máximo es "
+                f"{MAX_VARIANTS}. Reduzca los valores seleccionados."
             )
 
-        # One query for the template's existing variants, compared in memory. The previous
-        # per-combination lookup was Θ(combinations × variants) round-trips.
-        existing = _existing_combinations(template)
+        # Existing variants are compared in memory: one lookup per combination would be
+        # Θ(combinations × variants) round-trips.
+        current = variants_with_values(template)
+        assert_same_attributes(current, frozenset(v.attribute_id for v in combinations[0]))
+        existing: dict[frozenset, bool] = {}
+        for variant in current:
+            signature = frozenset(value.pk for value in variant.attribute_values.all())
+            existing[signature] = existing.get(signature, False) or variant.is_active
+        missing = [c for c in combinations if frozenset(v.pk for v in c) not in existing]
+        assert_has_room(len(current), len(missing))
+        codes = iter(next_internal_codes(template.category, len(missing)))
         created_count = 0
         skipped_count = 0
         archived_count = 0
@@ -1892,7 +1970,9 @@ class ProductService:
                     archived_count += not existing[signature]
                     continue
 
-                ProductService.create_variant(template, combo, sale_uoms=sale_uoms)
+                ProductService.create_variant(
+                    template, combo, sale_uoms=sale_uoms, internal_code=next(codes)
+                )
                 existing[signature] = True
 
                 created_count += 1

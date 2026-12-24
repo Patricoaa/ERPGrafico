@@ -13,7 +13,8 @@ from inventory.models import (
     UoM,
     UoMCategory,
 )
-from inventory.services import MAX_VARIANT_COMBINATIONS, ProductService
+from inventory.services import ProductService
+from inventory.variant_set import MAX_VARIANTS
 
 
 @pytest.fixture
@@ -69,16 +70,13 @@ def test_existing_combinations_are_skipped(template_setup):
 
 
 @pytest.mark.django_db
-def test_partial_match_with_fewer_attributes_is_not_a_duplicate(template_setup):
+def test_rejects_other_attributes_than_the_existing_variants(template_setup):
+    """ADR-0239: todas las variantes usan los mismos atributos."""
     template, color, size, colors, sizes = template_setup
-    only_color = [{"attribute": color.pk, "values": [colors[0].pk]}]
-    ProductService.generate_variants(template, only_color)
-
-    result = ProductService.generate_variants(template, _selection(color, size, colors, sizes))
-
-    # Variant "C0" alone must not block "C0 + T0" and "C0 + T1" (different attribute sets).
-    assert result["skipped"] == 0
-    assert result["created"] == 6
+    ProductService.generate_variants(template, [{"attribute": color.pk, "values": [colors[0].pk]}])
+    with pytest.raises(ValidationError, match="mismos atributos"):
+        ProductService.generate_variants(template, _selection(color, size, colors, sizes))
+    assert template.variants.count() == 1
 
 
 @pytest.mark.django_db
@@ -97,7 +95,7 @@ def test_rejects_selection_over_the_cap(template_setup):
                 ],
             }
         )
-    assert 10**3 > MAX_VARIANT_COMBINATIONS
+    assert 10**3 > MAX_VARIANTS
 
     with pytest.raises(ValidationError):
         ProductService.generate_variants(template, attrs)
