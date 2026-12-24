@@ -9,10 +9,15 @@ const TWO_ATTRIBUTES = [["Bond", "Carta"], ["Bond", "Oficio"], ["Couché", "Cart
     attribute_values_data: [{ id: paper === "Bond" ? 1 : 2, attribute_name: "Papel", value: paper }, { id: size === "Carta" ? 3 : 4, attribute_name: "Tamaño", value: size }],
 }))
 
+const MAKEABLE = [0, 5].map((quantity) => ({
+    id: 31 + quantity, code: `F${quantity}`, name: `Tarjeta ${quantity}`, product_type: "MANUFACTURABLE", has_active_bom: true,
+    manufacturable_quantity: quantity, price_mode: "FIXED", effective_price: 100,
+}))
+
 vi.mock("@/hooks/useVariants", () => ({
     useVariants: ({ productId }: { productId?: number }) => ({
         isLoading: false,
-        variants: productId === 2 ? TWO_ATTRIBUTES : [
+        variants: productId === 2 ? TWO_ATTRIBUTES : productId === 3 ? MAKEABLE : [
             // SURCHARGE: el cobrado (effective_price) es plantilla + recargo, no el bruto de lista.
             { id: 11, code: "V1", name: "Variante recargo", price_mode: "SURCHARGE", list_price_gross: "1000", effective_price: 1500 },
             { id: 12, code: "V2", name: "Variante propia", price_mode: "FIXED", list_price_gross: "1190" },
@@ -54,5 +59,11 @@ describe("VariantSelectorModal", () => {
 
         fireEvent.click(screen.getByRole("button", { name: "Elegir Volante (Couché, Carta)" }))
         expect(onSelect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 23 }))
+    })
+
+    it("avisa cuando no alcanzan los insumos para fabricar, sin pintarlo como disponible", () => {
+        render(<VariantSelectorModal open onOpenChange={() => {}} product={{ id: 3, code: "T3", name: "Tarjeta" }} onSelect={() => {}} />)
+        expect(screen.getByText("0 fab.").className).toContain("warning")
+        expect(screen.getByText("5 fab.").className).toContain("success")
     })
 })

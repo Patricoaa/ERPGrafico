@@ -147,6 +147,7 @@ function VariantSetEditor({ open, onOpenChange, templateName: productName, varia
 
     return (
         <BaseModal
+            asDialog
             open={open}
             onOpenChange={onOpenChange}
             size="xl"

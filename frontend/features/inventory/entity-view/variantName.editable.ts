@@ -6,6 +6,6 @@ export const variantNameEditable = defineEditable(productVariantEntity, {
     rowKey: (v) => v.id,
     context: ["sku", "attributes"],
     inputs: {
-        name: { kind: "text", header: "Nombre", label: (v) => `Nombre — ${v.internal_code || v.name}`, placeholder: "Automático" },
+        name: { kind: "text", header: "Nombre", label: (v) => `Nombre — ${v.internal_code || v.name}`, placeholder: "Automático", wide: true },
     },
 })

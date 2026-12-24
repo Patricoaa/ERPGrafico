@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { PersistentPanelContext } from "@/components/ui/persistent-panel-context"
 import type { Product } from "@/types/entities"
 import type { SaveVariantRow } from "../../../utils/variantDraft"
 
@@ -103,5 +104,14 @@ describe("CreateVariantsModal (#851)", () => {
             expect(screen.getByText("Plantilla no válida")).toBeInTheDocument()
             expect(onOpenChange).not.toHaveBeenCalled()
         }, 20000)
+    })
+
+    it("es una ventana también dentro de una pestaña del espacio de trabajo", () => {
+        render(
+            <PersistentPanelContext.Provider value={true}>
+                <CreateVariantsModal open onOpenChange={onOpenChange} templateName="Tarjeta" variants={[]} onSave={onSave} />
+            </PersistentPanelContext.Provider>,
+        )
+        expect(screen.getByRole("dialog", { name: "Crear variantes" })).toHaveAttribute("data-slot", "dialog-content")
     })
 })

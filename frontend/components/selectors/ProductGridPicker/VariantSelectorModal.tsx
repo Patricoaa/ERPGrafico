@@ -133,7 +133,10 @@ export function VariantSelectorModal({
         const limit = variantLimits[v.id]
         if (isVariantDisabled(v)) return <Chip size="xs" intent="destructive">{v.has_active_bom ? "Sin insumos" : "Sin stock"}</Chip>
         if (v.product_type === 'SERVICE') return null
-        if (v.has_active_bom) return <Chip size="xs" intent="success">{limit !== undefined ? limit : (v.manufacturable_quantity || 0)} fab.</Chip>
+        if (v.has_active_bom) {
+            const makeable = limit ?? v.manufacturable_quantity ?? 0
+            return <Chip size="xs" intent={makeable > 0 ? "success" : "warning"}>{makeable} fab.</Chip>
+        }
         if (v.product_type === 'MANUFACTURABLE') return <Chip size="xs" intent="primary">Disponible</Chip>
         const stock = limit !== undefined ? limit : v.qty_available ?? 0
         return <Chip size="xs" intent={stock > 0 ? "success" : "neutral"}>{stock} stock</Chip>
