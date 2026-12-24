@@ -7,8 +7,7 @@ falla; uno corregido también falla hasta borrarlo de la lista, para que no vuel
 
 Falsos positivos conocidos (el emparejamiento es por nombre y una entidad puede usar varios
 serializers): `treasuryMovementEntity.*` (se usa en la ficha de sesión POS, otro serializer),
-`productEntity.image` (la lectura tiene respaldo `||`/`??`),
-`productVariantEntity.has_active_bom` (las variantes salen del detalle del producto, que sí lo envía).
+`productEntity.image` (la lectura tiene respaldo `||`/`??`).
 También `attributeEntity.values` (el hook `useAttributes` une los valores desde `/attribute-values/`),
 `purchaseInvoiceEntity.supplier` y `statementEntity.lines` (son claves de campo de la entidad, no propiedades del
 serializer: sus accesores leen `partner_name` y `total_lines`, que sí se envían).
@@ -30,7 +29,6 @@ SCRIPT = ROOT / "scripts" / "audit_entity_data.py"
 KNOWN = {
     "attributeEntity.values",
     "productEntity.image",
-    "productVariantEntity.has_active_bom",
     "purchaseInvoiceEntity.supplier",
     "statementEntity.lines",
     "treasuryMovementEntity.created_by_name",
@@ -47,7 +45,9 @@ def _current() -> set[str]:
     return {f"{r['entity']}.{p}" for r in data["entities"] for p in r.get("phantom_used", [])}
 
 
-@pytest.mark.skipif(not SCRIPT.exists() or not (ROOT / "frontend").exists(), reason="needs the full checkout")
+@pytest.mark.skipif(
+    not SCRIPT.exists() or not (ROOT / "frontend").exists(), reason="needs the full checkout"
+)
 def test_entities_read_only_fields_their_list_serializer_sends():
     current = _current()
     new = sorted(current - KNOWN)
