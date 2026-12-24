@@ -659,6 +659,8 @@ Base: `/api/purchasing/`
 
 ### orders/ (PurchaseOrder)
 
+Una plantilla (`has_variants`) no se compra: como `product` de una línea responde `400` y pide una variante (ADR-0240).
+
 ```
 GET    /api/purchasing/orders/                list, paginated (filtros vía PurchaseOrderFilterSet; `search` sin duplicados; `ordering`=number|date|supplier__name|receipt_date|total con desempate `,id`)
 GET    /api/purchasing/orders/analytics/      cifras del panel sobre TODA la lista filtrada (mismos filtros y búsqueda que la lista; `granularity`=day|month|year); formas de pago con etiqueta del modelo, buckets ISO del primer día del período (ADR-0087 lote 2c)
@@ -1008,6 +1010,8 @@ Cada línea (`lines[]`) admite `substitutes[]`, los materiales equivalentes del 
 ```
 
 Un componente aparece una sola vez en toda la LdM (primario o sustituto); un sustituto no puede ser el primario de su línea; las líneas tercerizadas no admiten sustitutos; la unidad de la línea debe ser compatible con el sustituto. En la lectura, cada sustituto incluye `component_code`, `component_name`, `component_cost`, `component_uom` y `component_stock` (disponible: físico menos reservado, en la unidad base del componente).
+
+Una plantilla (`has_variants`) no es material: como `component` de una línea de LdM, como sustituto o como material de una OT (`initial_materials`, `add_material/`) responde `400` y pide una variante (ADR-0240). El producto de la LdM sí puede ser una plantilla.
 
 `manufacturable_quantity` (productos y líneas de venta) suma el stock disponible del primario y de cada sustituto: por línea, `Σ stock_i / (cantidad × quantity_factor_i)` en la unidad de cada material; el mínimo entre líneas, con `floor` al final y multiplicado por el rendimiento. Un sustituto cuya unidad no convierte se descarta sin invalidar la línea.
 

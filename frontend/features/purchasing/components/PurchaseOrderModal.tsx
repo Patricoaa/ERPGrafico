@@ -1,6 +1,7 @@
 "use client"
 
 import { suggestedUnitCost } from "../utils/suggestedUnitCost"
+import { usePurchasableProducts } from "../hooks/usePurchasableProducts"
 import { showApiError } from "@/lib/errors"
 import { useState, useEffect, useRef } from "react"
 import { useForm, useFieldArray, useWatch, type Control } from "react-hook-form"
@@ -86,7 +87,6 @@ export function PurchaseOrderModal({ onSuccess, initialData, open: openProp, onO
     const { rate } = useVatRate()
     const [loading, setLoading] = useState(false)
     const [isFetchingDeps, setIsFetchingDeps] = useState(false)
-    const [products, setProducts] = useState<ProductMinimal[]>([])
     const [uoms, setUoMs] = useState<UoM[]>([])
 
     const width = formModalSize("complex", !!initialData)
@@ -120,12 +120,7 @@ export function PurchaseOrderModal({ onSuccess, initialData, open: openProp, onO
     const fetchData = async () => {
         setIsFetchingDeps(true)
         try {
-            const [allProducts, uomsData] = await Promise.all([
-                purchasingApi.getPurchasableProducts(),
-                purchasingApi.getUoms(),
-            ])
-
-            setProducts((allProducts ?? []) as unknown as ProductMinimal[])
+            const uomsData = await purchasingApi.getUoms()
             setUoMs((uomsData ?? []) as unknown as UoM[])
         } catch (error) {
             console.error("Error fetching data:", error)
@@ -134,7 +129,9 @@ export function PurchaseOrderModal({ onSuccess, initialData, open: openProp, onO
         }
     }
 
-    const isFetchingInitialData = open && isFetchingDeps
+    const lineIds = (form.watch("lines") ?? []).map((l) => String(l.product || ""))
+    const { products, isLoading: isLoadingProducts } = usePurchasableProducts({ enabled: open, lineIds })
+    const isFetchingInitialData = open && (isFetchingDeps || isLoadingProducts)
 
     const lastResetId = useRef<number | undefined>(undefined)
     const wasOpen = useRef(false)
@@ -230,18 +227,13 @@ export function PurchaseOrderModal({ onSuccess, initialData, open: openProp, onO
                                                         <ProductSelector
                                                             value={field.value}
                                                             canBePurchased
-                                                            excludeVariantTemplates={true}
                                                             context="purchase"
                                                             creatable
-                                                            onChange={(val) => {
-                                                                field.onChange(val)
-                                                                if (val) {
-                                                                    const prod = products.find(p => p.id.toString() === val)
-                                                                    if (prod) {
-                                                                        form.setValue(`lines.${index}.unit_cost`, suggestedUnitCost(prod))
-                                                                        form.setValue(`lines.${index}.uom`, (prod.purchase_uom || prod.uom)?.toString() || "")
-                                                                    }
-                                                                }
+                                                            onChange={(val) => field.onChange(val ?? "")}
+                                                            onSelect={(p) => {
+                                                                const product = p as unknown as ProductMinimal
+                                                                form.setValue(`lines.${index}.unit_cost`, suggestedUnitCost(product))
+                                                                form.setValue(`lines.${index}.uom`, (product.purchase_uom || product.uom)?.toString() || "")
                                                             }}
                                                         />
                                                     </div>

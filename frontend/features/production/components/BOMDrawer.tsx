@@ -33,12 +33,14 @@ import { formatQuantity } from "@/lib/money"
 const tableInputClass = "h-9 w-full bg-card border border-border/80 rounded-sm px-2 text-sm font-normal text-foreground placeholder:text-muted-foreground/60 focus:border-primary/40 focus:outline-none transition-all disabled:opacity-50"
 
 function MaterialSelector(props: React.ComponentProps<typeof ProductSelector>) {
-    return <ProductSelector productTypes={['STORABLE']} shouldResolveVariants={false} context="purchase" creatable {...props} />
+    return <ProductSelector productTypes={['STORABLE']} context="purchase" creatable {...props} />
 }
 
 function ServiceSelector(props: React.ComponentProps<typeof ProductSelector>) {
-    return <ProductSelector productTypes={['SERVICE']} canBePurchased shouldResolveVariants={false} context="purchase" creatable {...props} />
+    return <ProductSelector productTypes={['SERVICE']} canBePurchased context="purchase" creatable {...props} />
 }
+
+const uomIdOf = (p: Product): string => (typeof p.uom === 'object' ? p.uom?.id : p.uom)?.toString() ?? ""
 
 // Schema for material lines (stock components)
 const materialLineSchema = z.object({
@@ -117,17 +119,6 @@ export function BOMDrawer({
 
     const [selectedProduct, setSelectedProduct] = useState<ProductMinimal | null>(initialProduct || null)
     const [selectedVariant, setSelectedVariant] = useState<ProductMinimal | null>(null)
-    const [lineVariantsCache, setLineVariantsCache] = useState<Record<string, ProductMinimal[]>>({})
-
-    const fetchLineVariants = async (productId: string | number) => {
-        if (!productId) return
-        try {
-            const vars = await productionApi.getProductVariants(productId)
-            setLineVariantsCache(prev => ({ ...prev, [productId]: vars as unknown as ProductMinimal[] }))
-        } catch (error) {
-            console.error("Error fetching line variants:", error)
-        }
-    }
 
     const getEffectiveCost = (baseCost: number, productUomId: string | number, targetUomId: string | number) => {
         const productUom = uoms.find((u: UoM) => u.id.toString() === productUomId.toString())
@@ -254,6 +245,25 @@ export function BOMDrawer({
             }
         }
     })
+
+    /** Lo que se fabrica no puede ser su propio material. */
+    const madeProductIds = [selectedProduct?.id, selectedVariant?.id].filter((id) => id !== undefined)
+
+    const pickMaterial = (index: number, p: Product) => {
+        const cost = Number(p.cost_price || 0)
+        const uomId = uomIdOf(p)
+        form.setValue(`lines.${index}.component`, p.id.toString(), { shouldDirty: true, shouldValidate: form.formState.isSubmitted })
+        form.setValue(`lines.${index}.component_name`, p.name)
+        form.setValue(`lines.${index}.component_code`, p.internal_code || p.code)
+        form.setValue(`lines.${index}.base_cost`, cost)
+        form.setValue(`lines.${index}.base_uom`, uomId)
+        form.setValue(`lines.${index}.component_cost`, cost)
+        if (!uomId) return
+        const uom = uoms.find((u: UoM) => String(u.id) === uomId)
+        form.setValue(`lines.${index}.uom`, uomId)
+        form.setValue(`lines.${index}.uom_name`, uom?.name ?? "")
+        if (uom) form.setValue(`lines.${index}.component_uom_category`, uom.category)
+    }
 
     const onSubmit = async (data: BOMFormValues) => {
         if (!selectedProduct) {
@@ -537,119 +547,17 @@ export function BOMDrawer({
                                                         <FormField
                                                             control={form.control as unknown as Control<BOMFormValues>}
                                                             name={`lines.${index}.component`}
-                                                            render={({ field: propField, fieldState }) => {
-                                                                const compId = form.watch(`lines.${index}.component`)
-                                                                const lineVars = lineVariantsCache[compId] || []
-                                                                const hasVars = lineVars.length > 0
-
-                                                                if (!hasVars) {
-                                                                    return (
-                                                                        <MaterialSelector
-                                                                            value={propField.value}
-                                                                            onSelect={(p) => {
-                                                                                propField.onChange(p.id.toString())
-                                                                                form.setValue(`lines.${index}.component_name`, p.name)
-                                                                                form.setValue(`lines.${index}.component_code`, p.internal_code || p.code)
-                                                                                const baseCost = Number(p.cost_price || 0)
-                                                                                const baseUomId = typeof p.uom === 'object' ? p.uom.id.toString() : p.uom?.toString() || ""
-
-                                                                                form.setValue(`lines.${index}.base_cost`, baseCost)
-                                                                                form.setValue(`lines.${index}.base_uom`, baseUomId)
-
-                                                                                if (p.uom) {
-                                                                                    const uomId = typeof p.uom === 'object' ? p.uom.id.toString() : p.uom.toString()
-                                                                                    form.setValue(`lines.${index}.uom`, uomId)
-                                                                                    form.setValue(`lines.${index}.uom_name`, typeof p.uom === 'object' ? p.uom.name : "")
-
-                                                                                    const effectiveCost = getEffectiveCost(baseCost, baseUomId, uomId)
-                                                                                    form.setValue(`lines.${index}.component_cost`, effectiveCost)
-                                                                                } else {
-                                                                                    form.setValue(`lines.${index}.component_cost`, baseCost)
-                                                                                }
-
-                                                                                const uomIdForCategory = typeof p.uom === 'object' ? p.uom.id : p.uom
-                                                                                if (uomIdForCategory) {
-                                                                                    const foundUom = uoms.find((u: UoM) => String(u.id) === String(uomIdForCategory))
-                                                                                    if (foundUom) form.setValue(`lines.${index}.component_uom_category`, foundUom.category)
-                                                                                }
-                                                                                if (p.has_variants) fetchLineVariants(p.id)
-                                                                            }}
-                                                                            onChange={(val) => propField.onChange(val)}
-                                                                            placeholder="Buscar componente..."
-                                                                            excludeIds={selectedProduct ? [selectedProduct.id] : []}
-                                                                            variant="inline"
-                                                                            className={cn(tableInputClass, "w-full text-left", fieldState.error && "border-destructive/50 ring-1 ring-destructive/10")}
-                                                                        />
-                                                                    )
-                                                                }
-
-                                                                return (
-                                                                    <div className="flex items-center gap-1">
-                                                                        <MaterialSelector
-                                                                            value={propField.value}
-                                                                            onSelect={(p) => {
-                                                                                propField.onChange(p.id.toString())
-                                                                                form.setValue(`lines.${index}.component_name`, p.name)
-                                                                                form.setValue(`lines.${index}.component_code`, p.internal_code || p.code)
-                                                                                const baseCost = Number(p.cost_price || 0)
-                                                                                const baseUomId = typeof p.uom === 'object' ? p.uom.id.toString() : p.uom?.toString() || ""
-
-                                                                                form.setValue(`lines.${index}.base_cost`, baseCost)
-                                                                                form.setValue(`lines.${index}.base_uom`, baseUomId)
-
-                                                                                if (p.uom) {
-                                                                                    const uomId = typeof p.uom === 'object' ? p.uom.id.toString() : p.uom.toString()
-                                                                                    form.setValue(`lines.${index}.uom`, uomId)
-                                                                                    form.setValue(`lines.${index}.uom_name`, typeof p.uom === 'object' ? p.uom.name : "")
-
-                                                                                    const effectiveCost = getEffectiveCost(baseCost, baseUomId, uomId)
-                                                                                    form.setValue(`lines.${index}.component_cost`, effectiveCost)
-                                                                                } else {
-                                                                                    form.setValue(`lines.${index}.component_cost`, baseCost)
-                                                                                }
-
-                                                                                const uomIdForCategory = typeof p.uom === 'object' ? p.uom.id : p.uom
-                                                                                if (uomIdForCategory) {
-                                                                                    const foundUom = uoms.find((u: UoM) => String(u.id) === String(uomIdForCategory))
-                                                                                    if (foundUom) form.setValue(`lines.${index}.component_uom_category`, foundUom.category)
-                                                                                }
-                                                                                if (p.has_variants) fetchLineVariants(p.id)
-                                                                            }}
-                                                                            onChange={(val) => propField.onChange(val)}
-                                                                            placeholder="Buscar..."
-                                                                            excludeIds={selectedProduct ? [selectedProduct.id] : []}
-                                                                            variant="inline"
-                                                                            className={cn(tableInputClass, "flex-1 text-left", fieldState.error && "border-destructive/50 ring-1 ring-destructive/10")}
-                                                                        />
-                                                                        <LabeledSelect
-                                                                            value={form.watch(`lines.${index}.component`)}
-                                                                            onChange={(val) => {
-                                                                                form.setValue(`lines.${index}.component`, val)
-                                                                                const v = lineVars.find((vr: { id: string | number }) => vr.id.toString() === val)
-                                                                                if (v) {
-                                                                                    form.setValue(`lines.${index}.component_name`, v.variant_display_name || v.name)
-                                                                                    form.setValue(`lines.${index}.component_code`, v.internal_code || v.code)
-
-                                                                                    const baseCost = Number(v.cost_price || 0)
-                                                                                    const baseUomId = typeof v.uom === 'object' ? (v.uom as UoM).id.toString() : v.uom?.toString() || ""
-
-                                                                                    form.setValue(`lines.${index}.base_cost`, baseCost)
-                                                                                    form.setValue(`lines.${index}.base_uom`, baseUomId)
-
-                                                                                    if (v.uom_category) form.setValue(`lines.${index}.component_uom_category` as unknown as `lines.${number}.component_uom_category`, v.uom_category)
-
-                                                                                    const currentLineUom = form.getValues(`lines.${index}.uom`)
-                                                                                    const effectiveCost = getEffectiveCost(baseCost, baseUomId, currentLineUom)
-                                                                                    form.setValue(`lines.${index}.component_cost`, effectiveCost)
-                                                                                }
-                                                                            }}
-                                                                            variant="inline"
-                                                                            className={cn(tableInputClass, "w-[40px] bg-primary/5")}
-                                                                            options={lineVars.map(v => ({ value: v.id.toString(), label: v.variant_display_name || v.name }))}
-                                                                        />
-                                                                    </div>
-                                                                )
-                                                            }}
+                                                            render={({ field: propField, fieldState }) => (
+                                                                <MaterialSelector
+                                                                    value={propField.value}
+                                                                    onSelect={(p) => pickMaterial(index, p)}
+                                                                    onChange={(val) => propField.onChange(val ?? "")}
+                                                                    placeholder="Buscar componente..."
+                                                                    excludeIds={madeProductIds}
+                                                                    variant="inline"
+                                                                    className={cn(tableInputClass, "w-full text-left", fieldState.error && "border-destructive/50 ring-1 ring-destructive/10")}
+                                                                />
+                                                            )}
                                                         />
                                                     </TableCell>
 
@@ -797,67 +705,21 @@ export function BOMDrawer({
                                                         <FormField
                                                             control={form.control as unknown as Control<BOMFormValues>}
                                                             name={`service_lines.${index}.component`}
-                                                            render={({ field: propField, fieldState }) => {
-                                                                const compId = form.watch(`service_lines.${index}.component`)
-                                                                const lineVars = lineVariantsCache[compId] || []
-                                                                const hasVars = lineVars.length > 0
-
-                                                                if (!hasVars) {
-                                                                    return (
-                                                                        <ServiceSelector
-                                                                            value={propField.value}
-                                                                            onSelect={(p) => {
-                                                                                propField.onChange(p.id.toString())
-                                                                                form.setValue(`service_lines.${index}.component_name`, p.name)
-                                                                                if (p.uom) {
-                                                                                    const uomId = typeof p.uom === 'object' ? p.uom.id.toString() : p.uom.toString()
-                                                                                    form.setValue(`service_lines.${index}.uom`, uomId)
-                                                                                }
-if (p.has_variants) fetchLineVariants(p.id)
-                                                                             }}
-                                                                            onChange={(val) => propField.onChange(val)}
-                                                                            placeholder="Buscar servicio..."
-                                                                            variant="inline"
-                                                                            className={cn(tableInputClass, "w-full text-left", fieldState.error && "border-destructive/50 ring-1 ring-destructive/10")}
-                                                                        />
-                                                                    )
-                                                                }
-
-                                                                return (
-                                                                    <div className="flex items-center gap-1">
-                                                                        <ServiceSelector
-                                                                            value={propField.value}
-                                                                            onSelect={(p) => {
-                                                                                propField.onChange(p.id.toString())
-                                                                                form.setValue(`service_lines.${index}.component_name`, p.name)
-                                                                                if (p.uom) {
-                                                                                    const uomId = typeof p.uom === 'object' ? p.uom.id.toString() : p.uom.toString()
-                                                                                    form.setValue(`service_lines.${index}.uom`, uomId)
-                                                                                }
- if (p.has_variants) fetchLineVariants(p.id)
-                                                                             }}
-                                                                            onChange={(val) => propField.onChange(val)}
-                                                                            placeholder="Buscar..."
-                                                                            variant="inline"
-                                                                            className={cn(tableInputClass, "flex-1 text-left", fieldState.error && "border-destructive/50 ring-1 ring-destructive/10")}
-                                                                        />
-                                                                        <LabeledSelect
-                                                                            variant="inline"
-                                                                            value={form.watch(`service_lines.${index}.component`)}
-                                                                            onChange={(val) => {
-                                                                                form.setValue(`service_lines.${index}.component`, val)
-                                                                                const v = lineVars.find((vr: { id: string | number }) => vr.id.toString() === val)
-                                                                                if (v) {
-                                                                                    form.setValue(`service_lines.${index}.component_name`, v.variant_display_name || v.name)
-                                                                                    // Service lines do not have component_uom_category
-                                                                                }
-                                                                            }}
-                                                                            className={cn(tableInputClass, "w-[40px] bg-primary/5")}
-                                                                            options={lineVars.map(v => ({ value: v.id.toString(), label: v.variant_display_name || v.name }))}
-                                                                        />
-                                                                    </div>
-                                                                )
-                                                            }}
+                                                            render={({ field: propField, fieldState }) => (
+                                                                <ServiceSelector
+                                                                    value={propField.value}
+                                                                    onSelect={(p) => {
+                                                                        propField.onChange(p.id.toString())
+                                                                        form.setValue(`service_lines.${index}.component_name`, p.name)
+                                                                        const uomId = uomIdOf(p)
+                                                                        if (uomId) form.setValue(`service_lines.${index}.uom`, uomId)
+                                                                    }}
+                                                                    onChange={(val) => propField.onChange(val ?? "")}
+                                                                    placeholder="Buscar servicio..."
+                                                                    variant="inline"
+                                                                    className={cn(tableInputClass, "w-full text-left", fieldState.error && "border-destructive/50 ring-1 ring-destructive/10")}
+                                                                />
+                                                            )}
                                                         />
                                                     </TableCell>
 

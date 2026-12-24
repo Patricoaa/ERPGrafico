@@ -32,7 +32,6 @@ const CLASSIFICATION: Record<string, Entry> = {
     "components/selectors/AccountSelector.tsx": { kind: "primitive" },
     "components/selectors/NextcloudFilePickerModal.tsx": { kind: "primitive" },
     "components/selectors/ProductGridPicker/VariantSelectorModal.tsx": { kind: "primitive" },
-    "components/selectors/ProductSelector.tsx": { kind: "primitive" },
     "components/shared/ActionConfirmModal.tsx": { kind: "primitive" },
     "components/shared/DatePicker.tsx": { kind: "primitive" },
     "components/shared/DocumentCompletionModal.tsx": { kind: "operation", form: "action" },

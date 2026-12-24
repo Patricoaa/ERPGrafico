@@ -21,7 +21,7 @@ import { grossFromNet } from "@/lib/vat"
 import { formatCurrency } from "@/lib/money"
 import { manufacturingModeOf } from "@/lib/manufacturing-mode"
 import type { Product } from "@/types/entities"
-import { productionApi, useProductionVariants, useUoMs } from "../../hooks"
+import { productionApi, useUoMs } from "../../hooks"
 import { PLANNING_EMPTY_COPY } from "./PlanningEmptyState"
 import { useAllowedDteTypes } from "../../hooks/useProductionQueries"
 import type { ProductMinimal } from "../../types"
@@ -100,7 +100,6 @@ export function ProductionLinesTable({
     const [draft, setDraft] = useState<{ key: string | null; values: ProductionLineValues } | null>(null)
     const [productObj, setProductObj] = useState<ProductMinimal | null>(null)
     const [submitted, setSubmitted] = useState(false)
-    const { variants } = useProductionVariants(productObj?.has_variants ? productObj.id : undefined)
 
     const values = draft?.values
     const errors: Partial<ReturnType<typeof validate>> = values && submitted ? validate(values, outsourced) : {}
@@ -150,6 +149,8 @@ export function ProductionLinesTable({
     }
 
     const rowKeys = (event: KeyboardEvent<HTMLTableRowElement>) => {
+        // React also bubbles the keys of the dialogs a selector opens: those are not the row's.
+        if (!(event.target instanceof Node) || !event.currentTarget.contains(event.target)) return
         if (event.key === "Escape") { close(); return }
         const field = event.target
         // Enter saves from the quantity and price boxes; in a selector it picks an option instead.
@@ -193,28 +194,16 @@ export function ProductionLinesTable({
                     }}
                     disabled={draft.key !== null}
                     context="purchase"
-                    shouldResolveVariants={false}
+                    excludeIds={excludeProductId ? [excludeProductId] : []}
                     productTypes={outsourced ? ["SERVICE"] : ["STORABLE", "MANUFACTURABLE"]}
                     canBePurchased={outsourced || undefined}
                     customFilter={outsourced ? undefined : (p: Product) => {
-                        if (excludeProductId && String(p.id) === String(excludeProductId)) return false
                         if (p.product_type !== "STORABLE" && p.product_type !== "MANUFACTURABLE") return false
                         // A manufactured component must be a stocked Advanced product (Express never stocks).
                         const mode = manufacturingModeOf(p)
                         return mode === null || (mode === "ADVANCED" && Boolean(p.track_inventory))
                     }}
                 />
-                {productObj?.has_variants && draft.key === null && (
-                    <LabeledSelect
-                        label="Variante"
-                        value={values.productId}
-                        onChange={(id) => {
-                            const variant = variants.find((v) => String(v.id) === id)
-                            set({ productId: id, productName: variant?.variant_display_name ?? variant?.name ?? values.productName })
-                        }}
-                        options={variants.map((v) => ({ value: String(v.id), label: v.variant_display_name ?? v.name }))}
-                    />
-                )}
                 {errors.product && <p className="mt-1 text-xs text-destructive">{errors.product}</p>}
                 {draft.key === null && values.productId && repeatedWarning?.(values.productId) && (
                     <p className="mt-1 text-xs text-warning-text">{repeatedWarning(values.productId)}</p>

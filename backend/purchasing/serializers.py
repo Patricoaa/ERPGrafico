@@ -2,6 +2,7 @@ from functools import cached_property
 
 from rest_framework import serializers
 
+from inventory.sellable import template_reason
 from purchasing.selectors import PurchaseOrderSelector
 from purchasing.services import PurchasingService
 
@@ -62,6 +63,8 @@ class PurchaseLineSerializer(serializers.ModelSerializer):
 
     def validate(self, data):
         product, uom = data.get("product"), data.get("uom")
+        if product and (reason := template_reason(product)):
+            raise serializers.ValidationError({"product": reason})
         if product and uom:
             from inventory.services import UoMService
 

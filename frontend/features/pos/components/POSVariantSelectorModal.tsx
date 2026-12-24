@@ -1,10 +1,6 @@
 "use client"
 
-/**
- * @deprecated Use `VariantSelectorModal` from `@/components/selectors/ProductGridPicker` instead.
- * This component is maintained as a backward compatibility shim for POSClientView.
- * TODO(sprint-planning): Refactor POSClientView to use the shared VariantSelectorModal directly.
- */
+/** `VariantSelectorModal` con las reglas del POS: sesión de caja, existencias y máximo que se puede vender. */
 import React, { useCallback, useMemo } from 'react'
 import { VariantSelectorModal } from '@/components/selectors/ProductGridPicker'
 import { isPOSProductDisabled } from '@/features/pos/utils/product-availability'

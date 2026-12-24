@@ -78,6 +78,36 @@ describe("ProductionLinesTable", () => {
         expect(onSave).not.toHaveBeenCalled()
     })
 
+    it("closing the variant dialog with Escape keeps the row open", async () => {
+        const get = vi.mocked((await import("@/lib/api")).default.get)
+        const previous = get.getMockImplementation()
+        get.mockImplementation((url: string) => Promise.resolve({
+            data: url.includes("uoms") ? [] : {
+                results: url.includes("parent_template=20")
+                    ? [{ id: 21, name: "Papel (A4)", product_type: "STORABLE" }]
+                    : [{ id: 20, name: "Papel", product_type: "STORABLE", has_variants: true }],
+            },
+        }) as never)
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <ProductionLinesTable kind="material" rows={[]} editable onSave={vi.fn()} onDelete={vi.fn()} />
+            </QueryClientProvider>,
+        )
+        fireEvent.click(screen.getByRole("button", { name: /agregar/i }))
+        fireEvent.click(screen.getAllByRole("combobox")[0])
+        fireEvent.click(await screen.findByText("Papel"))
+
+        // The first Escape hides the tooltip of the focused close button; the second closes the dialog.
+        await screen.findByText("Papel (A4)")
+        fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" })
+        const dialog = screen.queryByRole("dialog")
+        if (dialog) fireEvent.keyDown(dialog, { key: "Escape" })
+
+        await waitFor(() => expect(screen.queryByText("Papel (A4)")).toBeNull())
+        expect(screen.getByLabelText("Cantidad")).toBeInTheDocument()
+        if (previous) get.mockImplementation(previous)
+    })
+
     it("discards an incomplete row, such as a third decimal, instead of saving it", async () => {
         const onSave = renderTable()
         const field = quantity()

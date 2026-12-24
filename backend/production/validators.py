@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from inventory.sellable import template_reason
+
 
 class ProductionValidator:
     @staticmethod
@@ -8,9 +10,11 @@ class ProductionValidator:
         from inventory.models import Product, UoM
 
         try:
-            Product.objects.get(pk=data["component_id"])
+            component = Product.objects.get(pk=data["component_id"])
         except Product.DoesNotExist as err:
             raise serializers.ValidationError({"component_id": "El componente no existe."}) from err
+        if reason := template_reason(component):
+            raise serializers.ValidationError({"component_id": reason})
 
         if data.get("is_outsourced") and not data.get("supplier_id"):
             raise serializers.ValidationError("Material tercerizado requiere supplier_id.")
@@ -40,6 +44,8 @@ class ProductionValidator:
         uom = data.get("uom")
         is_outsourced = data.get("is_outsourced", False)
 
+        if component and (reason := template_reason(component)):
+            raise serializers.ValidationError({"component": reason})
         if component and not component.uom:
             raise serializers.ValidationError(
                 f"El componente '{component.name}' debe tener UoM base."
@@ -83,6 +89,8 @@ class ProductionValidator:
                 raise serializers.ValidationError(
                     {"substitutes": "Un sustituto no puede ser el mismo componente de la línea."}
                 )
+            if reason := template_reason(sub_component):
+                raise serializers.ValidationError({"substitutes": reason})
             if not sub_component.uom:
                 raise serializers.ValidationError(
                     {"substitutes": f"El sustituto '{sub_component.name}' debe tener UoM base."}

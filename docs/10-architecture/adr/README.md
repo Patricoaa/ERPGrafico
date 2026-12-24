@@ -298,5 +298,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0237](0237-productos-equivalentes-en-ldm.md) | Productos equivalentes (sustitutos) por línea de LdM | Accepted |
 | [0238](0238-nombre-y-datos-de-las-variantes.md) | Nombre completo de las variantes y datos que toman de su plantilla | Accepted |
 | [0239](0239-lista-revisada-de-variantes.md) | Lista revisada de variantes y atributos comunes por plantilla | Accepted |
+| [0240](0240-las-plantillas-no-se-usan-en-documentos.md) | Las plantillas no se compran ni se usan como material | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

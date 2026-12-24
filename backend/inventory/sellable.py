@@ -1,10 +1,17 @@
-"""Qué se puede vender (#851): única regla para el carrito del POS y para crear la venta."""
+"""Qué se puede vender, comprar o usar como material (#851): una regla para todo documento."""
+
+
+def template_reason(product) -> str | None:
+    """Una plantilla no se vende, compra ni consume: lo hacen sus variantes (ADR-0240)."""
+    if product.has_variants:
+        return f"«{product.name}» es una plantilla: elija una de sus variantes."
+    return None
 
 
 def unsellable_reason(product) -> str | None:
     """Por qué ``product`` no se puede vender ahora, o ``None``. No consulta la base."""
-    if product.has_variants:
-        return f"«{product.name}» es una plantilla: elija una de sus variantes."
+    if reason := template_reason(product):
+        return reason
     if not product.is_active:
         return f"«{product.name}» está archivado y no se puede vender."
     if not product.can_be_sold:
