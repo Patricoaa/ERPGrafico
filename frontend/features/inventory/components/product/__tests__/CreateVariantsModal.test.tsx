@@ -20,7 +20,7 @@ const variant = (id: number, value: number, is_active = true) => ({
     attribute_values_data: [{ id: value, attribute: 1, attribute_name: "Papel", value: value === 10 ? "Couché" : "Bond" }],
 }) as unknown as Product
 
-const onSave = vi.fn<(rows: SaveVariantRow[]) => Promise<void>>()
+const onSave = vi.fn<(rows: SaveVariantRow[], templateName: string) => Promise<void>>()
 const onOpenChange = vi.fn()
 const show = (props: Partial<React.ComponentProps<typeof CreateVariantsModal>> = {}) =>
     render(<CreateVariantsModal open onOpenChange={onOpenChange} templateName="Tarjeta" variants={[]} onSave={onSave} {...props} />)
@@ -38,7 +38,7 @@ describe("CreateVariantsModal (#851)", () => {
         expect(screen.getByRole("button", { name: "Incluir 1 combinación omitida" })).toBeInTheDocument()
 
         await userEvent.click(screen.getByRole("button", { name: "Crear 1 variante" }))
-        await waitFor(() => expect(onSave).toHaveBeenCalledWith([{ values: [10], name: "Tarjeta premium" }]))
+        await waitFor(() => expect(onSave).toHaveBeenCalledWith([{ values: [10], name: "Tarjeta premium" }], "Tarjeta"))
         await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
     }, 15000)
 
@@ -46,7 +46,7 @@ describe("CreateVariantsModal (#851)", () => {
         show({ variants: [variant(1, 10), variant(2, 11, false)], pending: [{ values: [11], name: "" }] })
         expect(screen.getByText("Se restaura")).toBeInTheDocument()
         await userEvent.click(screen.getByRole("button", { name: "Restaurar 1 variante" }))
-        await waitFor(() => expect(onSave).toHaveBeenCalledWith([{ values: [11] }]))
+        await waitFor(() => expect(onSave).toHaveBeenCalledWith([{ values: [11] }], "Tarjeta"))
     }, 15000)
 
     it("un atributo nuevo exige el valor de las variantes actuales", async () => {
@@ -68,4 +68,40 @@ describe("CreateVariantsModal (#851)", () => {
         expect(await within(row).findByRole("alert")).toHaveTextContent("Nombre no permitido")
         expect(onOpenChange).not.toHaveBeenCalled()
     }, 15000)
+
+    describe("al convertir un producto existente (ADR-0241)", () => {
+        const product = { id: 7, name: "Tarjeta", attribute_values_data: [] } as unknown as Product
+        const pick = async (combobox: HTMLElement, option: string) => {
+            await userEvent.click(combobox)
+            await userEvent.click(await screen.findByRole("option", { name: option }))
+        }
+        const convert = async () => {
+            show({ converting: true, variants: [product] })
+            await pick(screen.getAllByRole("combobox").at(-1) as HTMLElement, "Papel")
+            const field = (await screen.findByText("El producto actual es")).closest("fieldset") as HTMLElement
+            await pick(within(field).getByRole("combobox"), "Couché")
+        }
+
+        it("pide qué versión es el producto y explica qué cambia antes de confirmar", async () => {
+            await convert()
+            expect(screen.getByText(/pasa a ser la variante «Tarjeta \(Couché\)»/)).toBeInTheDocument()
+            expect(screen.getByText("La conversión no se puede deshacer.")).toBeInTheDocument()
+            await userEvent.click(screen.getByRole("button", { name: "Convertir producto" }))
+            await waitFor(() => expect(onSave).toHaveBeenCalledWith([{ id: 7, values: [10] }], "Tarjeta"))
+        }, 20000)
+
+        it("acepta otros nombres y muestra el rechazo del servidor en su campo", async () => {
+            const details = { "variants.0.name": ["Nombre repetido"], template_name: ["Plantilla no válida"] }
+            onSave.mockRejectedValue({ isAxiosError: true, response: { status: 400, data: { error: { message: "x", code: "validation_error", details } } } })
+            await convert()
+            fireEvent.change(screen.getByLabelText("Nombre de la plantilla"), { target: { value: "Tarjetas" } })
+            expect(screen.getByLabelText("Nombre del producto actual")).toHaveAttribute("placeholder", "Tarjetas (Couché)")
+            fireEvent.change(screen.getByLabelText("Nombre del producto actual"), { target: { value: "Clásica" } })
+            await userEvent.click(screen.getByRole("button", { name: "Convertir producto" }))
+            await waitFor(() => expect(onSave).toHaveBeenCalledWith([{ id: 7, values: [10], name: "Clásica" }], "Tarjetas"))
+            expect(await screen.findByText("Nombre repetido")).toBeInTheDocument()
+            expect(screen.getByText("Plantilla no válida")).toBeInTheDocument()
+            expect(onOpenChange).not.toHaveBeenCalled()
+        }, 20000)
+    })
 })
