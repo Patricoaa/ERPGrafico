@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.342](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.341...v0.4.342) (2026-12-24)
+
+
+### ✨ Features
+
+* **inventory:** lista revisada de variantes en el servidor ([#851](https://github.com/Patricoaa/ERPGrafico/issues/851)) ([476353e](https://github.com/Patricoaa/ERPGrafico/commit/476353ed4bd4c729dd240ac91cfaa149e2180985))
+* **inventory:** precio de cada variante en la pestaña Precios ([#851](https://github.com/Patricoaa/ERPGrafico/issues/851)) ([7c52ddc](https://github.com/Patricoaa/ERPGrafico/commit/7c52ddc2746a2cc6747f1644cc3f82a34094fb91))
+
 ### [0.4.341](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.340...v0.4.341) (2026-12-24)
 
 
