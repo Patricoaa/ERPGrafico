@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const m = vi.hoisted(() => ({
-    useLedger: vi.fn(),
+    useLedger: vi.fn<(...args: unknown[]) => unknown>(),
     serverDate: null as Date | null,
 }))
 
