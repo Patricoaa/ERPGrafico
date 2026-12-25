@@ -55,6 +55,21 @@ contract still exchanged group names.
 - Continue sending group names: rejected because the persisted field is a foreign key
   and names are mutable/non-unique identifiers.
 
+## Enmienda 1 (2026-12-25) — la regla decide quién aprueba, no el rol
+
+La auditoría del 2026-12-24 encontró que todo el puesto Ventas podía aprobarse su propio crédito en
+caja, porque `sales.approve_credit` venía en `sales.operate`. La regla de Configuración >
+Aprobaciones solo se aplicaba a las solicitudes.
+
+- La aprobación directa en caja usa la regla `CREDIT_POS_REQUEST`: aprueba la persona asignada o, si
+  no hay, quien pertenezca al grupo (`WorkflowService.can_approve`). El resto solo solicita.
+- Sin regla, solo aprueba el superusuario. `ApprovalPolicy` se sigue aplicando encima.
+- `sales.approve_credit` se retira. Reemplaza el punto de «Explicit POS credit approval».
+- Estar asignado a una tarea basta para aprobarla o rechazarla; `workflow.change_task` deja de ser
+  obligatorio para la persona o el grupo asignado.
+- Editar reglas de asignación, de notificación y políticas pasa de `workflow.operate` a
+  `workflow.manage`. Antes, un operario de Producción podía asignarse aprobaciones.
+
 ## References
 
 - [ADR-0104 — RBAC](0104-rbac-action-permissions-roles-teams.md)

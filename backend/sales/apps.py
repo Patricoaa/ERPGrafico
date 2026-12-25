@@ -15,7 +15,6 @@ class SalesConfig(AppConfig):
                     ("view_dashboard_sales", "Can view sales dashboard"),
                     ("approve_large_orders", "Can approve large orders"),
                     ("override_credit_limit", "Can override credit limit"),
-                    ("approve_credit", "Puede aprobar crédito directo en caja"),
                     ("confirm_saleorder", "Puede confirmar orden de venta"),
                     ("cancel_saleorder", "Puede cancelar orden de venta"),
                     ("annul_saleorder", "Puede anular orden de venta"),

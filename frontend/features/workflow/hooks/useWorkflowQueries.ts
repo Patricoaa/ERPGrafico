@@ -28,6 +28,16 @@ export function useWorkflowRulesQuery() {
     return { rules: rules ?? [], isLoading, isError }
 }
 
+/** Decide si se ofrece aprobar en el acto. El servidor vuelve a comprobarlo. */
+export function useCanApprove(taskType: string) {
+    const { data } = useQuery({
+        queryKey: WORKFLOW_KEYS.canApprove(taskType),
+        queryFn: () => workflowApi.getCanApprove(taskType),
+        staleTime: staleTime.volatile,
+    })
+    return { canApprove: data ?? false }
+}
+
 export function useNotificationRulesQuery() {
     const { data: notificationRules, isLoading, isError } = useQuery({
         queryKey: workflowKeys.notificationRules(),

@@ -41,7 +41,7 @@ const TASK_TYPES = [
     { id: "OT_POSTPRESS_APPROVAL",             name: "Post-Prensa (Terminado)",      description: "Validación de acabados finales." },
     { id: "OT_OUTSOURCING_VERIFICATION_APPROVAL", name: "Verificación Tercerizados", description: "Recepción de trabajos externos." },
     { id: "OT_RECTIFICATION_APPROVAL",          name: "Rectificación",                description: "Validación final de consumos y producción." },
-    { id: "CREDIT_POS_REQUEST",               name: "Aprobación de Crédito (POS)",  description: "Autorización para sobregiros y ventas a crédito no habilitadas." },
+    { id: "CREDIT_POS_REQUEST",               name: "Aprobación de Crédito (POS)",  description: "Quien figure aquí aprueba en caja o desde su bandeja; el resto solo puede solicitar." },
 ]
 
 const HUB_TASK_TYPES = [

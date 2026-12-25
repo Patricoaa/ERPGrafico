@@ -1325,6 +1325,7 @@ POST   /api/workflow/notifications/{id}/mark_read/   action — marcar leída
 
 ```
 GET/POST/PATCH/DELETE   /api/workflow/assignment-rules/    reglas de asignación
+GET                     /api/workflow/tasks/can-approve/?task_type=…   `{can_approve}` de quien pregunta (sin permiso extra)
 GET/POST/PATCH/DELETE   /api/workflow/notification-rules/  reglas de notificación
 GET/PUT/PATCH           /api/workflow/settings/            settings
 GET/POST/PATCH/DELETE   /api/workflow/approval-policies/   políticas de aprobación

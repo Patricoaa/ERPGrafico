@@ -104,6 +104,18 @@ Tablas de referencia consumidas por entidades operacionales. Modificarlas tiene 
 
 **Roles con acceso de escritura:** RRHH (`hr.manage`), Gerencia, Administrador del sistema.
 
+### Workflow
+
+| Modelo | ViewSet | Lectura | Escritura |
+|---|---|---|---|
+| `TaskAssignmentRule` | `TaskAssignmentRuleViewSet` | `workflow.read` | `workflow.manage` |
+| `ApprovalPolicy` | `ApprovalPolicyViewSet` | `workflow.read` | `workflow.manage` |
+| `NotificationRule` | `NotificationRuleViewSet` | `workflow.read` | `workflow.manage` |
+
+Quien edita estas reglas decide quién aprueba (ADR-0108, enmienda 1), así que no basta `workflow.operate`.
+
+**Roles con acceso de escritura:** Jefatura de Producción (`workflow.manage`), Gerencia, Administrador del sistema.
+
 ### Producción
 
 | Modelo | ViewSet | Lectura | Escritura |
