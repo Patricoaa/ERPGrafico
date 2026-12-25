@@ -18,6 +18,8 @@ import { netFromGross } from "@/lib/vat"
 import type { PricingAdjustmentRead } from "@/types/entities"
 import { PricingRuleFieldsSection, type PricingRuleUoM } from "../pricing/PricingRuleFieldsSection"
 import type { PricingAdjustmentFormValues, ProductFormValues } from "./schema"
+import { useVariantPrices, variantLabel, type VariantPrices } from "./useVariantPrices"
+import { VariantPriceBar, VariantPriceSection } from "./VariantPriceRows"
 
 export interface ProductPriceEditorProps {
     control: Control<ProductFormValues>
@@ -26,6 +28,9 @@ export interface ProductPriceEditorProps {
     productUomId: number | null
     /** Reglas heredadas (categoría, plantilla), solo lectura. */
     inherited: PricingAdjustmentRead[]
+    /** Plantilla con variantes: sus precios van en la misma tabla, bajo el precio base (#851). */
+    templateId?: number | null
+    disabled?: boolean
 }
 
 /** Lo que necesita el resumen de una regla: fila del formulario o heredada de la lectura. */
@@ -82,7 +87,16 @@ const PRICE_COLUMNS = [
     { header: "", width: "w-[50px]" },
 ]
 
-export function ProductPriceEditor({ control, uoms, productUomId, inherited }: ProductPriceEditorProps) {
+/** Con variantes carga las de la plantilla; sin ellas no consulta nada. */
+export function ProductPriceEditor(props: ProductPriceEditorProps) {
+    return props.templateId ? <EditorWithVariants {...props} templateId={props.templateId} /> : <PriceEditorBody {...props} prices={null} />
+}
+
+function EditorWithVariants(props: ProductPriceEditorProps & { templateId: number }) {
+    return <PriceEditorBody {...props} prices={useVariantPrices(props.control, props.templateId)} />
+}
+
+function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, prices }: ProductPriceEditorProps & { prices: VariantPrices | null }) {
     const { multiplier, rate } = useVatRate()
     const { field: baseField, fieldState: baseState } = useController({ control, name: "pricing.base" })
     const { fields, append, update } = useFieldArray({ control, name: "pricing.adjustments", keyName: "_key" })
@@ -148,6 +162,12 @@ export function ProductPriceEditor({ control, uoms, productUomId, inherited }: P
     }
 
     const isOpenPrice = mode === "OPEN"
+    /** A qué variantes vale una regla de la plantilla: a las que tienen precio propio, no. */
+    const scopeOf = (): string | null => {
+        if (!prices || prices.variants.length === 0) return null
+        if (prices.ownPriced.length === 0) return "Vale para todas las variantes"
+        return `No vale para ${prices.ownPriced.map(variantLabel).join(", ")}: precio propio`
+    }
 
     return (
         <div className="space-y-6">
@@ -214,6 +234,9 @@ export function ProductPriceEditor({ control, uoms, productUomId, inherited }: P
                             </TableCell>
                         </TableRow>
                     )}
+                    {prices && (prices.isLoading
+                        ? <TableRow className="hover:bg-transparent"><TableCell colSpan={PRICE_COLUMNS.length} className="p-3 text-center text-sm text-muted-foreground">Cargando variantes…</TableCell></TableRow>
+                        : <VariantPriceSection prices={prices} columns={PRICE_COLUMNS.length} disabled={disabled} />)}
                     {isOpenPrice ? (
                         <TableRow className="hover:bg-transparent">
                             <TableCell colSpan={PRICE_COLUMNS.length} className="p-4 text-center text-sm text-muted-foreground">
@@ -235,7 +258,10 @@ export function ProductPriceEditor({ control, uoms, productUomId, inherited }: P
                                                     {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                                                 </IconButton>
                                             </TableCell>
-                                            <TableCell className="p-2 text-left">{label}</TableCell>
+                                            <TableCell className="p-2 text-left">
+                                                {label}
+                                                {scopeOf() && <p className="text-xs text-muted-foreground">{scopeOf()}</p>}
+                                            </TableCell>
                                             <TableCell className="p-2 text-left">{conditionLabel(rule, uomName(rule.uom))}</TableCell>
                                             <TableCell className="p-2 text-right"><RuleValue rule={rule} /></TableCell>
                                             <TableCell className="p-2 text-center">{validityLabel(rule)}</TableCell>
@@ -276,6 +302,8 @@ export function ProductPriceEditor({ control, uoms, productUomId, inherited }: P
                     )}
                 </TableBody>
             </FormLineItemsTable>
+
+            {prices && <VariantPriceBar prices={prices} disabled={disabled} />}
 
             {!isOpenPrice && inherited.length > 0 && (
                 <section className="space-y-2">

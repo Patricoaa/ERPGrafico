@@ -39,7 +39,6 @@ import { ProductManufacturingTab } from "./product/ProductManufacturingTab"
 import { ProductVariantsTab } from "./product/ProductVariantsTab"
 import { ProductInventoryTab } from "./product/ProductInventoryTab"
 import { ProductPriceEditor } from "./product/ProductPriceEditor"
-import { VariantPricesSection } from "./product/VariantPricesSection"
 import { editedVariants, variantUpdateRows } from "./product/variantPricing"
 import { productSchema, variantSchema, type ProductFormValues } from "./product/schema"
 import type { Product as InventoryProduct } from "../types"
@@ -730,10 +729,9 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                         uoms={(uoms as unknown as UoM[]).map((u) => ({ ...u, ratio: Number(u.ratio) }))}
                         productUomId={Number(form.watch('uom')) || null}
                         inherited={inheritedAdjustments(effectiveInitialData?.pricing)}
+                        templateId={hasVariants && effectiveInitialData?.id ? effectiveInitialData.id : null}
+                        disabled={locked}
                     />
-                    )}
-                    {hasVariants && effectiveInitialData?.id && !effectiveInitialData.parent_template && (
-                        <VariantPricesSection control={form.control} templateId={effectiveInitialData.id} disabled={locked} />
                     )}
                 </FormStack>
             ),

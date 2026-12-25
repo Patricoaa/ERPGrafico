@@ -107,7 +107,7 @@ export function inheritedAdjustments(read: ProductPricingRead | undefined | null
 export interface PricingSubmitContext {
     canBeSold: boolean
     productType: string
-    /** Variante: su base se edita en la plantilla (VariantPricesSection), no en este formulario. */
+    /** Variante: su base se edita en la plantilla (ProductPriceEditor), no en este formulario. */
     isVariant: boolean
     /** El formulario conoce los ajustes guardados: alta, o edición cargada con el bloque `pricing`. */
     knowsAdjustments: boolean
