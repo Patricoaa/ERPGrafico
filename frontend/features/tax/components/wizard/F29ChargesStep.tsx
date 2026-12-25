@@ -7,7 +7,7 @@ import { FormStack, LabeledInput, Section } from "@/components/shared"
 
 const CHARGES = [
     { key: "ppm_amount", title: "PPM (Pagos Provisionales)" },
-    { key: "withholding_tax", title: "Retención Honorarios (13.75%)" },
+    { key: "withholding_tax", title: "Retención Honorarios" },
     { key: "second_category_tax", title: "Impuesto Único 2da Cat." },
     { key: "loan_retention", title: "Préstamo Solidario (3%)" },
     { key: "vat_correction_amount", title: "Reajuste Art. 31" },

@@ -41,6 +41,7 @@ import { useF29Close } from "../hooks/useF29Close"
 import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
 import { generateUuidV4 } from "@/lib/uuid"
 import { cn } from "@/lib/utils"
+import { F29NotesSummary } from "./wizard/F29NotesSummary"
 
 interface DeclarationWizardProps {
     isOpen: boolean
@@ -356,6 +357,7 @@ export function DeclarationWizard({ isOpen, onOpenChange, periodId, year: propYe
                                         </div>
                                     ))}
                                 </div>
+                                <F29NotesSummary debitNotes={calcData?.debit_notes_taxed} creditNotes={calcData?.credit_notes_taxed} netBase={calcData?.net_taxed_sales} />
                                 <div className="pt-4 space-y-2 border-t border-border/30">
                                     <div className="flex justify-between items-end">
                                         <span className="text-xs font-black uppercase text-foreground">IVA Débito ({manualFields.tax_rate}%)</span>
@@ -391,6 +393,7 @@ export function DeclarationWizard({ isOpen, onOpenChange, periodId, year: propYe
                                         </div>
                                     ))}
                                 </div>
+                                <F29NotesSummary debitNotes={calcData?.purchase_debit_notes} creditNotes={calcData?.purchase_credit_notes} netBase={calcData?.net_taxed_purchases} />
                                 <div className="pt-4 space-y-2 border-t border-border/30">
                                     <div className="flex justify-between items-end">
                                         <span className="text-xs font-black uppercase text-foreground">IVA Crédito ({manualFields.tax_rate}%)</span>

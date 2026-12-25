@@ -76,7 +76,9 @@ export interface TaxCalculationData {
     vat_credit: number
     vat_credit_carryforward: number
     tax_rate: number
+    debit_notes_taxed?: number
     credit_notes_taxed?: number
+    purchase_debit_notes?: number
     purchase_credit_notes?: number
     sales_taxed_by_dte?: DteBreakdownItem[]
     sales_exempt_by_dte?: DteBreakdownItem[]
