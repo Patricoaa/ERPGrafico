@@ -271,7 +271,7 @@ export function DualAxisChart({
                         x2={margin.left}
                         y1={margin.top}
                         y2={margin.top + innerHeight}
-                        stroke="hsl(var(--border))"
+                        stroke="var(--border)"
                         strokeWidth={1.5}
                         strokeOpacity={0.8}
                     />
@@ -293,7 +293,7 @@ export function DualAxisChart({
                         x2={margin.left + innerWidth}
                         y1={margin.top}
                         y2={margin.top + innerHeight}
-                        stroke="hsl(var(--border))"
+                        stroke="var(--border)"
                         strokeWidth={1.5}
                         strokeOpacity={0.8}
                     />
@@ -317,7 +317,7 @@ export function DualAxisChart({
                                 x2={margin.left + innerWidth}
                                 y1={t.y}
                                 y2={t.y}
-                                stroke="hsl(var(--border))"
+                                stroke="var(--border)"
                                 strokeDasharray="4 4"
                                 strokeOpacity={0.5}
                             />
@@ -327,7 +327,7 @@ export function DualAxisChart({
                                 x2={margin.left}
                                 y1={t.y}
                                 y2={t.y}
-                                stroke="hsl(var(--border))"
+                                stroke="var(--border)"
                                 strokeWidth={1}
                                 strokeOpacity={0.8}
                             />
@@ -346,7 +346,7 @@ export function DualAxisChart({
                                 x2={margin.left + innerWidth + 4}
                                 y1={t.y}
                                 y2={t.y}
-                                stroke="hsl(var(--border))"
+                                stroke="var(--border)"
                                 strokeWidth={1}
                                 strokeOpacity={0.8}
                             />
@@ -445,7 +445,7 @@ export function DualAxisChart({
                                                 cy={pt.y}
                                                 r={hoverIndex === idx ? 5 : 3.5}
                                                 fill={s.color}
-                                                stroke="hsl(var(--card))"
+                                                stroke="var(--card)"
                                                 strokeWidth={1.5}
                                             />
                                         ))}
@@ -482,7 +482,7 @@ export function DualAxisChart({
                                                 cy={pt.y}
                                                 r={hoverIndex === idx ? 5.5 : 4}
                                                 fill={s.color}
-                                                stroke="hsl(var(--card))"
+                                                stroke="var(--card)"
                                                 strokeWidth={2}
                                             />
                                         ))}
@@ -499,7 +499,7 @@ export function DualAxisChart({
                             x2={scaleX(hoverIndex)}
                             y1={margin.top}
                             y2={margin.top + innerHeight}
-                            stroke="hsl(var(--foreground))"
+                            stroke="var(--foreground)"
                             strokeWidth={1}
                             strokeOpacity={0.35}
                             strokeDasharray="3 3"
