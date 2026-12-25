@@ -263,6 +263,15 @@ class DraftCartService:
             draft.save(update_fields=["locked_at"])
             return {"acquired": True}
 
+        # Mismo usuario con otra pestaña (p. ej. tras recargar la página): el bloqueo es suyo, así que lo
+        # recupera en vez de esperar el vencimiento. La pestaña anterior pierde el heartbeat (otra
+        # session_key) y deja de editarlo.
+        if draft.locked_by == user:
+            draft.locked_at = now
+            draft.lock_session_key = session_key
+            draft.save(update_fields=["locked_at", "lock_session_key"])
+            return {"acquired": True, "taken_over": True}
+
         # Locked by someone else
         locked_name = draft.locked_by.get_full_name() or draft.locked_by.username
         return {
