@@ -79,7 +79,7 @@ function SaleOrderCollection(props: CollectionProps) {
     return props.withActions ? <UrlSaleOrderCollection {...props} /> : <LocalSaleOrderCollection {...props} />
 }
 function UrlSaleOrderCollection(props: CollectionProps) {
-    return <SaleOrderCollectionBody {...props} {...useCollectionViewMode("sales.saleorder", "card")} />
+    return <SaleOrderCollectionBody {...props} {...useCollectionViewMode("sales.saleorder", "table")} />
 }
 function LocalSaleOrderCollection(props: CollectionProps) {
     return <SaleOrderCollectionBody {...props} {...useLocalViewMode("card")} />
@@ -89,7 +89,7 @@ function SaleNoteCollection(props: CollectionProps) {
     return props.withActions ? <UrlSaleNoteCollection {...props} /> : <LocalSaleNoteCollection {...props} />
 }
 function UrlSaleNoteCollection(props: CollectionProps) {
-    return <SaleNoteCollectionBody {...props} {...useCollectionViewMode("billing.invoice", "card")} />
+    return <SaleNoteCollectionBody {...props} {...useCollectionViewMode("billing.invoice", "table")} />
 }
 function LocalSaleNoteCollection(props: CollectionProps) {
     return <SaleNoteCollectionBody {...props} {...useLocalViewMode("card")} />

@@ -35,7 +35,7 @@ export function ContactsClientView({ isNewModalOpen = false, createAction }: Con
     const recordActions = useContactRecordActions()
     const rowActions = useRecordActions(contactActions, recordActions.ctx, "contacts.contact")
 
-    const { view, onViewChange } = useCollectionViewMode("contacts.contact", "card")
+    const { view, onViewChange } = useCollectionViewMode("contacts.contact", "table")
     const collection = useEntityCollection(
         contactEntity,
         { rows: contacts, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
