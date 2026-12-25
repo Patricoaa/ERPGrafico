@@ -980,10 +980,14 @@ function TableSurface<T extends CollectionRow, Id extends string>({ layout, ...s
     const treeColumn = cols[0]?.id
     const colSpan = cols.length + (isBulk ? 1 : 0) + (hasActions ? 1 : 0)
     const { rowTone, openable, dnd } = ctx.collection
+    // A highlight only means something when it marks exceptions: if every row of a table asks for
+    // attention, none stands out and the whole table turns yellow (P2-8), so the tone is dropped.
+    const allAttention = !!rowTone && rows.length > 1 && rows.every((r) => rowTone(r.original) === "attention")
     const renderRow = (row: CollectionTableRow<T>, index: number) => {
         const isSelected = ctx.selectedId === row.id || row.getIsSelected()
         const isFlashing = ctx.flashId === row.id
-        const tone = rowTone?.(row.original) ?? null
+        const rawTone = rowTone?.(row.original) ?? null
+        const tone = allAttention && rawTone === "attention" ? null : rawTone
         const opens = ctx.canOpen && (openable?.(row.original) ?? true)
         const trProps: React.ComponentPropsWithoutRef<"tr"> & DataAttributes = {
             // Grouped and tree rows are not a flat sequence of the total: no row index.
