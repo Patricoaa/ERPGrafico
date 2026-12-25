@@ -1,4 +1,4 @@
-export { EmployeePayrollModal, PartnerProfileTab, ProfileView, ProfileSidePanel, PayrollPaymentsModal, ProfileSettingsModal, ProfileSettingsSidebar } from './components'
+export { EmployeePayrollModal, PartnerProfileTab, ProfileView, ProfileSidePanel, PayrollPaymentsModal, ProfileSettingsModal, ProfileSettingsSidebar, ProfileRouteProvider } from './components'
 
 export type { ProfileSidePanelProps } from './components'
 
