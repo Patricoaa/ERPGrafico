@@ -40,6 +40,7 @@ describe("collection view declaration (ADR-0210)", () => {
 
     it("finds the pages that choose cards by default", () => {
         const n = sources.filter((f) => /use(?:Collection)?ViewMode\(\s*["'][\w.]+["']\s*,\s*["']card["']/.test(read(f))).length
-        expect(n).toBeGreaterThanOrEqual(12)
+        // Canary for the regex: only the entities born as cards by design (default-view-mode.contract.test.ts, P2-3).
+        expect(n).toBeGreaterThanOrEqual(5)
     })
 })
