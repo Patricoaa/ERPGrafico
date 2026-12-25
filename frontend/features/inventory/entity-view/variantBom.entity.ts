@@ -8,6 +8,10 @@ export interface VariantBomRow {
     bom?: BOM
     /** Entrega inmediata: sin LdM no se puede vender. */
     required: boolean
+    /** La fila de la plantilla: su LdM sirve de modelo para copiar y no se fabrica. */
+    model?: boolean
+    /** Todas sus versiones, la vigente primero. */
+    versions?: BOM[]
 }
 
 const fixed = { sortable: false } as const
@@ -16,7 +20,9 @@ export const variantBomEntity = defineEntity<VariantBomRow>()((f) => ({
     title: "LdM de la variante",
     fields: {
         name: f.text((r) => r.name, { ...fixed, label: "Variante" }),
-        status: f.status((r) => r.bom
+        status: f.status((r) => r.model
+            ? { status: "MODEL", label: "Modelo", intent: "neutral" }
+            : r.bom
             ? { status: "ACTIVE", label: "Vigente", intent: "success" }
             : r.required
                 ? { status: "MISSING", label: "Falta", intent: "warning" }

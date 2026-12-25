@@ -49,6 +49,8 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
     const sharedDisabled = disabled || templateId !== null
     // Una variante nace sin LdM: aunque sea de entrega inmediata debe poder habilitarla aquí.
     const requiresBom = isExpress && !hasVariants && templateId === null
+    // Una plantilla fabricable con variantes lista su LdM modelo y las de sus variantes en una sola tabla (#851).
+    const variantBoms = hasVariants && !!initialData?.id && initialData.product_type === "MANUFACTURABLE"
 
     return (
         <div className={fadeInClass({ duration: 500 })}>
@@ -164,7 +166,7 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                         />
                     </Section>
 
-                    {hasBom && (
+                    {hasBom && !variantBoms && (
                     <div className={cn("space-y-4", fadeInClass({ from: "bottom", distance: 4, duration: 600 }))}>
                         {/* Contextual note for templates with variants */}
 
@@ -269,8 +271,8 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                         )}
                 </div>
 
-                {hasVariants && initialData?.id && initialData.product_type === "MANUFACTURABLE" && (
-                    <VariantBomsSection template={{ id: initialData.id, name: initialData.name ?? "" }} disabled={disabled} />
+                {variantBoms && initialData?.id && (
+                    <VariantBomsSection template={{ id: initialData.id, name: initialData.name ?? "" }} templateProduct={initialData as ProductMinimal} disabled={disabled} />
                 )}
 
                 {isBomModalOpen && (

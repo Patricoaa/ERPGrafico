@@ -3,12 +3,14 @@ import userEvent from "@testing-library/user-event"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { get, copyBom, drawer } = vi.hoisted(() => ({
+const { get, patch, copyBom, drawer } = vi.hoisted(() => ({
+    patch: vi.fn(),
     get: vi.fn<(url: string, config?: { params?: Record<string, unknown> }) => Promise<{ data: unknown }>>(),
     copyBom: vi.fn(),
     drawer: vi.fn(),
 }))
-vi.mock("@/lib/api", () => ({ default: { get } }))
+vi.mock("@/lib/api", () => ({ default: { get, patch } }))
+vi.mock("@/features/realtime", () => ({ useRealtime: () => ({ markLocalMutation: vi.fn() }) }))
 vi.mock("../../../hooks/useCopyBom", () => ({ useCopyBom: () => ({ copyBom, isCopying: false }) }))
 vi.mock("@/features/production", () => ({
     BOMDrawer: (props: { product: { id: number }; bomToEdit?: { id: number }; onSuccess: () => void }) => {
@@ -33,10 +35,11 @@ const bomCalls = () => get.mock.calls.filter(([url]) => url.includes("boms"))
 describe("VariantBomsSection (#851)", () => {
     beforeEach(() => {
         copyBom.mockReset()
+        patch.mockReset().mockResolvedValue({ data: {} })
         drawer.mockReset()
         get.mockReset()
         get.mockImplementation((url) => Promise.resolve({ data: { results: url.includes("boms")
-            ? [bom(90, 1, "LdM base"), bom(91, 11, "LdM couché")]
+            ? [bom(90, 1, "LdM base"), bom(91, 11, "LdM couché"), { ...bom(92, 11, "LdM anterior"), active: false }]
             : [variant(11, "Tarjeta (Couché)"), variant(12, "Tarjeta (Bond)")] } }))
     })
 
@@ -47,7 +50,32 @@ describe("VariantBomsSection (#851)", () => {
         expect(rowOf("Tarjeta (Bond)").getByText("Falta")).toBeInTheDocument()
         expect(screen.getByText("1 sin LdM")).toBeInTheDocument()
         expect(bomCalls()).toHaveLength(1)
-        expect(bomCalls()[0][1]?.params).toEqual({ parent_id: 1, active: true, page_size: 200 })
+        expect(bomCalls()[0][1]?.params).toEqual({ parent_id: 1, page_size: 200 })
+    }, 15000)
+
+    it("la LdM modelo de la plantilla es la primera fila y no cuenta como faltante", async () => {
+        show()
+        await screen.findByText("LdM couché", {}, { timeout: 5000 })
+        const rows = screen.getAllByRole("row")
+        expect(rows[1]).toHaveTextContent("Modelo de la plantilla")
+        expect(rows[1]).toHaveTextContent("LdM base")
+        expect(rowOf("Modelo de la plantilla").getByText("Modelo")).toBeInTheDocument()
+        expect(screen.getByText("1 sin LdM")).toBeInTheDocument()
+    }, 15000)
+
+    it("elige otra versión como vigente desde la fila de la variante", async () => {
+        show()
+        await userEvent.click(await screen.findByRole("button", { name: "Versiones de la LdM de Tarjeta (Couché)" }, { timeout: 5000 }))
+        expect(screen.getByRole("radio", { name: "Vigente: LdM couché" })).toBeChecked()
+        await userEvent.click(screen.getByRole("radio", { name: "Vigente: LdM anterior" }))
+        await waitFor(() => expect(patch).toHaveBeenCalledWith("/production/boms/92/", { active: true }))
+    }, 15000)
+
+    it("copia el modelo a una variante sin LdM desde su fila", async () => {
+        show()
+        await screen.findByText("LdM couché", {}, { timeout: 5000 })
+        await userEvent.click(within(screen.getByText("Tarjeta (Bond)").closest("tr") as HTMLElement).getByRole("button", { name: "Copiar modelo" }))
+        expect(copyBom.mock.calls[0][0]).toEqual({ variant_ids: [12], source_variant: null, replace: false })
     }, 15000)
 
     it("copia la LdM de la plantilla a las que faltan", async () => {
