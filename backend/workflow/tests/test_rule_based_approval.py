@@ -78,3 +78,18 @@ def test_unassigned_operational_task_still_needs_the_general_permission():
         _client(make_user("reader")).post(f"/api/workflow/tasks/{task.pk}/complete/").status_code
         == 403
     )
+
+
+@pytest.mark.parametrize(
+    "permission",
+    [
+        "workflow.change_taskassignmentrule",
+        "workflow.change_approvalpolicy",
+        "workflow.change_notificationrule",
+    ],
+)
+def test_editing_approval_rules_needs_manage_not_operate(permission):
+    from core.rbac.bundles import expand
+
+    assert permission not in expand(["workflow.operate"])
+    assert permission in expand(["workflow.manage"])
