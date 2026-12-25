@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.351](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.350...v0.4.351) (2026-12-25)
+
+
+### ✨ Features
+
+* **inventory:** una sola tabla de LdM para la plantilla y sus variantes ([32bf8b0](https://github.com/Patricoaa/ERPGrafico/commit/32bf8b0a3e23a12f87977a54d5d3c8b65d0e51c4))
+
 ### [0.4.350](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.349...v0.4.350) (2026-12-25)
 
 ### [0.4.349](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.348...v0.4.349) (2026-12-25)
