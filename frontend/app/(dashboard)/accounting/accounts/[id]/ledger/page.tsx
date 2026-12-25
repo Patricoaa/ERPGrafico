@@ -1,10 +1,12 @@
 "use client"
 
 import { useState } from "react"
+import { format } from "date-fns"
 import { useParams, useRouter } from "next/navigation"
 import { SkeletonShell } from '@/components/shared'
 import { Collection, useEntityCollection } from "@/components/entity-view"
 import { Button } from "@/components/ui/button"
+import { useServerDate } from "@/hooks/useServerDate"
 import { ArrowLeft } from "lucide-react"
 import { JournalEntryDrawer, useLedger, useJournalEntry, ledgerMovementEntity, ledgerMovementPageViews } from "@/features/accounting"
 import type { JournalEntryInitialData } from "@/types/forms"
@@ -15,7 +17,14 @@ export default function AccountLedgerPage() {
     const router = useRouter()
     const accountId = params.id as string
 
-    const { data: ledger, isLoading } = useLedger(Number(accountId))
+    // El libro necesita un rango: sin fechas la consulta queda apagada y la página decía «Cuenta no encontrada».
+    // Por defecto, el año en curso hasta hoy (con la fecha del servidor).
+    const { serverDate } = useServerDate()
+    const startStr = serverDate ? `${serverDate.getFullYear()}-01-01` : ""
+    const endStr = serverDate ? format(serverDate, "yyyy-MM-dd") : ""
+    const { data: ledger, isLoading: ledgerLoading } = useLedger(Number(accountId), startStr, endStr)
+    // Mientras no hay fecha del servidor la consulta espera: sigue siendo «cargando», no «no encontrada».
+    const isLoading = ledgerLoading || !serverDate
     const [selectedEntryId, setSelectedEntryId] = useState<number | null>(null)
     const { data: selectedEntryData } = useJournalEntry(selectedEntryId ?? undefined)
 
@@ -47,6 +56,7 @@ export default function AccountLedgerPage() {
                     <p className="text-muted-foreground">
                         {account.code} - {account.name}
                     </p>
+                    <p className="text-sm text-muted-foreground">Movimientos del 1 de enero de {serverDate?.getFullYear()} a hoy</p>
                 </div>
             </div>
 
