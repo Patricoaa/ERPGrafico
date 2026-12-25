@@ -7,8 +7,9 @@ import { PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react"
 import type { NavigationConfig } from "@/components/providers/HeaderProvider"
 import { Can } from "@/components/auth"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import { useAuth } from "@/contexts/AuthContext"
 import { useBranding } from "@/contexts/BrandingProvider"
-import { getModuleConfig, getModuleIcon } from "@/lib/module-registry"
+import { getHomeUrl, getModuleConfig, getModuleIcon } from "@/lib/module-registry"
 import { ModuleNavTree } from "./ModuleNavTree"
 import { RailModuleMenu } from "./RailModuleMenu"
 import { cn } from "@/lib/utils"
@@ -44,6 +45,7 @@ const MODULE_CLUSTERS: { id: "ops" | "finance" | "admin"; moduleIds: string[] }[
  */
 export function ModuleSidebarPanel({ currentModuleId, navigation, onNavigate, onProfileOpen, onSettingsOpen, collapsed = false, onToggleCollapsed }: ModuleSidebarPanelProps) {
     const { logo, company } = useBranding()
+    const { can } = useAuth()
     const companyName = company?.trade_name || company?.name || "ERP"
     const initials = companyName?.substring(0, 2).toUpperCase() || "ERP"
     // Todos los módulos del primer nivel son acordeones sin redirección (Enmienda 1, ADR-0162).
@@ -60,7 +62,7 @@ export function ModuleSidebarPanel({ currentModuleId, navigation, onNavigate, on
                     <Tooltip>
                         <TooltipTrigger asChild>
                             <Link
-                                href="/accounting/ledger?view=list"
+                                href={getHomeUrl(can) ?? "/"}
                                 onClick={onNavigate}
                                 aria-label="Inicio"
                                 className="flex min-w-0 items-center gap-2 rounded-sm px-1 py-1"

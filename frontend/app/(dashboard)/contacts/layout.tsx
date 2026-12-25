@@ -1,6 +1,7 @@
 import { type Metadata } from "next"
 import { PageContainer } from "@/components/shared"
 import { ContactsHeader } from "./ContactsHeader"
+import { ModuleGuard } from "@/components/auth/ModuleGuard"
 
 export const metadata: Metadata = {
     title: "Contactos | ERPGrafico",
@@ -9,11 +10,13 @@ export const metadata: Metadata = {
 
 export default function ContactsLayout({ children }: { children: React.ReactNode }) {
     return (
-        <PageContainer className="flex flex-col">
-            <ContactsHeader />
-            <div className="flex-1 min-h-0 flex flex-col">
-                {children}
-            </div>
-        </PageContainer>
+        <ModuleGuard permission="contacts.view_dashboard_contacts">
+            <PageContainer className="flex flex-col">
+                <ContactsHeader />
+                <div className="flex-1 min-h-0 flex flex-col">
+                    {children}
+                </div>
+            </PageContainer>
+        </ModuleGuard>
     )
 }

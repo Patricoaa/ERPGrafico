@@ -45,6 +45,7 @@ describe("ModuleGuard", () => {
         await vi.waitFor(() => {
             expect(mockReplace).toHaveBeenCalledWith("/403")
         })
+        expect(screen.queryByText("Should Not See")).toBeNull()
     })
 
     it("passes through when permission is null", () => {
