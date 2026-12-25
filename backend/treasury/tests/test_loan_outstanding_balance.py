@@ -19,7 +19,7 @@ def _pay(loan, count):
 
 
 @pytest.mark.django_db
-def test_outstanding_balance_is_principal_minus_paid_principal(base):
+def test_outstanding_balance_is_principal_minus_paid_principal(base):  # noqa: F811
     loan = _make_loan(base)
     LoanService.generate_schedule(loan)
     paid = _pay(loan, 2)
@@ -28,7 +28,7 @@ def test_outstanding_balance_is_principal_minus_paid_principal(base):
 
 
 @pytest.mark.django_db
-def test_unpaid_loan_owes_the_whole_principal(base):
+def test_unpaid_loan_owes_the_whole_principal(base):  # noqa: F811
     loan = _make_loan(base)
     LoanService.generate_schedule(loan)
 
@@ -36,7 +36,7 @@ def test_unpaid_loan_owes_the_whole_principal(base):
 
 
 @pytest.mark.django_db
-def test_list_and_model_agree(base):
+def test_list_and_model_agree(base):  # noqa: F811
     loan = _make_loan(base)
     LoanService.generate_schedule(loan)
     _pay(loan, 3)
@@ -45,7 +45,7 @@ def test_list_and_model_agree(base):
 
 
 @pytest.mark.django_db
-def test_fully_paid_loan_owes_nothing(base):
+def test_fully_paid_loan_owes_nothing(base):  # noqa: F811
     loan = _make_loan(base)
     LoanService.generate_schedule(loan)
     _pay(loan, 12)
