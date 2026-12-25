@@ -34,7 +34,7 @@ async function open() {
     const { baseElement } = render(<QueryClientProvider client={new QueryClient()}><ProductDrawer open onOpenChange={() => {}} initialData={template} onSuccess={() => {}} /></QueryClientProvider>)
     await act(() => new Promise((r) => setTimeout(r, 50)))
     return async (amount?: string) => {
-        if (amount !== undefined) fireEvent.change(screen.getByLabelText("Monto — Propia"), { target: { value: amount } })
+        if (amount !== undefined) fireEvent.change(screen.getByRole("spinbutton", { name: "Precio de Propia" }), { target: { value: amount } })
         fireEvent.submit(baseElement.querySelector("form")!)
         await act(() => new Promise((r) => setTimeout(r, 50)))
     }
@@ -69,7 +69,7 @@ describe("ProductDrawer · precios de las variantes (#851)", () => {
         saveProduct.mockRejectedValue({ response: { status: 400, data: { error: { message: "x", code: "validation_error", details } } } })
         const save = await open()
         await save("2500")
-        const row = screen.getByLabelText("Monto — Propia").closest("tr")
+        const row = screen.getByRole("spinbutton", { name: "Precio de Propia" }).closest("tr")
         await waitFor(() => expect(row).toHaveTextContent("Precio no permitido"))
     }, 15000)
 

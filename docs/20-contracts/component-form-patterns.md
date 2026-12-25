@@ -270,7 +270,7 @@ graph TD
 | Mostrar lista/histórico auxiliar con contexto | `Drawer` (bottom) | `PartnerLedgerModal`, `PayrollDetailSheet`, `SalesOrdersModal` |
 | Formulario CRUD preservando contexto de lista | `Drawer` (left, 40–75%) | `CategoryForm`, `ContactDrawer`, `ProductForm` (post-migración) |
 | Panel secundario de acciones junto a listado | `CollapsibleSheet` | `OrderActionPanel` |
-| Edición masiva de múltiples filas | `EditableCollection` | `VariantPricesSection` |
+| Edición masiva de múltiples filas | `EditableCollection` | `VariantBarcodesSection` |
 | Completar un documento con folio + adjunto | `DocumentCompletionModal` | Completar factura |
 
 ### Wizard vs. Form con Tabs
