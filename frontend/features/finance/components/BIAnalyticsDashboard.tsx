@@ -6,7 +6,7 @@ import { Factory, Package, ShoppingCart, TrendingUp, Users, Truck } from 'lucide
 import { EmptyState, MoneyDisplay, PieChart, BarChart, LineChart, SkeletonShell, Metric, MetricStrip, StaleDataBanner, ChartCard } from '@/components/shared';
 import { useMemo } from "react";
 import { getChartPalette } from "@/lib/chart-colors";
-import { formatCurrency, formatMoney, formatQuantity } from "@/lib/money";
+import { formatCompactMoney, formatMoney, formatQuantity } from "@/lib/money";
 import { format } from "date-fns";
 
 const fmtPct = (v: number | undefined) => `${(v ?? 0).toFixed(1)}%`;
@@ -184,7 +184,8 @@ export const BIAnalyticsDashboard: React.FC<BIAnalyticsDashboardProps> = ({ date
                                 axisLeft={{
                                     tickSize: 0,
                                     tickPadding: 12,
-                                    format: (v: number) => formatCurrency(v),
+                                    tickValues: 5,
+                                    format: (v: number) => formatCompactMoney(v),
                                 }}
                                 legends={[]}
                                 colors={palette}
@@ -214,7 +215,8 @@ export const BIAnalyticsDashboard: React.FC<BIAnalyticsDashboardProps> = ({ date
                                 axisBottom={{
                                     tickSize: 0,
                                     tickPadding: 12,
-                                    format: (v: number) => formatCurrency(v),
+                                    tickValues: 5,
+                                    format: (v: number) => formatCompactMoney(v),
                                 }}
                                 axisLeft={{ tickSize: 0, tickPadding: 12 }}
                                 colors={palette}
