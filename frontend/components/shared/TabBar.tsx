@@ -11,13 +11,25 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs"
  * module rail). Each element gets its process ink by position: 1º Cyan, 2º
  * Magenta, 3º Yellow, 4º Black (Key), cycling every 4. Authorized as a
  * Layer-1 consumer by ADR-0076 — restricted to navigation decoration.
+ *
+ * ADR-0243: the ink colours only the bar (`bar`). The label always uses
+ * `foreground`, so an active tab never depends on its position for contrast
+ * (yellow measured 1.36:1 as text). The `*Text` keys stay so callers keep
+ * working, but they no longer carry a colour.
  */
+const FOREGROUND_TEXT = {
+    text: "text-foreground",
+    activeText: "data-[state=active]:text-foreground",
+    openText: "data-[state=open]:text-foreground",
+    hoverText: "hover:text-foreground",
+} as const
+
 export const CMYK_ACCENT = [
-    { text: "text-cyan", activeText: "data-[state=active]:text-cyan", openText: "data-[state=open]:text-cyan", hoverText: "hover:text-cyan", bar: "bg-cyan" },
-    { text: "text-magenta", activeText: "data-[state=active]:text-magenta", openText: "data-[state=open]:text-magenta", hoverText: "hover:text-magenta", bar: "bg-magenta" },
-    { text: "text-yellow", activeText: "data-[state=active]:text-yellow", openText: "data-[state=open]:text-yellow", hoverText: "hover:text-yellow", bar: "bg-yellow" },
+    { ...FOREGROUND_TEXT, bar: "bg-cyan" },
+    { ...FOREGROUND_TEXT, bar: "bg-magenta" },
+    { ...FOREGROUND_TEXT, bar: "bg-yellow" },
     // K plate renders with `foreground` (like ribbon-cmyk) so it stays visible in dark mode (ADR-0157).
-    { text: "text-foreground", activeText: "data-[state=active]:text-foreground", openText: "data-[state=open]:text-foreground", hoverText: "hover:text-foreground", bar: "bg-foreground" },
+    { ...FOREGROUND_TEXT, bar: "bg-foreground" },
 ] as const
 
 export interface TabItem {
