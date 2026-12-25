@@ -1585,9 +1585,9 @@ class Command(BaseCommand):
 
         from core.permissions import Roles
 
-        # Los roles sembrados (Ventas, Gerencia…) se crean como ROLE con sus permisos antes de asignarlos.
-        # Si un equipo funcional compartiera su nombre, la sincronización lo omitiría y el usuario
-        # quedaría sin permisos (P2-23): por eso el equipo de ventas se llama «Equipo Ventas».
+        # Los roles sembrados (Ventas, Gerencia…) se crean como ROLE con sus permisos antes de
+        # asignarlos. Si un equipo funcional compartiera su nombre, la sincronización lo omitiría y
+        # el usuario quedaría sin permisos (P2-23): por eso el equipo es «Equipo Ventas».
         from django.core.management import call_command
 
         call_command("sync_permissions", verbosity=0)

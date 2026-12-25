@@ -1,4 +1,4 @@
-"""Herramientas de prueba (auditoría UI/UX, P2-23): usuarios de demostración con permisos y CORS del POS."""
+"""Herramientas de prueba (P2-23): usuarios de demostración con permisos y CORS del POS."""
 
 import pytest
 from django.conf import settings
