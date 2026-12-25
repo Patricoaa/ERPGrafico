@@ -46,3 +46,24 @@ describe("PaymentMethodSelector — crédito asignado con monto 0", () => {
         expect(screen.queryByText("Crédito Asignado")).not.toBeInTheDocument()
     })
 })
+
+/** P1-11: el vuelto se calcula y se ve junto al monto recibido. */
+describe("PaymentMethodSelector — vuelto en efectivo", () => {
+    it("muestra total, recibido y vuelto cuando se entrega más que el total", () => {
+        renderSelector({ ...base, method: "CASH", amount: 10000, tendered: 20000 })
+        const status = screen.getByRole("status")
+        expect(status).toHaveTextContent("Vuelto")
+        expect(status).toHaveTextContent("10.000")
+        expect(status).toHaveTextContent("20.000")
+    })
+
+    it("no muestra vuelto si se paga exacto", () => {
+        renderSelector({ ...base, method: "CASH", amount: 10000 })
+        expect(screen.queryByText("Vuelto")).not.toBeInTheDocument()
+    })
+
+    it("no muestra vuelto con otro método aunque haya efectivo guardado", () => {
+        renderSelector({ ...base, method: "TRANSFER", amount: 10000, tendered: 20000 })
+        expect(screen.queryByText("Vuelto")).not.toBeInTheDocument()
+    })
+})

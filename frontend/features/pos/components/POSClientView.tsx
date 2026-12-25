@@ -1,6 +1,7 @@
 "use client"
 
 import { getErrorMessage, showApiError } from "@/lib/errors"
+import { formatMoney } from '@/lib/money'
 import { getDomainConceptTitle } from "@/lib/entity-registry"
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
 import { useReactToPrint } from 'react-to-print'
@@ -193,6 +194,8 @@ export function POSClientView() {
     const { filteredProducts, categories, searchTerm, setSearchTerm, selectedCategoryId, setSelectedCategoryId, refreshProducts, toggleFavorite } = useProducts()
 
     const [completedSaleData, setCompletedSaleData] = useState<(TransactionData & Pick<CheckoutResponse, 'documents'>) | null>(null)
+    /** Vuelto de la última venta en efectivo; se muestra en el mensaje final. */
+    const [completedChange, setCompletedChange] = useState(0)
 
     useEffect(() => { if (lastSaved) refreshProducts(true) }, [lastSaved, refreshProducts])
 
@@ -483,6 +486,8 @@ export function POSClientView() {
         // Map CheckoutResponse to TransactionData if needed, or just cast if they overlap in usage
         const transactionData = resData as TransactionData & Pick<CheckoutResponse, 'documents'>
         setCompletedSaleData(transactionData)
+        const paid = wizardState?.paymentData
+        setCompletedChange(paid?.method === 'CASH' && (paid.tendered ?? 0) > paid.amount ? (paid.tendered ?? 0) - paid.amount : 0)
         forgetOperatorPass() // el cobro ya consumió el pase en el backend
         await releaseCurrentLock()
         setCurrentDraftId(null); setWizardState(null); clearCart()
@@ -873,6 +878,12 @@ export function POSClientView() {
                     </div>
                 }
             >
+                {completedChange > 0 && (
+                    <div className="mb-4 rounded-md border border-border bg-muted/40 p-4 text-center" role="status">
+                        <p className="text-sm text-muted-foreground">Vuelto a entregar</p>
+                        <p className="text-4xl font-bold tabular-nums text-foreground">{formatMoney(completedChange)}</p>
+                    </div>
+                )}
                 <p className="mb-4 text-center text-sm text-muted-foreground">
                     ¿Desea imprimir el comprobante?
                 </p>

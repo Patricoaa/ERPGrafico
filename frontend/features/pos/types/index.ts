@@ -92,6 +92,8 @@ export interface PaymentData {
     transaction_number?: string
     details?: Record<string, unknown>
     payments?: PaymentDisplayItem[]
+    /** Efectivo entregado cuando supera `amount`. */
+    tendered?: number
 }
 
 export interface DeliveryData {
