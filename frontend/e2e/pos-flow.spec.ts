@@ -6,9 +6,9 @@ import { test, expect } from '@playwright/test';
  */
 test.describe('Flujo POS', () => {
   test('el módulo POS es accesible y carga sin error', async ({ page }) => {
-    await page.goto('/ventas/pos');
+    await page.goto('/sales/pos');
     await page.waitForLoadState('networkidle');
-    const validRoutes = [/ventas\/pos/, /pos/, /punto-de-venta/];
+    const validRoutes = [/sales\/pos/, /pos/];
     const currentUrl = page.url();
     const isValid = validRoutes.some(r => r.test(currentUrl));
     expect(isValid || currentUrl.includes('pos')).toBeTruthy();
@@ -16,7 +16,7 @@ test.describe('Flujo POS', () => {
   });
 
   test('la vista de cajas / sesiones POS carga', async ({ page }) => {
-    await page.goto('/tesoreria/cajas');
+    await page.goto('/sales/sessions');
     await page.waitForLoadState('networkidle');
     await expect(page.getByText(/error 500|internal server error/i)).not.toBeVisible();
     // Debe existir algún contenido de lista o panel de sesiones
@@ -25,7 +25,7 @@ test.describe('Flujo POS', () => {
   });
 
   test('la sección de historial de sesiones tiene estructura de tabla o lista', async ({ page }) => {
-    await page.goto('/tesoreria/cajas');
+    await page.goto('/sales/sessions');
     await page.waitForLoadState('networkidle');
     const hasTable = await page.locator('table, [role="table"]').count() > 0;
     const hasList  = await page.locator('[role="list"], ul').count() > 0;

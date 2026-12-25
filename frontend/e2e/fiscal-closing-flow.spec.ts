@@ -9,33 +9,19 @@ import { test, expect } from '@playwright/test';
  * requieren estado de DB específico y se ejecutan en el pipeline nocturno.
  */
 test.describe('Flujo Cierre Fiscal', () => {
-  test('la lista de Períodos Contables carga sin error', async ({ page }) => {
-    await page.goto('/tributario/periodos');
+  test('los cierres (períodos, F29 y cierre anual) cargan sin error', async ({ page }) => {
+    // /accounting/tax redirige aquí: los períodos, el F29 y el cierre anual viven en esta pantalla.
+    await page.goto('/accounting/closures');
     await page.waitForLoadState('networkidle');
-    await expect(page).toHaveURL(/tributario\/periodos|periodos/i);
-    await expect(page.getByText(/error 500|internal server error/i)).not.toBeVisible();
-  });
-
-  test('el módulo F29 es accesible y muestra datos', async ({ page }) => {
-    await page.goto('/tributario/f29');
-    await page.waitForLoadState('networkidle');
-    await expect(page).toHaveURL(/tributario\/f29|f29/i);
-    await expect(page.getByText(/error 500|internal server error/i)).not.toBeVisible();
-    // La página debe tener algún contenido estructurado
-    await expect(page.locator('main').first()).toBeVisible({ timeout: 8_000 });
-  });
-
-  test('la sección de cierre anual carga sin error', async ({ page }) => {
-    await page.goto('/contabilidad/cierre-anual');
-    await page.waitForLoadState('networkidle');
+    await expect(page).toHaveURL(/accounting\/closures/);
     await expect(page.getByText(/error 500|internal server error/i)).not.toBeVisible();
     await expect(page.locator('main').first()).toBeVisible({ timeout: 8_000 });
   });
 
   test('el listado de asientos contables carga', async ({ page }) => {
-    await page.goto('/contabilidad/asientos');
+    await page.goto('/accounting/entries');
     await page.waitForLoadState('networkidle');
-    await expect(page).toHaveURL(/contabilidad\/asientos|journal/i);
+    await expect(page).toHaveURL(/accounting\/entries/);
     await expect(page.getByText(/error 500|internal server error/i)).not.toBeVisible();
 
     // Verificar que existe tabla o estado vacío (no un error en blanco)

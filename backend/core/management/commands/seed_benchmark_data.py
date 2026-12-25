@@ -10,13 +10,19 @@ from sales.models import SaleOrder
 class Command(BaseCommand):
     help = "Seeds the database with 50k contacts and 100k movements for benchmark testing."
 
+    def add_arguments(self, parser):
+        parser.add_argument("--contacts", type=int, default=50000, help="Contacts to create.")
+        parser.add_argument("--orders", type=int, default=100000, help="Sale orders to create.")
+
     def handle(self, *args, **options):
+        n_contacts = options["contacts"]
+        n_orders = options["orders"]
         self.stdout.write("Starting benchmark data seed...")
 
         # 1. Seed 50,000 Contacts
-        self.stdout.write("Seeding 50,000 Contacts...")
+        self.stdout.write(f"Seeding {n_contacts:,} Contacts...")
         contacts_to_create = []
-        for i in range(50000):
+        for i in range(n_contacts):
             # Generate realistic-looking data to make search realistic
             # tax_id is unique: derive it from the index, not from random draws.
             # Random RUTs collide (birthday problem) and abort the batch with IntegrityError.
@@ -37,7 +43,7 @@ class Command(BaseCommand):
         if contacts_to_create:
             Contact.objects.bulk_create(contacts_to_create)
 
-        self.stdout.write(self.style.SUCCESS("Successfully seeded 50k contacts."))
+        self.stdout.write(self.style.SUCCESS(f"Successfully seeded {n_contacts:,} contacts."))
 
         # Get random contacts to assign to movements
         contact_ids = list(Contact.objects.values_list("id", flat=True)[:10000])
@@ -45,9 +51,9 @@ class Command(BaseCommand):
         from core.prefix_registry import EntityPrefix
 
         # 2. Seed 100,000 Sale Orders (Movements)
-        self.stdout.write("Seeding 100,000 Sale Orders...")
+        self.stdout.write(f"Seeding {n_orders:,} Sale Orders...")
         orders_to_create = []
-        for i in range(100000):
+        for i in range(n_orders):
             # Sequential numbers: random 6-digit numbers collide under the unique constraint.
             number = f"{EntityPrefix.SALE_ORDER}-BENCH{i:07d}"
 
@@ -56,7 +62,7 @@ class Command(BaseCommand):
                     number=number,
                     customer_id=random.choice(contact_ids),
                     status="DRAFT",
-                    issue_date="2026-05-01",
+                    date="2026-05-01",
                 )
             )
 
@@ -68,5 +74,5 @@ class Command(BaseCommand):
         if orders_to_create:
             SaleOrder.objects.bulk_create(orders_to_create)
 
-        self.stdout.write(self.style.SUCCESS("Successfully seeded 100k movements."))
+        self.stdout.write(self.style.SUCCESS(f"Successfully seeded {n_orders:,} sale orders."))
         self.stdout.write(self.style.SUCCESS("Benchmark dataset is ready."))

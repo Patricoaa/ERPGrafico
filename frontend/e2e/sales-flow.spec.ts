@@ -10,13 +10,13 @@ import { test, expect } from '@playwright/test';
 test.describe('Flujo Venta Completo', () => {
   test.beforeEach(async ({ page }) => {
     // El storageState del proyecto ya proporciona sesión autenticada.
-    await page.goto('/ventas/ordenes');
+    await page.goto('/sales/dtes/orders');
     await page.waitForLoadState('networkidle');
   });
 
   test('la lista de Ordenes de Venta carga correctamente', async ({ page }) => {
     // La ruta debe responder y mostrar la tabla o estado vacío
-    await expect(page).toHaveURL(/ventas\/ordenes/);
+    await expect(page).toHaveURL(/sales\/dtes\/orders/);
     // Encabezado o título de página visible
     const heading = page.getByRole('heading', { name: /notas? de venta|órdenes? de venta/i });
     const hasHeading = await heading.count() > 0;
@@ -53,9 +53,9 @@ test.describe('Flujo Venta Completo', () => {
   });
 
   test('Estado de Resultados es accesible', async ({ page }) => {
-    await page.goto('/contabilidad/estado-resultados');
+    await page.goto('/finances/statements/pl');
     await page.waitForLoadState('networkidle');
-    await expect(page).toHaveURL(/estado-resultados|income/i);
+    await expect(page).toHaveURL(/finances\/statements\/pl/);
     // Verificar que la página carga sin error 500
     const errorIndicator = page.getByText(/error 500|internal server error/i);
     await expect(errorIndicator).not.toBeVisible();
