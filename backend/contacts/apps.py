@@ -74,7 +74,7 @@ class ContactsConfig(AppConfig):
                 short_display_template="{display_id}",
                 display_template="{display_id}",
                 subtitle_template="Año {fiscal_year}",
-                extra_info_template="{status}",
+                extra_info_template="{get_status_display}",
                 list_url="/finances/partners/distributions",
                 permission="contacts.view_profitdistributionresolution",
             )

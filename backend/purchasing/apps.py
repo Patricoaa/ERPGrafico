@@ -57,7 +57,7 @@ class PurchasingConfig(AppConfig):
                     f"{EntityPrefix.PURCHASE_RETURN}-{{number}} · {{purchase_order.number}}"
                 ),
                 subtitle_template="{supplier_name}",
-                extra_info_template="{status}",
+                extra_info_template="{get_status_display}",
                 list_url="/purchasing/dtes/fulfillment",  # ADR-0090
                 permission="purchasing.view_purchasereturn",
             )
@@ -79,7 +79,7 @@ class PurchasingConfig(AppConfig):
                     f"{EntityPrefix.PURCHASE_RECEIPT}-{{number}} · {{purchase_order.number}}"
                 ),
                 subtitle_template="{supplier_name}",
-                extra_info_template="{status}",
+                extra_info_template="{get_status_display}",
                 list_url="/purchasing/dtes/fulfillment",  # ADR-0090
                 permission="purchasing.view_purchasereceipt",
             )

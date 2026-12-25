@@ -81,7 +81,7 @@ class InventoryConfig(AppConfig):
                 short_display_template=f"{EntityPrefix.SUBSCRIPTION}-{{id}}",
                 display_template=f"{EntityPrefix.SUBSCRIPTION}-{{id}} · {{product.name}}",
                 subtitle_template="{supplier.name}",
-                extra_info_template="{status}",
+                extra_info_template="{get_status_display}",
                 list_url="/purchasing/subscriptions",
                 permission="inventory.view_subscription",
             )
