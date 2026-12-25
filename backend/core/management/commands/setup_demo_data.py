@@ -1583,12 +1583,12 @@ class Command(BaseCommand):
         """Creates a set of common users for the graphic industry demo."""
         from django.contrib.auth.models import Group
 
-        from core.permissions import Roles
-
         # Los roles sembrados (Ventas, Gerencia…) se crean como ROLE con sus permisos antes de
         # asignarlos. Si un equipo funcional compartiera su nombre, la sincronización lo omitiría y
         # el usuario quedaría sin permisos (P2-23): por eso el equipo es «Equipo Ventas».
         from django.core.management import call_command
+
+        from core.permissions import Roles
 
         call_command("sync_permissions", verbosity=0)
 
