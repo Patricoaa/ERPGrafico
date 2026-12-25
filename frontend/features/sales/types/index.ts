@@ -166,6 +166,8 @@ export interface CheckoutPaymentData {
     checkDueDate?: string
     /** Multi-pago: lista de pagos asignados */
     payments?: PaymentAllocation[]
+    /** Efectivo entregado cuando supera `amount`; el vuelto es `tendered - amount` y no se envía al servidor. */
+    tendered?: number
 }
 
 export interface CheckoutDeliveryData {

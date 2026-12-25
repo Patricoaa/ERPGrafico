@@ -37,6 +37,8 @@ export interface PaymentData {
     checkDueDate?: string
     installments?: number
     payments?: PaymentAllocation[]
+    /** Efectivo entregado por el cliente cuando supera el monto aplicado (pago único en efectivo). El vuelto es `tendered - amount`; `amount` nunca lo supera. */
+    tendered?: number
 }
 
 interface PaymentMethodCardSelectorProps {
@@ -81,6 +83,9 @@ export function PaymentMethodSelector({
 }: PaymentMethodCardSelectorProps) {
     const {
         amountModalTitle = 'Monto',
+        totalLabel = 'Total',
+        amountLabel = 'Monto recibido',
+        differencePositiveLabel = 'Vuelto',
     } = labels
 
     const { methods: allowedMethods, loading: loadingMethods } = useAllowedPaymentMethods({
@@ -96,6 +101,9 @@ export function PaymentMethodSelector({
     const totalPaid = paymentsList.reduce((sum, p) => sum + (p.amount || 0), 0)
     const remaining = Math.max(0, total - totalPaid)
     const isFullyPaid = remaining <= 0
+    const changeDue = !isMultiPayment && operation === 'sales' && paymentData.method === 'CASH' && (paymentData.tendered ?? 0) > paymentData.amount
+        ? (paymentData.tendered ?? 0) - paymentData.amount
+        : 0
 
     const isMethodAllowed = useCallback((methodId: string) => {
         if (loadingMethods) return true
@@ -120,6 +128,11 @@ export function PaymentMethodSelector({
     const [tempAmount, setTempAmount] = useState("")
     const [editingIndex, setEditingIndex] = useState<number | null>(null)
     const [showFieldsForIndex, setShowFieldsForIndex] = useState<number | null>(null)
+
+    const draftTendered = parseFloat(tempAmount) || 0
+    const draftChange = !isMultiPayment && operation === 'sales' && paymentData.method === 'CASH' && editingIndex === null
+        ? Math.max(0, draftTendered - total)
+        : 0
 
     const handlePaymentMethodSelect = (methodId: string) => {
         const isTerminalIntegration = methodId === 'CARD_TERMINAL'
@@ -212,9 +225,11 @@ export function PaymentMethodSelector({
                 isTerminalIntegration: pendingMethod === 'CARD_TERMINAL',
             })
         } else {
+            const cashTendered = operation === 'sales' && paymentData.method === 'CASH' && parsed > finalAmount ? parsed : undefined
             onPaymentDataChange({
                 ...paymentData,
                 amount: finalAmount,
+                tendered: cashTendered,
             })
         }
     }
@@ -483,6 +498,7 @@ export function PaymentMethodSelector({
                                             ...paymentData,
                                             method: m.id as PaymentData['method'],
                                             isTerminalIntegration: m.id === 'CARD_TERMINAL',
+                                            tendered: m.id === 'CASH' ? paymentData.tendered : undefined,
                                         })
                                         if (!isReClick || (m.id !== 'TRANSFER' && m.id !== 'CREDIT_BALANCE')) {
                                             setTempAmount((total || 0).toString())
@@ -495,6 +511,12 @@ export function PaymentMethodSelector({
                                                 <span className="text-3xs text-muted-foreground">Monto</span>
                                                 <span className="text-sm font-semibold tabular-nums"><MoneyDisplay amount={paymentData.amount} showColor={false} /></span>
                                             </span>
+                                            {m.id === 'CASH' && changeDue > 0 && (
+                                                <span className="flex flex-col items-end">
+                                                    <span className="text-3xs text-muted-foreground">{differencePositiveLabel}</span>
+                                                    <span className="text-sm font-semibold tabular-nums"><MoneyDisplay amount={changeDue} showColor={false} /></span>
+                                                </span>
+                                            )}
                                             {m.id === 'CREDIT_BALANCE' && (
                                                 <span className="flex flex-col items-end">
                                                     <span className="text-3xs text-muted-foreground">Disponible</span>
@@ -673,6 +695,19 @@ export function PaymentMethodSelector({
 
             {renderMethodGrid()}
 
+            {changeDue > 0 && (
+                <div className="rounded-md border border-border bg-muted/40 p-4" role="status" aria-live="polite">
+                    <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm">
+                        <dt className="text-muted-foreground">{totalLabel}</dt>
+                        <dd className="text-right tabular-nums"><MoneyDisplay amount={total} showColor={false} /></dd>
+                        <dt className="text-muted-foreground">{amountLabel}</dt>
+                        <dd className="text-right tabular-nums"><MoneyDisplay amount={paymentData.tendered ?? 0} showColor={false} /></dd>
+                        <dt className="pt-2 text-base font-semibold text-foreground">{differencePositiveLabel}</dt>
+                        <dd className="pt-2 text-right text-2xl font-bold tabular-nums text-foreground"><MoneyDisplay amount={changeDue} showColor={false} /></dd>
+                    </dl>
+                </div>
+            )}
+
             {/* Single mode: additional fields shown below grid */}
             {!isMultiPayment && paymentData.method && hasAdditionalFieldsForMethod(paymentData.method) && (
                 renderAdditionalFields(paymentData.method, {
@@ -706,6 +741,12 @@ export function PaymentMethodSelector({
                 }
             >
                 <div className="flex flex-col items-center gap-4 overflow-y-auto">
+                    {draftChange > 0 && (
+                        <div className="flex w-full items-baseline justify-between rounded-md border border-border bg-muted/40 px-4 py-2" role="status" aria-live="polite">
+                            <span className="text-sm text-muted-foreground">{differencePositiveLabel}</span>
+                            <span className="text-2xl font-bold tabular-nums text-foreground">{formatMoney(draftChange)}</span>
+                        </div>
+                    )}
                     <Numpad
                         value={tempAmount}
                         onChange={setTempAmount}

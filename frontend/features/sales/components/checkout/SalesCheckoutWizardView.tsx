@@ -218,7 +218,7 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
         if (hasTotalChanged) {
             // amount 0 con método elegido es crédito total confirmado por el usuario: no se pisa.
             if (paymentData.amount === prevTotalRef.current || (paymentData.amount === 0 && !paymentData.method)) {
-                setPaymentData((prev: CheckoutPaymentData) => ({ ...prev, amount: currentTotal }))
+                setPaymentData((prev: CheckoutPaymentData) => ({ ...prev, amount: currentTotal, tendered: undefined }))
             }
             prevTotalRef.current = currentTotal
         }
@@ -959,7 +959,9 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
                 {manualTerminalReason && (
                     <ManualTerminalNotice
                         reason={manualTerminalReason}
-                        amount={currentTotal}
+                        amount={paymentData.amount > 0 ? paymentData.amount : currentTotal}
+                        totalAmount={currentTotal}
+                        tenderedAmount={paymentData.tendered}
                         paymentMethodName={paymentData.method ?? undefined}
                         failureReason={manualTerminalFailureReason ?? undefined}
                         onConfirm={handleManualTerminalConfirm}

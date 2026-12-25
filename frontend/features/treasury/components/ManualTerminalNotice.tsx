@@ -1,5 +1,6 @@
 "use client"
 import { formatCurrency } from "@/lib/money"
+import { translatePaymentMethod } from "@/lib/utils"
 
 import { AlertTriangle, CreditCard, Banknote, FileWarning, RefreshCw } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -9,7 +10,12 @@ export type ManualTerminalReason = "FACTURA_CARD" | "BOLETA_MANUAL" | "TERMINAL_
 
 interface ManualTerminalNoticeProps {
     reason: ManualTerminalReason
+    /** Monto que se registra como pagado en este método. */
     amount: number
+    /** Total de la venta; si difiere de `amount` se muestra el desglose recibido / total / diferencia. */
+    totalAmount?: number
+    /** Efectivo entregado cuando supera `amount` (para mostrar el vuelto). */
+    tenderedAmount?: number
     paymentMethodName?: string
     onConfirm: () => void
     onCancel: () => void
@@ -128,6 +134,8 @@ function resolveConfig(reason: ManualTerminalReason, failureReason?: string): No
 export function ManualTerminalNotice({
     reason,
     amount,
+    totalAmount,
+    tenderedAmount,
     paymentMethodName,
     onConfirm,
     onCancel,
@@ -138,6 +146,10 @@ export function ManualTerminalNotice({
 }: ManualTerminalNoticeProps) {
     const config = resolveConfig(reason, failureReason)
     const formattedAmount = formatCurrency(amount)
+    const received = tenderedAmount && tenderedAmount > amount ? tenderedAmount : amount
+    const changeAmount = Math.max(0, received - amount)
+    const creditAmount = totalAmount !== undefined ? Math.max(0, totalAmount - amount) : 0
+    const showBreakdown = totalAmount !== undefined && (changeAmount > 0 || creditAmount > 0)
     const canSwitchMethod = reason === "TERMINAL_BYPASS"
         && config.showSwitchMethod
         && !!onSwitchPaymentMethod
@@ -155,7 +167,7 @@ export function ManualTerminalNotice({
                     {paymentMethodName && (
                         <div className="flex justify-center">
                             <span className="rounded-sm border border-warning/20 bg-warning/10 px-3 py-0.5 text-3xs font-bold uppercase tracking-widest text-warning-foreground"> {/* intentional: badge density */}
-                                {paymentMethodName}
+                                {translatePaymentMethod(paymentMethodName)}
                             </span>
                         </div>
                     )}
@@ -184,6 +196,27 @@ export function ManualTerminalNotice({
                         />
                     </div>
                 ))}
+
+                {showBreakdown && (
+                    <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 rounded-md border border-border bg-muted/40 p-3 text-sm" aria-label="Desglose del pago">
+                        <dt className="text-muted-foreground">Total de la venta</dt>
+                        <dd className="text-right tabular-nums">{formatCurrency(totalAmount ?? 0)}</dd>
+                        <dt className="text-muted-foreground">Recibido</dt>
+                        <dd className="text-right tabular-nums">{formatCurrency(received)}</dd>
+                        {changeAmount > 0 && (
+                            <>
+                                <dt className="font-semibold text-foreground">Vuelto</dt>
+                                <dd className="text-right font-semibold tabular-nums text-foreground">{formatCurrency(changeAmount)}</dd>
+                            </>
+                        )}
+                        {creditAmount > 0 && (
+                            <>
+                                <dt className="font-semibold text-foreground">Crédito asignado</dt>
+                                <dd className="text-right font-semibold tabular-nums text-foreground">{formatCurrency(creditAmount)}</dd>
+                            </>
+                        )}
+                    </dl>
+                )}
 
                 {requiresInvoiceReminder && (
                     <div className="flex gap-3 items-start border border-destructive/30 bg-destructive/5 p-3">
