@@ -40,3 +40,5 @@ La lógica vive en `inventory/variant_naming.py`, `inventory/variant_sharing.py`
 - Los documentos con descripción guardada no cambian; los que leen el nombre en vivo muestran el nuevo.
 - Los análisis que agrupan por nombre (`sales/analytics.py`) separan variantes que antes sumaban juntas.
 - Una variante de entrega inmediata nace sin LdM: se puede guardar, y no se puede vender hasta tenerla.
+
+> **Enmienda (2026-12-25): más datos propios.** `variant_updates[i]` acepta también `can_be_sold`, `receiving_warehouse` y `preferred_supplier`, para editarlos desde la plantilla. Pasar una variante a «en venta» exige un precio base, propio o de la plantilla, como en `pricing`. La bodega debe estar activa solo al cambiarla: la que ya tiene puede haberse archivado después. No se filtra el proveedor por rol (todo contacto puede serlo).

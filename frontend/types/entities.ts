@@ -47,6 +47,7 @@ export interface Product {
     product_type: ProductType
     category?: number | { id: number; name: string }
     current_stock?: number
+    qty_reserved?: number
     qty_available?: number
     has_bom?: boolean
     manufacturable_quantity?: number

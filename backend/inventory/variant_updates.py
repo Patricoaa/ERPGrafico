@@ -1,6 +1,7 @@
 """Datos propios de las variantes que se guardan junto con su plantilla (`variant_updates`, #851).
 
-Cada fila es ``{id, name?, code?, barcodes?, pricing?}``; una clave ausente no cambia nada. Es todo
+Cada fila es ``{id, name?, code?, barcodes?, pricing?, can_be_sold?, receiving_warehouse?,
+preferred_supplier?}``; una clave ausente no cambia nada. Es todo
 o nada con el guardado de la plantilla, y los errores llevan la clave
 ``variant_updates.{i}.{campo}``.
 """
@@ -9,8 +10,10 @@ from contextlib import contextmanager
 
 from django.core.exceptions import ValidationError
 
+from contacts.models import Contact
+
 from .barcodes import check_sku_is_not_a_barcode, release_barcodes, sync_barcodes
-from .models import Product
+from .models import Product, Warehouse
 from .pricing_write import apply_product_pricing, ensure_sellable_has_base
 from .variant_naming import NAME_MAX_LENGTH, set_variant_name
 
@@ -35,6 +38,31 @@ def _text(row: dict, field: str, max_length: int) -> str:
     if len(value) > max_length:
         raise ValidationError({field: f"Máximo {max_length} caracteres."})
     return value
+
+
+def _bool(row: dict, field: str) -> bool:
+    if not isinstance(row[field], bool):
+        raise ValidationError({field: "Debe ser verdadero o falso."})
+    return row[field]
+
+
+def _reference(row: dict, field: str, model, current_pk, **filters):
+    """Instancia de `model` con el id de `row[field]`, o ``None`` para quitarla.
+
+    Solo se exige que esté activa al cambiarla: la que ya tiene puede haberse archivado después.
+    """
+    value = row[field]
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValidationError({field: "El valor no es válido."})
+    queryset = model.objects.filter(pk=value)
+    if value != current_pk:
+        queryset = queryset.filter(**filters)
+    found = queryset.first()
+    if found is None:
+        raise ValidationError({field: "No existe o no está disponible."})
+    return found
 
 
 def _check_code_is_free(variant: Product) -> None:
@@ -83,6 +111,7 @@ def apply_variant_updates(template: Product, updates) -> None:
     for prefix, row, variant in rows:
         with _errors_at(prefix):
             changed = variant.pk in new_codes
+            starts_selling = False
             if changed:
                 variant.code = new_codes[variant.pk]
                 if variant.code:
@@ -92,9 +121,31 @@ def apply_variant_updates(template: Product, updates) -> None:
                 requested = _text(row, "name", NAME_MAX_LENGTH)
                 set_variant_name(variant, requested, variant.attribute_values.all())
                 changed |= previous != (variant.name, variant.variant_display_name)
+            if "can_be_sold" in row:
+                sells = _bool(row, "can_be_sold")
+                starts_selling = sells and not variant.can_be_sold
+                changed |= sells != variant.can_be_sold
+                variant.can_be_sold = sells
+            if "receiving_warehouse" in row:
+                warehouse = _reference(
+                    row,
+                    "receiving_warehouse",
+                    Warehouse,
+                    variant.receiving_warehouse_id,
+                    is_active=True,
+                )
+                changed |= (warehouse and warehouse.pk) != variant.receiving_warehouse_id
+                variant.receiving_warehouse = warehouse
+            if "preferred_supplier" in row:
+                supplier = _reference(
+                    row, "preferred_supplier", Contact, variant.preferred_supplier_id
+                )
+                changed |= (supplier and supplier.pk) != variant.preferred_supplier_id
+                variant.preferred_supplier = supplier
             if changed:
                 variant.save()
             sync_barcodes(variant, row.get("barcodes"))
         if "pricing" in row:
             apply_product_pricing(variant, row["pricing"], error_prefix=f"{prefix}.pricing")
+        if "pricing" in row or starts_selling:
             ensure_sellable_has_base(variant, error_prefix=f"{prefix}.pricing")  # I3

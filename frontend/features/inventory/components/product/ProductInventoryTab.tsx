@@ -5,7 +5,7 @@ import {Package, Warehouse} from "lucide-react"
 import { type UseFormReturn } from "react-hook-form"
 import { type ProductFormValues } from "./schema"
 import { ProductBarcodesPanel } from "./ProductBarcodesPanel"
-import { VariantBarcodesSection } from "./VariantBarcodesSection"
+import { VariantStorageTable } from "./VariantStorageTable"
 import { VariantSharedPanel } from "./VariantSharedPanel"
 import { FormStack, LabeledSwitch, MultiSelectTagInput, Section, fadeInClass } from "@/components/shared"
 import { UoMSelector, WarehouseSelector, AdvancedContactSelector } from "@/components/selectors"
@@ -219,7 +219,7 @@ export function ProductInventoryTab({ form, initialData, uoms = [], isEditing, d
                     <FormStack level="sections">
                         {(!hasVariants || form.watch("barcodes").length > 0) && <ProductBarcodesPanel />}
                         {hasVariants && (initialData?.id ? (
-                            <VariantBarcodesSection control={form.control} templateId={initialData.id} disabled={disabled} />
+                            <VariantStorageTable control={form.control} templateId={initialData.id} disabled={disabled} />
                         ) : (
                             <p className="text-sm text-muted-foreground">Los códigos de barras se registran en cada variante, después de guardar el producto.</p>
                         ))}

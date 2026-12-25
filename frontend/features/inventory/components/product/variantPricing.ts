@@ -46,9 +46,12 @@ export function patchVariantEdit(edits: VariantEdits, id: number, change: Partia
 
 /** Filas de `variant_updates`: solo lo que cambió en cada variante. */
 export function variantUpdateRows(edits: VariantEdits) {
-    return editedVariants(edits).map(({ id, base, name, barcodes }) => ({
+    return editedVariants(edits).map(({ id, base, name, barcodes, can_be_sold, receiving_warehouse, preferred_supplier }) => ({
         id,
         ...(name !== undefined && { name }),
+        ...(can_be_sold !== undefined && { can_be_sold }),
+        ...(receiving_warehouse !== undefined && { receiving_warehouse }),
+        ...(preferred_supplier !== undefined && { preferred_supplier }),
         ...(barcodes && { barcodes: filledBarcodes(barcodes) }),
         ...(base && variantPricingPayload(base)),
     }))

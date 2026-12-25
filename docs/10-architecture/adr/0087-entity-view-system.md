@@ -171,6 +171,8 @@ All recorded in `component-entity-view.md`; each approved at its Gate D (`docs/5
 >
 > **Nombre como primera columna (misma fecha).** `EditableSpec` suma `trailing`: campos de solo lectura que van después de los inputs, para tablas cuya primera columna es la que se edita. `readOnly` vale también para `"text"`: la celda muestra el valor sin campo, y así una lista edita una sola fila a la vez. Cada fila lleva `data-row-key`, con el que la pantalla ubica la fila que recibe el foco. Lo usa la lista de variantes de un producto (#851).
 
+> **Fila extendida (2026-12-25).** `EditableCollection` acepta `detail: { open, render }`: bajo cada fila cuya clave está en `open` se pinta una fila con `render(row)`, para datos que no caben en una celda. Quien usa la tabla decide qué filas se abren. Lo usa «Existencias y códigos» de las variantes (#851).
+
 ## Alternatives considered
 
 - **A. Single declarative schema + one generic `<EntityCollection>`.** Scored 80/100. Rejected because it moves the 57-prop monolith into configuration keys (anti-goal 1) and leaves specific cases without a path.
