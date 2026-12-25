@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.352](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.351...v0.4.352) (2026-12-25)
+
+
+### 🐛 Bug Fixes
+
+* **ci:** no tocar test_rbac_bundles (formato previo); la comprobación va en la prueba nueva ([e345961](https://github.com/Patricoaa/ERPGrafico/commit/e34596119fbeb28d0ae256a95ab061fe2f69aee4))
+
+
+### ✨ Features
+
+* **pos:** el vuelto se muestra al cobrar en efectivo y la confirmación nombra el monto recibido (P1-11, P1-12) ([4afa113](https://github.com/Patricoaa/ERPGrafico/commit/4afa113cbb5dfa9a70546919eabb190dc449d621))
+* **workflow:** aprueba el crédito en caja quien figura en la regla de Aprobaciones ([4ec36f7](https://github.com/Patricoaa/ERPGrafico/commit/4ec36f704cc85921a008882e77c2823c34641d23))
+
 ### [0.4.351](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.350...v0.4.351) (2026-12-25)
 
 
