@@ -1562,7 +1562,7 @@ class Command(BaseCommand):
             "Supervisor",
             "Administración",
             "Bodega",
-            "Ventas",
+            "Equipo Ventas",
             "Diseño",
             "Pre-Prensa",
             "Taller",
@@ -1584,6 +1584,13 @@ class Command(BaseCommand):
         from django.contrib.auth.models import Group
 
         from core.permissions import Roles
+
+        # Los roles sembrados (Ventas, Gerencia…) se crean como ROLE con sus permisos antes de asignarlos.
+        # Si un equipo funcional compartiera su nombre, la sincronización lo omitiría y el usuario
+        # quedaría sin permisos (P2-23): por eso el equipo de ventas se llama «Equipo Ventas».
+        from django.core.management import call_command
+
+        call_command("sync_permissions", verbosity=0)
 
         # Ensure functional groups exist
         self._create_groups()
@@ -1682,7 +1689,7 @@ class Command(BaseCommand):
                 user.groups.add(Group.objects.get(name="Bodega"))
                 user.groups.add(Group.objects.get(name="Despacho"))
             elif username == "ventas":
-                user.groups.add(Group.objects.get(name="Ventas"))
+                user.groups.add(Group.objects.get(name="Equipo Ventas"))
             elif username == "diseno":
                 user.groups.add(Group.objects.get(name="Diseño"))
                 user.groups.add(Group.objects.get(name="Pre-Prensa"))
@@ -1693,7 +1700,7 @@ class Command(BaseCommand):
                 for gname in [
                     "Supervisor",
                     "Bodega",
-                    "Ventas",
+                    "Equipo Ventas",
                     "Pre-Prensa",
                     "Taller",
                     "Terminaciones",
