@@ -59,6 +59,21 @@ class WorkflowService:
             return None
 
     @staticmethod
+    def is_designated(user, assigned_user, assigned_group) -> bool:
+        """La persona asignada manda sobre el grupo, igual que al crear la tarea."""
+        if assigned_user:
+            return assigned_user == user
+        return bool(assigned_group) and user.groups.filter(pk=assigned_group.pk).exists()
+
+    @staticmethod
+    def can_approve(task_type, user) -> bool:
+        """Decide la regla de Configuración > Aprobaciones, no el rol (ADR-0108, enmienda)."""
+        if user.is_superuser:
+            return True
+        rule = WorkflowService.get_assignee_for_task_type(task_type)
+        return bool(rule) and WorkflowService.is_designated(user, rule["user"], rule["group"])
+
+    @staticmethod
     def enforce_direct_approval_policy(*, document_type, amount, creator, user):
         """Apply document policy to an explicitly authorized inline approval."""
         from rest_framework.exceptions import PermissionDenied
@@ -195,6 +210,17 @@ class WorkflowService:
         task.completed_by = completed_by
         task.completed_at = timezone.now()
         task.save(update_fields=["completed_by", "completed_at"])
+
+    @staticmethod
+    def ensure_can_decide(task, user) -> None:
+        """Basta con estar asignado a la tarea; el resto necesita el permiso general."""
+        from rest_framework.exceptions import PermissionDenied
+
+        if not (
+            WorkflowService.is_designated(user, task.assigned_to, task.assigned_group)
+            or user.has_perm("workflow.change_task")
+        ):
+            raise PermissionDenied("No tienes permisos para decidir sobre esta tarea.")
 
     @staticmethod
     def _ensure_task_decision_permission(task, user):

@@ -3,6 +3,6 @@ export { ApprovalPoliciesView, TaskActionCard, TaskEvidenceControl, TaskInbox, W
 export { getTask, completeTask, rejectTask, getTasks, getNotifications, getUnreadNotificationCount, markNotificationRead, markAllNotificationsRead, getApprovalPolicies, saveApprovalPolicy, deleteApprovalPolicy } from './api/workflowApi'
 export type { Task, TaskEvent, TaskAttachment, TaskDecisionResult, Notification, ApprovalPolicy, ApprovalPolicyPayload } from './api/workflowApi'
 
-export { useApprovalPolicies } from './hooks/useWorkflowQueries'
+export { useApprovalPolicies, useCanApprove } from './hooks/useWorkflowQueries'
 export { usePendingTasksCount } from './hooks/usePendingTasksCount'
 export { useSaveApprovalPolicy, useDeleteApprovalPolicy, useCompleteTask, useRejectTask } from './hooks/useWorkflowMutations'

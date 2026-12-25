@@ -206,6 +206,13 @@ OVERRIDES: dict[str, list[str]] = {
     "hr.change_globalhrsettings": ["hr.manage"],
     "workflow.add_workflowsettings": ["workflow.manage"],
     "workflow.change_workflowsettings": ["workflow.manage"],
+    # Quien edita estas reglas decide quién aprueba: nunca un operador.
+    "workflow.add_taskassignmentrule": ["workflow.manage"],
+    "workflow.change_taskassignmentrule": ["workflow.manage"],
+    "workflow.add_approvalpolicy": ["workflow.manage"],
+    "workflow.change_approvalpolicy": ["workflow.manage"],
+    "workflow.add_notificationrule": ["workflow.manage"],
+    "workflow.change_notificationrule": ["workflow.manage"],
     "treasury.add_reconciliationsettings": ["treasury.manage"],
     "treasury.change_reconciliationsettings": ["treasury.manage"],
     "core.add_companysettings": ["core.manage"],

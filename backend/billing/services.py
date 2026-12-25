@@ -1065,6 +1065,8 @@ class BillingService:
         # Credit bypass by approved task
         bypass_credit_validation = False
         resolved_approval_task = None  # Track the task for post-checkout consumption marking
+        from workflow.services import WorkflowService
+
         if credit_approval_task_id:
             from workflow.models import Task
 
@@ -1123,9 +1125,11 @@ class BillingService:
                     )
             except Task.DoesNotExist as err:
                 raise ValidationError("Tarea de aprobación de crédito no encontrada.") from err
-        elif direct_credit_approval and user and user.has_perm("sales.approve_credit"):
-            from workflow.services import WorkflowService
-
+        elif (
+            direct_credit_approval
+            and user
+            and WorkflowService.can_approve("CREDIT_POS_REQUEST", user)
+        ):
             WorkflowService.enforce_direct_approval_policy(
                 document_type="sales.saleorder",
                 amount=order.total,

@@ -16,7 +16,7 @@ vi.mock("../../api/workflowApi", async (importOriginal) => ({
     updateWorkflowSettings: vi.fn(async () => ({})),
 }))
 
-import { useNotificationRulesQuery, useWorkflowRecurrentSettingsQuery, useWorkflowRulesQuery } from "../useWorkflowQueries"
+import { useCanApprove, useNotificationRulesQuery, useWorkflowRecurrentSettingsQuery, useWorkflowRulesQuery } from "../useWorkflowQueries"
 import { useCreateAssignmentRule, useUpdateAssignmentRule, useUpdateWorkflowSettings } from "../useWorkflowMutations"
 
 const wrapper = () => {
@@ -42,6 +42,14 @@ describe("caché de reglas y ajustes de workflow", () => {
         await waitFor(() => expect(calls("workflow/assignment-rules/")).toBe(2))
         await act(() => result.current.u.updateAssignmentRule({ id: 1, data: { task_type: "X" } as never }))
         await waitFor(() => expect(calls("workflow/assignment-rules/")).toBe(3))
+    })
+
+    it("ofrece aprobar solo cuando el servidor lo confirma", async () => {
+        get.mockResolvedValueOnce({ data: { can_approve: true } } as never)
+        const { result } = renderHook(() => useCanApprove("CREDIT_POS_REQUEST"), { wrapper: wrapper() })
+        expect(result.current.canApprove).toBe(false)
+        await waitFor(() => expect(result.current.canApprove).toBe(true))
+        expect(get).toHaveBeenLastCalledWith("workflow/tasks/can-approve/", { params: { task_type: "CREDIT_POS_REQUEST" } })
     })
 
     it("guardar un ajuste vuelve a pedir los ajustes", async () => {

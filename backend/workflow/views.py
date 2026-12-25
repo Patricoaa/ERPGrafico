@@ -33,8 +33,9 @@ class TaskViewSet(viewsets.ModelViewSet):
     serializer_class = TaskSerializer
     permission_classes = [IsAuthenticated, StandardizedModelPermissions]
     action_permissions = {
-        "complete": "workflow.change_task",
-        "reject": "workflow.change_task",
+        # Decide la asignación de la tarea o `workflow.change_task`: `ensure_can_decide`.
+        "complete": None,
+        "reject": None,
     }
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ["status", "priority", "task_type", "assigned_to", "category"]
@@ -47,7 +48,8 @@ class TaskViewSet(viewsets.ModelViewSet):
         return TaskSelectorExt.get_queryset_for_user(self.request.user)
 
     def get_permissions(self):
-        if self.action in {"list", "retrieve"}:
+        # `complete`/`reject`: la decisión la autoriza `ensure_can_decide` (asignación o permiso).
+        if self.action in {"list", "retrieve", "complete", "reject", "can_approve"}:
             return [IsAuthenticated()]
         return super().get_permissions()
 
@@ -63,9 +65,16 @@ class TaskViewSet(viewsets.ModelViewSet):
             "DELETE", detail="Las tareas y su historial de aprobación no se pueden eliminar."
         )
 
+    @action(detail=False, methods=["get"], url_path="can-approve")
+    def can_approve(self, request):
+        """Si quien pregunta figura en la regla de Aprobaciones del tipo de tarea."""
+        task_type = request.query_params.get("task_type", "")
+        return Response({"can_approve": WorkflowService.can_approve(task_type, request.user)})
+
     @action(detail=True, methods=["post"])
     def complete(self, request, pk=None):
         task = self.get_object()
+        WorkflowService.ensure_can_decide(task, request.user)
         try:
             completed = WorkflowService.complete_task(
                 task=task, user=request.user, **_decision_payload(request)
@@ -85,6 +94,7 @@ class TaskViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["post"])
     def reject(self, request, pk=None):
         task = self.get_object()
+        WorkflowService.ensure_can_decide(task, request.user)
         try:
             WorkflowService.reject_task(
                 task=task, user=request.user, notes=request.data.get("notes")

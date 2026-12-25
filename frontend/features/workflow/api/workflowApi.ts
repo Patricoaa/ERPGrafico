@@ -262,6 +262,14 @@ export const getAssignmentRules = async (): Promise<WorkflowRule[]> => {
     return response.data
 }
 
+/** Si la persona actual figura en la regla de Aprobaciones de ese tipo de tarea. */
+export const getCanApprove = async (taskType: string): Promise<boolean> => {
+    const response = await api.get<{ can_approve: boolean }>('workflow/tasks/can-approve/', {
+        params: { task_type: taskType },
+    })
+    return response.data.can_approve
+}
+
 export const updateAssignmentRule = async (id: number, data: AssignmentRulePayload): Promise<WorkflowRule> => {
     const response = await api.patch<WorkflowRule>(`workflow/assignment-rules/${id}/`, data)
     return response.data

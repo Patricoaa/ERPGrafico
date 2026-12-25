@@ -15,13 +15,12 @@ import { ProcessSummarySidebar } from "./ProcessSummarySidebar"
 import { toast } from "sonner"
 import { useContact, useContactCreditLedger } from "@/hooks/useContact"
 import { useInvoices } from "@/features/billing"
-import { getTask } from "@/features/workflow"
+import { getTask, useCanApprove } from "@/features/workflow"
 import { formatMoney } from "@/lib/money"
 
 import {Factory, ShieldAlert, CheckCircle2, FileWarning, Truck, User} from "lucide-react"
 import { Banner, BaseModal, StepHeader } from '@/components/shared'
 
-import { useAuth } from "@/contexts/AuthContext"
 import { useServerDate } from "@/hooks/useServerDate"
 import { generateUuidV4 } from "@/lib/uuid"
 
@@ -119,7 +118,6 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
     const { dateString } = useServerDate()
     // Antes: "al cerrar el Hub". Ahora al cerrar la pila de fichas (pagos registrados en una OV)
     const { isSubModalActive: isHubOpen } = useGlobalModals()
-    const { can } = useAuth()
     const { rate } = useVatRate()
     const { posCheckout, requestCredit } = useInvoices()
 
@@ -179,7 +177,7 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
     const [isPeriodValid, setIsPeriodValid] = useState(true)
     const [stepError, setStepError] = useState<string | null>(null)
 
-    const canDirectApprove = can('sales.approve_credit')
+    const { canApprove: canDirectApprove } = useCanApprove("CREDIT_POS_REQUEST")
     const didHydrateRef = useRef(false)
 
     // Sync order lines and hydrate step data
