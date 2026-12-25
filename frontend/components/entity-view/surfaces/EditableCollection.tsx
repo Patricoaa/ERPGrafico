@@ -48,6 +48,8 @@ export interface EditableCollectionProps<T, F extends FieldMap<T>, I extends Rec
      * the cap shows in the numpad and «Máximo» fills it (ADR-0087 amendment 2026-11-26).
      */
     numpad?: boolean
+    /** Fila extendida bajo las filas de `open`: datos de la fila que no caben en una celda (#851). */
+    detail?: { open: ReadonlySet<string>; render: (row: T) => React.ReactNode }
 }
 
 export function EditableCollection<T, F extends FieldMap<T>, I extends Record<string, EditableInput<T>>>({
@@ -62,6 +64,7 @@ export function EditableCollection<T, F extends FieldMap<T>, I extends Record<st
     addAction,
     emptyText = "Sin líneas",
     numpad = false,
+    detail,
 }: EditableCollectionProps<T, F, I>) {
     const { isTouchMode } = useTouchMode()
     const usesNumpad = numpad && isTouchMode
@@ -181,7 +184,8 @@ export function EditableCollection<T, F extends FieldMap<T>, I extends Record<st
                             const rowActive = isRowActive(key)
                             const reasonId = `${idBase}-${key}-reason`
                             return (
-                                <tr key={key} data-row-key={key} className={cn("border-b border-border/40", (!eligible.ok || (hasSelect && !rowActive)) && "opacity-60")}>
+                                <React.Fragment key={key}>
+                                <tr data-row-key={key} className={cn("border-b border-border/40", (!eligible.ok || (hasSelect && !rowActive)) && "opacity-60")}>
                                     {/* E3: per-row selection checkbox */}
                                     {hasSelect && (
                                         <td className={cn(CELL, "text-center align-middle")}>
@@ -281,6 +285,14 @@ export function EditableCollection<T, F extends FieldMap<T>, I extends Record<st
                                     {hasStatus && <RowStatusCell def={def} row={row} values={byKey.get(key)?.values ?? {}} isActive={rowActive} />}
                                     {rowActions && <td className={cn(CELL, "align-middle text-right whitespace-nowrap")}>{rowActions(row)}</td>}
                                 </tr>
+                                {detail?.open.has(key) && (
+                                    <tr data-detail-for={key} className="border-b border-border/40 bg-muted/30">
+                                        <td colSpan={(hasSelect ? 1 : 0) + contextFields.length + inputNames.length + trailingFields.length + (hasStatus ? 1 : 0) + (rowActions ? 1 : 0)} className="p-4">
+                                            {detail.render(row)}
+                                        </td>
+                                    </tr>
+                                )}
+                                </React.Fragment>
                             )
                         })}
                     </tbody>

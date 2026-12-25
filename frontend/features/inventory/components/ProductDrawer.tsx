@@ -585,7 +585,10 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                     { prefix: `variant_updates.${i}.` },
                 ))
             const newVariants = Object.entries(errorEnvelope(error)?.details ?? {}).find(([path]) => path.startsWith("variants"))
-            if (applied.includes("barcodes") || rejected.includes("barcodes")) {
+            if (rejected.includes("receiving_warehouse") || rejected.includes("preferred_supplier")) {
+                setActiveTab("logistics")
+                toast.error("Revise la bodega y el proveedor de las variantes.")
+            } else if (applied.includes("barcodes") || rejected.includes("barcodes")) {
                 setActiveTab("logistics")
                 // El mensaje general llega con el prefijo «barcodes:»; el del campo, no.
                 toast.error(getFieldErrorMessage(error, "barcodes") ?? "Revise los códigos de barras.")

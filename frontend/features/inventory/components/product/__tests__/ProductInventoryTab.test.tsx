@@ -16,7 +16,7 @@ vi.mock("../ProductBarcodesPanel", () => ({
     ProductBarcodesPanel: () => <div>Panel de códigos</div>,
 }))
 
-vi.mock("../VariantBarcodesSection", () => ({ VariantBarcodesSection: () => <div>Códigos por variante</div> }))
+vi.mock("../VariantStorageTable", () => ({ VariantStorageTable: () => <div>Códigos por variante</div> }))
 
 vi.mock("@/components/selectors", () => ({
     UoMSelector: ({ label }: { label: string }) => <div>{label}</div>,

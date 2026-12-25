@@ -64,6 +64,10 @@ const variantEditSchema = z.object({
     name: z.string().max(255, "Máximo 255 caracteres").optional(),
     /** Lista completa de la variante. Admite filas vacías mientras se escanea: no se envían. */
     barcodes: z.array(z.object({ code: z.string().trim().max(50, "Máximo 50 caracteres"), description: z.string() })).optional(),
+    /** Datos propios de la variante, editados en las pestañas de su plantilla (#851). */
+    can_be_sold: z.boolean().optional(),
+    receiving_warehouse: z.number().nullable().optional(),
+    preferred_supplier: z.number().nullable().optional(),
 })
 
 /** Códigos de barras (ADR-0221): la unicidad la valida el backend. */
