@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { resolveStatus, type BadgeIntent } from "@/lib/badge-resolvers"
 import { getEntityIcon } from "@/lib/entity-registry"
 import type { FacetCounts } from "@/lib/facets"
+import { loadErrorCopy } from "@/lib/errors"
 import { cn } from "@/lib/utils"
 import {
     alignOf,
@@ -693,7 +694,8 @@ type CollectionMessageProps = Pick<CollectionViewProps<unknown, string>, "emptyT
 
 function CollectionMessage({ status, frame, emptyTitle, emptyDescription, emptyAction, onResetFilters }: CollectionMessageProps) {
     const ctx = useCollectionContext<CollectionRow>()
-    const { refetch, isFiltered, entity } = ctx.collection
+    const { refetch, isFiltered, entity, error } = ctx.collection
+    const loadError = loadErrorCopy(error)
     const noun = ctx.label.toLowerCase()
     return (
         // Fills the space a flex-column host gives it (e.g. a wizard step), centring the message.
@@ -703,9 +705,9 @@ function CollectionMessage({ status, frame, emptyTitle, emptyDescription, emptyA
                     icon={AlertTriangle}
                     context="generic"
                     title={`No pudimos cargar ${noun}`}
-                    description="Revisa tu conexión e intenta nuevamente."
+                    description={loadError.description}
                     variant="compact"
-                    action={refetch ? <Button variant="outline" size="sm" onClick={refetch}>Reintentar</Button> : undefined}
+                    action={refetch && loadError.retry ? <Button variant="outline" size="sm" onClick={refetch}>Reintentar</Button> : undefined}
                 />
             ) : isFiltered ? (
                 <EmptyState

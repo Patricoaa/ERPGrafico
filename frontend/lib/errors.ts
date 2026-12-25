@@ -58,6 +58,48 @@ export function errorStatus(error: unknown): number | undefined {
     return isAxiosLikeError(error) ? error.response?.status : undefined
 }
 
+export type ErrorKind = "network" | "unauthorized" | "forbidden" | "not_found" | "server" | "other"
+
+/** Classifies a failed request: no response = network; otherwise by HTTP status. */
+export function errorKind(error: unknown): ErrorKind {
+    const status = isAxiosLikeError(error) ? error.response?.status : undefined
+    if (status !== undefined) {
+        if (status === 401) return "unauthorized"
+        if (status === 403) return "forbidden"
+        if (status === 404) return "not_found"
+        if (status >= 500) return "server"
+        return "other"
+    }
+    // Axios network failures have no `response`; the message is the browser's.
+    if (typeof error === "object" && error !== null) {
+        const { message, code } = error as { message?: unknown; code?: unknown }
+        if (message === "Network Error" || message === "Failed to fetch" || code === "ERR_NETWORK" || code === "ECONNABORTED") return "network"
+        if ("response" in error && !(error as { response?: unknown }).response) return "network"
+    }
+    return "other"
+}
+
+/**
+ * Copy for a list or panel that could not load, by kind of failure. `retry` is false when trying
+ * again cannot help (no permission), so the screen does not offer it.
+ */
+export function loadErrorCopy(error: unknown): { description: string; retry: boolean } {
+    switch (errorKind(error)) {
+        case "network":
+            return { description: "No hay conexión con el servidor. Revisa tu red e intenta nuevamente.", retry: true }
+        case "forbidden":
+            return { description: "No tienes permiso para ver esta información. Pide acceso a un administrador.", retry: false }
+        case "unauthorized":
+            return { description: "Tu sesión venció. Vuelve a ingresar para continuar.", retry: false }
+        case "server":
+            return { description: "El servidor tuvo un problema. Intenta nuevamente en unos minutos.", retry: true }
+        case "not_found":
+            return { description: "Esta información ya no existe o fue movida.", retry: false }
+        default:
+            return { description: "Ocurrió un error inesperado. Intenta nuevamente.", retry: true }
+    }
+}
+
 /**
  * Backend error envelope `{error: {message, code, details, timestamp}}` of an Axios-like error,
  * or `null` when the response does not carry it (network error, DRF flat body…).
@@ -77,6 +119,7 @@ export function errorEnvelope(error: unknown): { message: string; code: string; 
  * Handles: Axios errors, ApiError, native Error, and unknown.
  */
 export function getErrorMessage(error: unknown): string {
+    if (errorKind(error) === "network") return "No hay conexión con el servidor. Revisa tu red."
     // Axios-like errors (most common in this codebase)
     if (isAxiosLikeError(error)) {
         const data = error.response?.data
