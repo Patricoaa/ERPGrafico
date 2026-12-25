@@ -13,12 +13,13 @@ export function ModuleGuard({ permission, children }: ModuleGuardProps) {
     const { can, isLoading } = useAuth()
     const router = useRouter()
 
-    useEffect(() => {
-        if (!isLoading && permission && !can(permission)) {
-            router.replace("/403")
-        }
-    }, [isLoading, permission, can, router])
+    const isDenied = !isLoading && !!permission && !can(permission)
 
-    if (isLoading) return null
+    useEffect(() => {
+        if (isDenied) router.replace("/403")
+    }, [isDenied, router])
+
+    // Sin acceso no se montan los hijos: pedirían datos que el servidor rechaza.
+    if (isLoading || isDenied) return null
     return <>{children}</>
 }

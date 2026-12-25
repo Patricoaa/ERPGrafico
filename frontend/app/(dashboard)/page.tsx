@@ -2,12 +2,12 @@
 
 import { useEffect } from "react"
 import { useRouter } from "next/navigation"
-import { MODULE_ORDER, getModuleConfig, getModuleDefaultUrl } from "@/lib/module-registry"
+import { getHomeUrl } from "@/lib/module-registry"
 import { useAuth } from "@/contexts/AuthContext"
 import { Skeleton } from "@/components/shared"
 
 /**
- * Rutas raíz. Redirige al primer módulo disponible para el usuario.
+ * Ruta raíz. Redirige a la pantalla de inicio que corresponde a los permisos del usuario.
  */
 export default function DashboardPage() {
     const router = useRouter()
@@ -15,15 +15,7 @@ export default function DashboardPage() {
 
     useEffect(() => {
         if (!user) return
-
-        const firstAvailable = MODULE_ORDER.find((id) => {
-            const permission = getModuleConfig(id)?.permission
-            return !permission || can(permission)
-        })
-
-        if (firstAvailable) {
-            router.replace(getModuleDefaultUrl(firstAvailable))
-        }
+        router.replace(getHomeUrl(can) ?? "/403")
     }, [user, can, router])
 
     return (
