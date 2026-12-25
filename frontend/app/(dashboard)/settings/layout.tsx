@@ -12,7 +12,9 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
     return (
         <PageContainer className="flex flex-col">
             <SettingsHeader />
-            <SettingsContentWidth>{children}</SettingsContentWidth>
+            <div className="flex-1 min-h-0 flex flex-col">
+                <SettingsContentWidth>{children}</SettingsContentWidth>
+            </div>
         </PageContainer>
     )
 }
