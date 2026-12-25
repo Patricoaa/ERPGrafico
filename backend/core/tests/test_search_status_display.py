@@ -1,7 +1,7 @@
 """El buscador global muestra el estado legible, no el código (`DRAFT`, `POSTED`).
 
-`{status}` imprime el valor guardado; `{get_status_display}` el texto de sus opciones. Cada plantilla debe
-usar la que corresponde al campo `status` del modelo (P2-4).
+`{status}` imprime el valor guardado; `{get_status_display}` el texto de sus opciones.
+Cada plantilla debe usar la que corresponde al campo `status` del modelo (P2-4).
 """
 
 import re
