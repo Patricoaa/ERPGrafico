@@ -64,8 +64,10 @@ function quantityLabel(workOrder: WorkOrder): string {
 }
 
 /** Title of the job without the `- OV-xx` suffix: the sale order has its own column (table) and meta (card). */
-function jobTitle(w: WorkOrder): string {
-    return (w.product_description || w.description || "").replace(/\s*-\s*OV-\d+\s*$/, "")
+export function jobTitle(w: Pick<WorkOrder, "product_description" | "description" | "product_name">): string {
+    // `product_name` closes the gap: an OT without description used to show «—» in the table while the
+    // kanban (which reads the product) showed its name (P1-9).
+    return (w.product_description || w.description || w.product_name || "").replace(/\s*-\s*OV-\d+\s*$/, "")
 }
 
 // ─── Entity definition ──────────────────────────────────────────────────────
@@ -116,7 +118,7 @@ export const workOrderEntity = defineEntity<WorkOrder>()((f) => ({
                 options: [
                     { value: "DRAFT", label: "Borrador" },
                     { value: "IN_PROGRESS", label: "En Proceso" },
-                    { value: "FINISHED", label: "Terminada" },
+                    { value: "FINISHED", label: "Finalizada" },
                     { value: "CANCELLED", label: "Anulada" },
                 ],
             },

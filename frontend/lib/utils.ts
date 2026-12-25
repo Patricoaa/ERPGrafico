@@ -48,7 +48,7 @@ export function translateStatus(status: string | null | undefined): string {
     'CANCEL': 'Cancelado',
     'ACTIVE': 'Activo',
     'PAUSED': 'Pausado',
-    'FINISHED': 'Terminada',
+    'FINISHED': 'Finalizada',
     'REJECTED': 'Rechazado',
     'VOID': 'Anulado',
     // Production Stages (some might be used as status)
