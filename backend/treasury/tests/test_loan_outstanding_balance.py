@@ -1,4 +1,4 @@
-"""Un préstamo tiene un solo saldo insoluto, el mismo en la lista y en el resumen de bancos (P1-7)."""
+"""Un préstamo tiene un solo saldo insoluto, igual en la lista y en el resumen (P1-7)."""
 
 from decimal import Decimal
 
