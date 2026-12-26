@@ -90,3 +90,25 @@ describe("UniversalSearch", () => {
         })
     })
 })
+
+describe("UniversalSearch · destinos (Ctrl K navega, ADR-0246)", () => {
+    const destination = { id: "new-work-order", title: "Nueva orden de trabajo", kind: "Acción" as const, href: "/production/orders?new=true", icon: "factory", keywords: [] }
+
+    it("ofrece la pantalla o acción y navega con Enter", async () => {
+        mocks.push.mockReset()
+        const user = userEvent.setup()
+        render(<UniversalSearch findDestinations={(q) => (q.includes("ot") ? [destination] : [])} />)
+        await user.click(screen.getByRole("button", { name: /búsqueda universal/i }))
+        await user.type(await screen.findByRole("combobox"), "ot{Enter}")
+        expect(mocks.push).toHaveBeenCalledWith("/production/orders?new=true")
+        expect(screen.queryByRole("combobox")).not.toBeInTheDocument()
+    })
+
+    it("sin destinos se comporta como antes", async () => {
+        const user = userEvent.setup()
+        render(<UniversalSearch />)
+        await user.click(screen.getByRole("button", { name: /búsqueda universal/i }))
+        await user.type(await screen.findByRole("combobox"), "ot")
+        expect(screen.queryByRole("option")).not.toBeInTheDocument()
+    })
+})
