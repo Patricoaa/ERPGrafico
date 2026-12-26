@@ -33,10 +33,10 @@ export function GlobalSettingsModal({
             title="Configuración Global"
             description="Parámetros transversales y organización de la empresa"
             icon={<Settings className="h-6 w-6 text-primary" />}
-            size="full"
+            size="workspace"
             variant="raw"
             hideScrollArea
-            className="w-[calc(100vw-1rem)] max-w-[1600px] h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] rounded-md p-0 gap-0 bg-card"
+            className="gap-0 bg-card"
             contentClassName="p-0 overflow-hidden"
             headerClassName="px-4 py-3 sm:px-6"
             titleClassName="text-base font-semibold tracking-tight"

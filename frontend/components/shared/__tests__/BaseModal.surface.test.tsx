@@ -19,3 +19,12 @@ describe("BaseModal — superficie (ADR-0218)", () => {
         expect(surfaceOf()).toHaveClass("bg-background")
     })
 })
+
+describe("BaseModal — tamaño workspace (ADR-0250)", () => {
+    it("llena la pantalla sin que el tope general de alto lo recorte", () => {
+        render(<BaseModal open onOpenChange={vi.fn()} title="Prueba" size="workspace">cuerpo</BaseModal>)
+        const dialog = screen.getByRole("dialog")
+        expect(dialog).toHaveClass("max-w-[1600px]", "h-[calc(100dvh-1rem)]", "max-h-[calc(100dvh-1rem)]")
+        expect(dialog).not.toHaveClass("max-h-[95vh]")
+    })
+})

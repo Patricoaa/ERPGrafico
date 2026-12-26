@@ -27,10 +27,10 @@ export function ProfileSettingsModal({ onOpenChange, initialSection = "preferenc
             title={displayName}
             description="Perfil"
             icon={<Blobatar name={displayName} className="h-10 w-10 shrink-0 rounded-full" />}
-            size="full"
+            size="workspace"
             variant="raw"
             hideScrollArea
-            className="w-[calc(100vw-1rem)] max-w-[1600px] h-[calc(100dvh-1rem)] max-h-[calc(100dvh-1rem)] rounded-md p-0 gap-0 bg-card"
+            className="gap-0 bg-card"
             contentClassName="p-0 overflow-hidden"
             headerClassName="px-4 py-3 sm:px-6"
             titleClassName="text-base font-semibold tracking-tight"

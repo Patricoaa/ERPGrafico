@@ -152,12 +152,12 @@ export function ProductAnalyticsModal({
             onOpenChange={onOpenChange}
             icon={BarChart3}
             title="Análisis de producto"
-            size="2xl"
+            size="workspace"
             className="bg-card"
             hideScrollArea
             contentClassName="overflow-hidden"
         >
-            <div className="h-[80vh] overflow-hidden flex flex-col">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 {productId && (
                     <RailControlsProvider>
                         <ProductAnalyticsPanelInner
