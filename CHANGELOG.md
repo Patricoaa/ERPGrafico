@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.365](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.364...v0.4.365) (2026-12-26)
+
+
+### ✨ Features
+
+* **ui:** una sola silueta de carga en análisis y productos (ADR-0247) ([84079a2](https://github.com/Patricoaa/ERPGrafico/commit/84079a205eacc0f2a41981081b8d33dec7b15247))
+
+
+### 🐛 Bug Fixes
+
+* **riel:** cancelar el cierre pendiente al desmontar el menú de módulo ([c4e9e31](https://github.com/Patricoaa/ERPGrafico/commit/c4e9e31468172cae92af7d6c26721176da619048))
+
 ### [0.4.364](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.363...v0.4.364) (2026-12-26)
 
 ### [0.4.363](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.362...v0.4.363) (2026-12-26)
