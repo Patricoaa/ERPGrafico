@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.373](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.372...v0.4.373) (2026-12-26)
+
+
+### ✨ Features
+
+* **entity-view:** el alcance de la analítica va al pie y solo con filtros (ADR-0249) ([b4acc68](https://github.com/Patricoaa/ERPGrafico/commit/b4acc68fdd15dc851f06eefbabd19dbfb499e59f))
+
 ### [0.4.372](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.371...v0.4.372) (2026-12-26)
 
 
