@@ -3,13 +3,15 @@
 import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react"
-import { PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react"
+import { usePathname } from "next/navigation"
+import { CalendarCheck, PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react"
 import type { NavigationConfig } from "@/components/providers/HeaderProvider"
 import { Can } from "@/components/auth"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
 import { useAuth } from "@/contexts/AuthContext"
 import { useBranding } from "@/contexts/BrandingProvider"
-import { getHomeUrl, getModuleConfig, getModuleIcon } from "@/lib/module-registry"
+import { getHomeUrl, getModuleConfig, getModuleIcon, TODAY_URL } from "@/lib/module-registry"
+import { todayBlocks } from "@/lib/today-blocks"
 import { ModuleNavTree } from "./ModuleNavTree"
 import { RailModuleMenu } from "./RailModuleMenu"
 import { cn } from "@/lib/utils"
@@ -46,6 +48,8 @@ const MODULE_CLUSTERS: { id: "ops" | "finance" | "admin"; moduleIds: string[] }[
 export function ModuleSidebarPanel({ currentModuleId, navigation, onNavigate, onProfileOpen, onSettingsOpen, collapsed = false, onToggleCollapsed }: ModuleSidebarPanelProps) {
     const { logo, company } = useBranding()
     const { can } = useAuth()
+    const pathname = usePathname()
+    const hasToday = todayBlocks(can).length > 0
     const companyName = company?.trade_name || company?.name || "ERP"
     const initials = companyName?.substring(0, 2).toUpperCase() || "ERP"
     // Todos los módulos del primer nivel son acordeones sin redirección (Enmienda 1, ADR-0162).
@@ -92,6 +96,16 @@ export function ModuleSidebarPanel({ currentModuleId, navigation, onNavigate, on
             {/* Primer nivel = módulos como acordeones; la fila nunca navega */}
             <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar px-2 py-2 flex flex-col gap-3">
                 <nav aria-label="Módulos y vistas" className="flex flex-col gap-3">
+                    {hasToday && (
+                        <SidebarNavItem
+                            label="Hoy"
+                            href={TODAY_URL}
+                            icon={CalendarCheck}
+                            isActive={pathname === TODAY_URL}
+                            collapsed={collapsed}
+                            onClick={onNavigate}
+                        />
+                    )}
                     {MODULE_CLUSTERS.map((cluster) => (
                         <div key={cluster.id} className="flex flex-col gap-px">
                             {cluster.moduleIds.map(modId => {
