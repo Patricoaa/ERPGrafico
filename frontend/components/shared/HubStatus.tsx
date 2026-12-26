@@ -196,7 +196,7 @@ export function DomainHubStatus({ label, data, className, next }: DomainHubStatu
 
         tooltips = {
             origin: `Origen: ${translateStatus(d.status)}`,
-            billing: s.billing === 'success' ? "Facturado" : "Pendiente de Facturación",
+            billing: s.billing === 'success' ? "Facturado" : s.billingFolioPending ? "Factura en borrador: falta emitirla (folio pendiente)" : "Pendiente de Facturación",
             treasury: `Tesorería: ${paidPct}% Pagado${s.hasPendingTransactions ? ' - falta N° de transacción' : ''}`,
             production: showProduction
                 ? (s.production === 'warning' ? 'Producción: falta crear OT' : `Producción: ${totalOTProgress}%`)

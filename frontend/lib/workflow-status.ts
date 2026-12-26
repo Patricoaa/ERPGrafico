@@ -123,7 +123,10 @@ export interface NextHubStep {
  * Sales ask to collect and dispatch; purchases, to pay and receive. A stage that is `success` or `not_applicable` is skipped.
  */
 export function nextHubStep(
-    stages: Partial<Record<HubStageKey, string | null | undefined>>,
+    stages: Partial<Record<HubStageKey, string | null | undefined>> & {
+        /** A draft invoice without folio exists: billing is not "to invoice" but "to issue". */
+        billingFolioPending?: boolean
+    },
     perspective: 'sales' | 'purchases' = 'sales',
 ): NextHubStep {
     if (stages.origin === 'destructive') return { label: 'Anulado', tone: 'cancelled' }
@@ -131,7 +134,7 @@ export function nextHubStep(
     const pending: Record<HubStageKey, (status: string) => NextHubStep> = {
         origin: () => ({ label: 'Por confirmar', tone: 'pending' }),
         production: (s) => (s === 'warning' ? { label: 'Falta crear OT', tone: 'attention' } : { label: 'En producción', tone: 'pending' }),
-        billing: () => ({ label: 'Por facturar', tone: 'pending' }),
+        billing: () => (stages.billingFolioPending ? { label: 'Falta emitir factura', tone: 'attention' } : { label: 'Por facturar', tone: 'pending' }),
         treasury: () => ({ label: sales ? 'Por cobrar' : 'Por pagar', tone: 'pending' }),
         logistics: () => ({ label: sales ? 'Por despachar' : 'Por recibir', tone: 'pending' }),
     }

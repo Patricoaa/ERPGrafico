@@ -14,6 +14,12 @@ describe("nextHubStep", () => {
         expect(nextHubStep({ origin: "success", billing: "success", treasury: "success", logistics: "active" }).label).toBe("Por despachar")
     })
 
+    it("a draft invoice without folio asks to issue it, not to invoice again (P1-6)", () => {
+        const stages = { origin: "success", billing: "neutral", treasury: "neutral", logistics: "neutral" }
+        expect(nextHubStep({ ...stages, billingFolioPending: true })).toEqual({ label: "Falta emitir factura", tone: "attention" })
+        expect(nextHubStep({ ...stages, billingFolioPending: false }).label).toBe("Por facturar")
+    })
+
     it("a draft origin asks to confirm", () => {
         expect(nextHubStep({ origin: "neutral", billing: "neutral" })).toEqual({ label: "Por confirmar", tone: "pending" })
     })
