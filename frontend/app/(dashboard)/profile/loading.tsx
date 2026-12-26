@@ -1,5 +1,5 @@
-import { PageLayoutSkeleton } from "@/components/shared"
+import { RouteLoading } from "@/components/shared"
 
 export default function ProfileLoading() {
-    return <PageLayoutSkeleton hasTabs tabsCount={3} />
+    return <RouteLoading />
 }

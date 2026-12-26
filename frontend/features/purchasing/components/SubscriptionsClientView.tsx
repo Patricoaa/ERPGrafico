@@ -40,11 +40,10 @@ interface Stats {
 
 interface SubscriptionsClientViewProps {
     hideHeader?: boolean
-    externalOpen?: boolean
     createAction?: React.ReactNode
 }
 
-export function SubscriptionsClientView({ hideHeader = false, externalOpen = false, createAction }: SubscriptionsClientViewProps) {
+export function SubscriptionsClientView({ hideHeader = false, createAction }: SubscriptionsClientViewProps) {
     const query = useCollectionQuery(subscriptionEntity, { sorting: "client" })
     const { subscriptions, isLoading: loading, isError, refetch: fetchSubscriptions, pauseSubscription, resumeSubscription, cancelSubscription } = useSubscriptions(query.params)
     const { groupBy } = query
@@ -55,7 +54,7 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
         // Groups span the whole list, not one page.
         { pagination: groupBy ? { mode: "none" } : { mode: "client", pageSize: 20 }, sorting: query.sorting, groupBy },
     )
-    const { data: stats } = useSubscriptionStats<Stats>()
+    const { data: stats, isLoading: loadingStats } = useSubscriptionStats<Stats>()
     // Cancelación: confirmación local con la opción de terminar al cierre del período.
     const [cancelling, setCancelling] = useState<Subscription | null>(null)
     const [atPeriodEnd, setAtPeriodEnd] = useState(true)
@@ -66,7 +65,7 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
 
     // Editar una suscripción abre su pestaña (ADR-0215); el panel de página solo crea.
     const { openEntity } = useGlobalModals()
-    const formPanel = useCreatePanelRoute({ external: { open: externalOpen } })
+    const formPanel = useCreatePanelRoute()
     // Historial de una suscripción: modal local de la página, no un enlace (ADR-0168).
     const [historyId, setHistoryId] = useState<number | null>(null)
 
@@ -171,12 +170,13 @@ export function SubscriptionsClientView({ hideHeader = false, externalOpen = fal
                 </PageHeader>
             )}
 
-            {stats && (
+            {/* Desde el primer dibujo: si apareciera con los datos, empujaría la colección (ADR-0247). */}
+            {(stats || loadingStats) && (
                 <MetricStrip label="Resumen de suscripciones" className="shrink-0">
-                    <Metric label="Suscripciones Activas" value={stats.active_subscriptions} loading={loading} />
-                    <Metric label="Costo mensual neto" value={formatMoney(stats.total_monthly_cost)} loading={loading} />
-                    <Metric label="Próximas Renovaciones" value={stats.upcoming_renewals_30_days} tone="warning" loading={loading} />
-                    <Metric label="Pausadas" value={stats.paused_subscriptions} loading={loading} />
+                    <Metric label="Suscripciones Activas" value={stats?.active_subscriptions ?? 0} loading={loadingStats} />
+                    <Metric label="Costo mensual neto" value={formatMoney(stats?.total_monthly_cost ?? 0)} loading={loadingStats} />
+                    <Metric label="Próximas Renovaciones" value={stats?.upcoming_renewals_30_days ?? 0} tone="warning" loading={loadingStats} />
+                    <Metric label="Pausadas" value={stats?.paused_subscriptions ?? 0} loading={loadingStats} />
                 </MetricStrip>
             )}
 

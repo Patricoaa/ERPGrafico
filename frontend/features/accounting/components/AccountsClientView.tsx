@@ -17,12 +17,10 @@ const AccountDrawer = lazy(() =>
 )
 
 interface AccountsClientViewProps {
-    externalOpen?: boolean
-    onExternalOpenChange?: (open: boolean) => void
     createAction?: React.ReactNode
 }
 
-export function AccountsClientView({ externalOpen, onExternalOpenChange, createAction }: AccountsClientViewProps) {
+export function AccountsClientView({ createAction }: AccountsClientViewProps) {
     const query = useCollectionQuery(accountEntity, { sorting: "client" })
     const { search } = query
     const { accounts: flatAccounts, isLoading, isError, refetch } = useAccounts({ filters: query.params })
@@ -38,9 +36,7 @@ export function AccountsClientView({ externalOpen, onExternalOpenChange, createA
     const recordActions = useAccountRecordActions()
     const { forCollection } = useRecordActions(accountActions, recordActions.ctx, "accounting.account")
     // ADR-0152: cada cuenta abre su propia pestaña; esta pestaña de página solo crea.
-    const panel = useCreatePanelRoute({
-        external: { open: externalOpen, onOpenChange: (open) => { onExternalOpenChange?.(open) } },
-    })
+    const panel = useCreatePanelRoute()
 
 
     // The whole chart in one page (it is a tree: pages would split branches by top-level count).

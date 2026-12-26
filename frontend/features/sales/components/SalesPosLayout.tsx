@@ -1,37 +1,30 @@
 "use client"
 
-import type React from "react";
-import { lazy, Suspense } from "react"
+import type React from "react"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
-import { CardSkeleton, SkeletonShell, FadeIn } from "@/components/shared"
-
-const PosTerminalClientView = lazy(() => import("@/features/sales/components/PosTerminalClientView"))
-const POSSessionsClientView = lazy(() => import("@/features/sales/components/POSSessionsClientView").then(m => ({ default: m.POSSessionsClientView })))
+import { FadeIn } from "@/components/shared"
+import { POSSessionsClientView } from "./POSSessionsClientView"
+import PosTerminalClientView from "./PosTerminalClientView"
 
 interface SalesPosLayoutProps {
     activeTab: string
     createAction?: React.ReactNode
 }
 
+// Imports normales: es el contenido principal de la ruta, y su carga la dibuja la colección (ADR-0247).
 export const SalesPosLayout: React.FC<SalesPosLayoutProps> = ({ activeTab, createAction }) => {
     return (
         <Tabs value={activeTab} className="h-full flex flex-col">
             <TabsContent value="cajas" className="mt-0 outline-none flex-1 min-h-0">
-                <Suspense fallback={<CardSkeleton variant="grid" count={3} />}>
-                    <FadeIn className="h-full">
-                        <PosTerminalClientView
-                            createAction={activeTab === "cajas" ? createAction : undefined}
-                        />
-                    </FadeIn>
-                </Suspense>
+                <FadeIn className="h-full">
+                    <PosTerminalClientView createAction={activeTab === "cajas" ? createAction : undefined} />
+                </FadeIn>
             </TabsContent>
 
             <TabsContent value="sessions" className="mt-0 outline-none flex-1 min-h-0">
-                <Suspense fallback={<SkeletonShell isLoading ariaLabel="Cargando..." />}>
-                    <FadeIn className="h-full">
-                        <POSSessionsClientView hideHeader />
-                    </FadeIn>
-                </Suspense>
+                <FadeIn className="h-full">
+                    <POSSessionsClientView hideHeader />
+                </FadeIn>
             </TabsContent>
         </Tabs>
     )

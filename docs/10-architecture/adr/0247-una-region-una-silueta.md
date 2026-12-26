@@ -1,7 +1,7 @@
 ---
 id: 0247
 title: Una región, una silueta — solo dibuja la carga quien conoce la forma final
-status: Proposed
+status: Accepted
 date: 2026-12-26
 author: frontend-team
 ---
@@ -26,7 +26,7 @@ ADR-0209 fijó un dueño único, pero solo para el cuerpo de las colecciones. Us
 
 1. **Solo dibuja silueta quien conoce la forma final.** Es el componente que muestra los datos: el componente real dentro de `SkeletonShell`, o `Collection.View` en una colección. Las capas anteriores son **neutras**: no imitan barra, tabla, tarjetas ni formulario.
 2. **Sesión.** `AuthGuard` y `/` muestran fondo neutro, sin silueta.
-3. **Ruta.** `loading.tsx` usa `RouteLoading`: región vacía, con texto para lectores de pantalla y un indicador discreto que aparece tras 200 ms. `PageLayoutSkeleton` queda en retirada.
+3. **Ruta.** `loading.tsx` usa `RouteLoading`: región vacía, con texto para lectores de pantalla y un indicador discreto que aparece tras 200 ms. `PageLayoutSkeleton` se retira.
 4. **Página.** `page.tsx` es estática salvo necesidad real. `?modal=` y demás estado de interfaz se leen en el cliente (`useCreatePanelRoute`), no con `searchParams` en el servidor, que impide el prefetch completo.
 5. **Código.** El contenido principal de una ruta se importa de forma normal. `dynamic` y `lazy` quedan para modales, drawers y paneles, con `fallback={null}`, y para librerías pesadas dentro de una región que ya tiene dueño.
 6. **La forma se conoce antes de dibujar.** Lo que decide la silueta se resuelve antes que ella. La vista preferida se pide **en paralelo con la sesión**, y la sesión la espera con un tope de tiempo: si falla o tarda, se usa la vista por defecto.
@@ -52,11 +52,13 @@ Con datos en frío, cada región pasa por **una sola silueta** entre abrir la ru
    | `/inventory/products` | Directa | sesión → tarjetas (preferencia: tabla) | tabla |
    | | Navegación | barra → tarjetas (preferencia: tabla) | tabla |
 
-   `/finances/analysis/bi` entra en el piloto porque comparte contenedor con ratios. Falta repetirlo en stg con datos reales.
+   `/finances/analysis/bi` entra en el piloto porque comparte contenedor con ratios.
+
+   En stg con datos reales (0.4.365, tres muestras por ruta y modo): **una silueta** en las 18 cargas. En blanco 0,58–0,72 s en carga directa. Las 7 rutas que saltaban entre tabla y tarjetas ya no lo hacen en carga directa.
 2. **Aceptación:** si el piloto cumple el criterio y el fondo neutro no se percibe como un bloqueo, el ADR pasa a `Accepted` y se enmiendan los documentos de la cabecera.
-3. **Extensión:** páginas estáticas y `loading.tsx` neutros en el resto; después perfil, cierres, cajas POS y ajustes.
+3. **Extensión:** hecha en `loading.tsx` (salvo `app/pos`, sin medir), páginas con `?modal=`, layout de Tesorería, perfil, cierres, cajas POS y suscripciones. Se borraron 14 `loading.tsx` que solo cubrían redirecciones y la familia `PageLayoutSkeleton`. Quedan los `SkeletonShell` sin hijos (ajustes y paneles), que van con el punto 4.
 4. **`SkeletonShell`:** hoy remonta a sus hijos al terminar la carga y deja enfocables los controles. Se corrige aparte, por su riesgo visual, antes de hacer `children` obligatorio.
-5. **Guardas:** un test que impida siluetas en `loading.tsx` y ESLint contra skeletons propios en `app/`, `features/` y `components/auth/`.
+5. **Guardas:** `lib/__tests__/route-loading.contract.test.ts` impide siluetas en `loading.tsx` y layouts, y leer `?modal=` en el servidor. Pendiente: ESLint contra skeletons propios en `app/`, `features/` y `components/auth/`.
 
 ## Consecuencias
 

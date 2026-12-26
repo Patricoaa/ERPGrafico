@@ -8,6 +8,8 @@ author: frontend-team
 
 # 0209 — Una región, un dueño: skeleton de carga de rutas con colección
 
+> **Enmendado por [ADR-0247](0247-una-region-una-silueta.md) (2026-12-26):** `loading.tsx` ya no dibuja chrome ni cuerpo, en ninguna ruta (puntos 2, 3 y 4); usa `RouteLoading`, neutro. `Collection.View` sigue siendo el único dueño del cuerpo de una colección (punto 1).
+
 **Enmienda (al aceptarse):** [component-skeleton.md](../../20-contracts/component-skeleton.md) (árbol de decisión y «Regla para `loading.tsx` de ruta»), [component-collection-toolbar.md](../../20-contracts/component-collection-toolbar.md) (§6, fila «loading inicial») y [pr-review-checklist.md](../../90-governance/pr-review-checklist.md) (sección «Loading states»). **Relacionado:** ADR-0158 (barra de colección unificada), ADR-0183 (margen único de página), ADR-0087 (entity-view), issue #682 (unificar `viewPolicy` con `views({ card })`).
 
 ## Contexto

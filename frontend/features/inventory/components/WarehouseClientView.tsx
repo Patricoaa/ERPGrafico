@@ -19,12 +19,10 @@ import { warehouseEntity, warehouseViews } from "../entity-view/warehouse.entity
 import { WarehouseDrawer } from "./WarehouseDrawer"
 
 interface WarehouseClientViewProps {
-    externalOpen?: boolean
-    onExternalOpenChange?: (open: boolean) => void
     createAction?: React.ReactNode
 }
 
-export function WarehouseClientView({ externalOpen, onExternalOpenChange, createAction }: WarehouseClientViewProps) {
+export function WarehouseClientView({ createAction }: WarehouseClientViewProps) {
     const { warehouses, isLoading, isError, refetch, archiveWarehouse } = useWarehouses()
     const query = useCollectionQuery(warehouseEntity, { sorting: "client" })
     const { search } = query
@@ -51,7 +49,7 @@ export function WarehouseClientView({ externalOpen, onExternalOpenChange, create
    })
 
     // T-106: clearSelection viene directamente del hook — no re-declarar localmente (ADR-0020)
-    const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
+    const panel = useCreatePanelRoute()
 
     const recordActions = useWarehouseRecordActions()
     const rowActions = useRecordActions(warehouseActions, recordActions.ctx, "inventory.warehouse")

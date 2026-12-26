@@ -19,12 +19,10 @@ import { categoryEntity, categoryViews } from "../entity-view/category.entity"
 import { CategoryDrawer } from "./CategoryDrawer"
 
 interface CategoryClientViewProps {
-    externalOpen?: boolean
-    onExternalOpenChange?: (open: boolean) => void
     createAction?: React.ReactNode
 }
 
-export function CategoryClientView({ externalOpen, onExternalOpenChange, createAction }: CategoryClientViewProps) {
+export function CategoryClientView({ createAction }: CategoryClientViewProps) {
     const { categories, isLoading, isRefetching, isError, refetch, archiveCategory } = useCategories()
     const query = useCollectionQuery(categoryEntity, { sorting: "client" })
     const { search } = query
@@ -38,7 +36,7 @@ export function CategoryClientView({ externalOpen, onExternalOpenChange, createA
         { rowTone: (r) => (r.is_active ? null : "muted"), sorting: query.sorting, groupBy: query.groupBy, pagination: query.groupBy ? { mode: "none" } : { mode: "client" } },
     )
 
-    const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
+    const panel = useCreatePanelRoute()
 
 
     const bulkArchiveConfirm = useConfirmAction<Category[]>(async (items) => {

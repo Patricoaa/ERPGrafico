@@ -20,12 +20,10 @@ import { BudgetExecutionPanel } from "./BudgetExecutionPanel"
 const DEFAULT_PAGE = { pageIndex: 0, pageSize: 50 }
 
 interface BudgetsClientViewProps {
-    externalOpen?: boolean
-    onExternalOpenChange?: (open: boolean) => void
     createAction?: React.ReactNode
 }
 
-export function BudgetsClientView({ externalOpen, onExternalOpenChange, createAction }: BudgetsClientViewProps) {
+export function BudgetsClientView({ createAction }: BudgetsClientViewProps) {
 
     // ADR-0158: la barra canónica es dueña de búsqueda, filtros, orden y vistas; el viewset resuelve todo.
     const query = useCollectionQuery(budgetEntity)
@@ -44,7 +42,7 @@ export function BudgetsClientView({ externalOpen, onExternalOpenChange, createAc
     const { view, onViewChange } = useCollectionViewMode("accounting.budget")
 
     // Crear (`?modal=new` / botón externo) es la pestaña de página; editar abre la pestaña del presupuesto.
-    const createPanel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
+    const createPanel = useCreatePanelRoute()
     // Editar abre la pestaña del presupuesto; la ejecución es un panel de la página (ADR-0152). Por enlace,
     // `?open=accounting.budget:{id}&view=execution` abre la ejecución en la ficha (ADR-0168).
     const [executionBudget, setExecutionBudget] = useState<Budget | null>(null)

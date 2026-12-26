@@ -1,10 +1,5 @@
-import { PageLayoutSkeleton } from "@/components/shared"
+import { RouteLoading } from "@/components/shared"
 
 export default function PartnersCompositionLoading() {
-    return (
-        <PageLayoutSkeleton
-            hasToolbar
-            contentType="table"
-        />
-    )
+    return <RouteLoading />
 }

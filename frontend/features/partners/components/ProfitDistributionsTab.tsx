@@ -16,12 +16,10 @@ import { profitDistributionEntity, profitDistributionViews } from "../entity-vie
 import { useGlobalModals } from "@/components/providers"
 
 interface ProfitDistributionsTabProps {
-    /** Whether the new-distribution flow should open on mount (driven by URL ?modal=new) */
-    initialFlowOpen?: boolean
     createAction?: React.ReactNode
 }
 
-export function ProfitDistributionsTab({ initialFlowOpen = false, createAction }: ProfitDistributionsTabProps) {
+export function ProfitDistributionsTab({ createAction }: ProfitDistributionsTabProps) {
     const router = useRouter()
     const pathname = usePathname()
     const searchParams = useSearchParams()
@@ -49,7 +47,7 @@ export function ProfitDistributionsTab({ initialFlowOpen = false, createAction }
     const { openEntity } = useGlobalModals()
 
     // Apertura del flujo desde la URL (?modal=new)
-    useOnOpen(initialFlowOpen, () => setFlow(prev => ({ ...prev, selectedResolution: undefined, isFlowOpen: true })))
+    useOnOpen(searchParams.get("modal") === "new", () => setFlow(prev => ({ ...prev, selectedResolution: undefined, isFlowOpen: true })))
 
     const closeFlow = () => {
         setFlow(prev => ({ ...prev, isFlowOpen: false }))
