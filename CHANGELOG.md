@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.356](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.355...v0.4.356) (2026-12-26)
+
+
+### 🐛 Bug Fixes
+
+* **gráficos:** ejes con escala abreviada y barras en vez de radar en Ratios (P2-9) ([46d28be](https://github.com/Patricoaa/ERPGrafico/commit/46d28bef11c79410fc314ffe9173695aa9debdc0))
+
 ### [0.4.355](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.354...v0.4.355) (2026-12-26)
 
 
