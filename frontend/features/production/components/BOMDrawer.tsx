@@ -146,7 +146,10 @@ export function BOMDrawer({
         selectedProduct?.has_variants ? selectedProduct.id : undefined
     )
 
-    const isFetchingInitialData = open && (isUoMsLoading || isAllowedDteTypesLoading || loadingVariants)
+    // Solo las variantes del producto con que se abrió: las de uno elegido después las espera su selector,
+    // sin tapar ni volver a montar el formulario que se está llenando.
+    const loadingInitialVariants = loadingVariants && selectedProduct?.id === initialProduct?.id
+    const isFetchingInitialData = open && (isUoMsLoading || isAllowedDteTypesLoading || loadingInitialVariants)
 
     useEffect(() => {
         if (variants.length > 0 && bomToEdit?.product) {

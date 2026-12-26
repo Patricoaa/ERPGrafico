@@ -3,7 +3,7 @@
 import { useMemo } from "react"
 import { AlertTriangle } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { EmptyState, LineChart, SkeletonShell } from "@/components/shared"
+import { EmptyState, LineChart } from "@/components/shared"
 import type { PartnerEquityStake } from "@/features/contacts"
 import { formatDateWith, formatPlainDate } from "@/lib/utils"
 import { usePartnerStakes } from "../hooks"
@@ -34,6 +34,9 @@ export function participationSeries(stakes: PartnerEquityStake[], today: string 
     return points
 }
 
+/** Ocupa el sitio de la serie mientras llega, bajo la silueta de `PartnerParticipationView`. */
+const PLACEHOLDER_POINTS: ParticipationPoint[] = [{ x: "2026-01-01", y: 50 }, { x: "2026-12-31", y: 50 }]
+
 /** Formato de las marcas del eje según el rango: días si cabe en un año, meses hasta cinco años, años más allá. */
 export function participationAxisFormat(points: ParticipationPoint[]): Intl.DateTimeFormatOptions {
     const days = (Date.parse(points[points.length - 1].x) - Date.parse(points[0].x)) / 86_400_000
@@ -45,7 +48,7 @@ export function participationAxisFormat(points: ParticipationPoint[]): Intl.Date
 /** Evolución de la participación del socio en el periodo que cubren sus vigencias (`partnerStake`). */
 export function PartnerParticipationHistory({ partnerId }: { partnerId: number }) {
     const { data: stakes = [], isLoading, isError, refetch } = usePartnerStakes(partnerId)
-    const points = useMemo(() => participationSeries(stakes), [stakes])
+    const points = useMemo(() => (isLoading ? PLACEHOLDER_POINTS : participationSeries(stakes)), [isLoading, stakes])
     const axisFormat = useMemo(() => (points.length > 1 ? participationAxisFormat(points) : {}), [points])
 
     if (isError) {
@@ -61,38 +64,34 @@ export function PartnerParticipationHistory({ partnerId }: { partnerId: number }
         )
     }
 
-    return (
-        <SkeletonShell isLoading={isLoading} ariaLabel="Cargando participación histórica">
-            {points.length > 1 ? (
-                <div className="h-52">
-                    <LineChart
-                        data={[{ id: "Participación", data: points }]}
-                        colors={["var(--primary)"]}
-                        // La participación es constante entre cambios: escalones sobre un eje de tiempo proporcional.
-                        curve="stepAfter"
-                        enableArea={false}
-                        lineWidth={2}
-                        xScale={{ type: "time", format: "%Y-%m-%d", precision: "day", useUTC: false }}
-                        margin={{ top: 12, right: 16, bottom: 32, left: 44 }}
-                        yScale={{ type: "linear", min: 0, max: "auto", stacked: false, reverse: false }}
-                        axisBottom={{ tickSize: 0, tickPadding: 10, tickValues: 5, format: (v: Date) => formatDateWith(v, axisFormat) }}
-                        axisLeft={{ tickSize: 0, tickPadding: 8, format: (v: number) => `${v}%` }}
-                        enableGridX={false}
-                        legends={[]}
-                        renderTooltip={({ data }) => (
-                            <div className="flex items-center gap-2">
-                                <span className="font-medium tabular-nums">{formatPlainDate(data.x as Date)}</span>
-                                <span className="text-sm font-normal tabular-nums">{formatPercent(Number(data.y), 1)}</span>
-                            </div>
-                        )}
-                        ariaLabel={`Evolución de la participación: ${points.map(p => `${formatPlainDate(p.x)} ${p.y}%`).join(", ")}`}
-                    />
-                </div>
-            ) : (
-                <p className="py-6 text-center text-sm text-muted-foreground">
-                    La participación aún no tiene evolución registrada.
-                </p>
-            )}
-        </SkeletonShell>
+    return points.length > 1 ? (
+        <div className="h-52">
+            <LineChart
+                data={[{ id: "Participación", data: points }]}
+                colors={["var(--primary)"]}
+                // La participación es constante entre cambios: escalones sobre un eje de tiempo proporcional.
+                curve="stepAfter"
+                enableArea={false}
+                lineWidth={2}
+                xScale={{ type: "time", format: "%Y-%m-%d", precision: "day", useUTC: false }}
+                margin={{ top: 12, right: 16, bottom: 32, left: 44 }}
+                yScale={{ type: "linear", min: 0, max: "auto", stacked: false, reverse: false }}
+                axisBottom={{ tickSize: 0, tickPadding: 10, tickValues: 5, format: (v: Date) => formatDateWith(v, axisFormat) }}
+                axisLeft={{ tickSize: 0, tickPadding: 8, format: (v: number) => `${v}%` }}
+                enableGridX={false}
+                legends={[]}
+                renderTooltip={({ data }) => (
+                    <div className="flex items-center gap-2">
+                        <span className="font-medium tabular-nums">{formatPlainDate(data.x as Date)}</span>
+                        <span className="text-sm font-normal tabular-nums">{formatPercent(Number(data.y), 1)}</span>
+                    </div>
+                )}
+                ariaLabel={`Evolución de la participación: ${points.map(p => `${formatPlainDate(p.x)} ${p.y}%`).join(", ")}`}
+            />
+        </div>
+    ) : (
+        <p className="py-6 text-center text-sm text-muted-foreground">
+            La participación aún no tiene evolución registrada.
+        </p>
     )
 }

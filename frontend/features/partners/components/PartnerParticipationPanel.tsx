@@ -6,19 +6,23 @@ import { ChartLegend, PieChart } from "@/components/shared"
 import { usePartners } from "@/features/contacts"
 import { formatPercent } from "@/lib/money"
 
+/** Ocupa el sitio del gráfico mientras llega, bajo la silueta de `PartnerParticipationView`. */
+const PLACEHOLDER_DATA = [{ partnerId: 0, id: "—", value: 1, color: "var(--muted)" }]
+
 /**
  * Distribución del capital entre los socios según su participación registrada (la misma de la evolución histórica),
  * con la del socio de la ficha destacada.
  */
 export function PartnerParticipationPanel({ partnerId }: { partnerId: number }) {
-    const { partners } = usePartners()
+    const { partners, isLoading } = usePartners()
     const data = useMemo(() => {
+        if (isLoading) return PLACEHOLDER_DATA
         const palette = getChartPalette()
         return (partners ?? [])
             .map((p) => ({ partnerId: p.id, id: p.name, value: Number(p.partner_equity_percentage) || 0 }))
             .filter((d) => d.value > 0)
             .map((d, i) => ({ ...d, color: d.partnerId === partnerId ? "var(--primary)" : palette[i % palette.length] }))
-    }, [partners, partnerId])
+    }, [isLoading, partners, partnerId])
     const own = data.find((d) => d.partnerId === partnerId)
     const ownValue = own?.value ?? 0
 
