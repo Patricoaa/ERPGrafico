@@ -4,6 +4,7 @@ import type React from 'react';
 import { EmptyState, PieChart, BarChart, SkeletonShell, Metric, MetricStrip, StaleDataBanner, ChartCard } from '@/components/shared'
 import { formatCompactMoney, formatMoney, formatPercent, formatQuantity } from "@/lib/money"
 import { useAnalysis } from "../hooks/useAnalysis";
+import { AnalysisErrorView } from "./AnalysisErrorView";
 import { type DateRange } from "react-day-picker";
 import { format } from "date-fns";
 import type { MetricHealth } from '@/components/shared'
@@ -77,12 +78,15 @@ export const RatiosDashboard: React.FC<RatiosDashboardProps> = ({ date, showComp
         ...(compDate?.from && { start_date: format(compDate.from, 'yyyy-MM-dd') }),
     } : undefined
 
-    const { data, isLoading, isError } = useAnalysis(params)
+    const { data, isLoading, isError, error, refetch } = useAnalysis(params)
     const { data: compData } = useAnalysis(compParams)
 
+    if (!data && isError) return <AnalysisErrorView error={error} onRetry={() => { void refetch() }} />;
     if (!data && !isLoading) return <EmptyState context="finance" variant="compact" description="No hay datos disponibles para el período seleccionado" />;
 
-    const PLACEHOLDER: AnalysisData = { liquidity: { current_ratio: 0, acid_test: 0, current_assets: 0, current_liabilities: 0 }, structure: { debt_to_equity: 0, total_assets: 0, total_liabilities: 0, total_equity: 0 }, solvency: { solvency_ratio: 0 }, profitability: { gross_margin: 0, operating_margin: 0, net_margin: 0 } };
+    // Relleno de la carga (ADR-0247): montos sobre cero para que los gráficos se monten y su librería baje ya,
+    // y ratios sanos para que la silueta no salga en rojo «Crítico».
+    const PLACEHOLDER: AnalysisData = { liquidity: { current_ratio: 2, acid_test: 1, current_assets: 1, current_liabilities: 1 }, structure: { debt_to_equity: 0.5, total_assets: 2, total_liabilities: 1, total_equity: 1 }, solvency: { solvency_ratio: 2 }, profitability: { gross_margin: 0.3, operating_margin: 0, net_margin: 0.1 } };
     const d = (data || PLACEHOLDER) as AnalysisData;
     const cd = compData as AnalysisData | undefined;
 

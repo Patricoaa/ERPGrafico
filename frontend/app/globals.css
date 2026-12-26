@@ -828,6 +828,7 @@ table [data-notched-field] {
   [data-skeleton-shell] legend,
   [data-skeleton-shell] td,
   [data-skeleton-shell] th,
+  [data-skeleton-shell] [role="img"],
   [data-skeleton-shell] span:not(:has(*)),
   [data-skeleton-shell] div:not(:has(*))[class]:not(:empty) {
     position: relative;
@@ -899,6 +900,7 @@ table [data-notched-field] {
     [data-skeleton-shell] label,
     [data-skeleton-shell] td,
     [data-skeleton-shell] th,
+    [data-skeleton-shell] [role="img"],
     [data-skeleton-shell] span:not(:has(*)),
     [data-skeleton-shell] div:not(:has(*))[class]:not(:empty) {
       animation: none;

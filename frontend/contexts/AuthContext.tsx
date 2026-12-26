@@ -7,6 +7,7 @@ import axios from "axios";
 import { toast } from "sonner";
 import { AUTH_UNAUTHORIZED_EVENT, AUTH_FORBIDDEN_EVENT } from "@/lib/api";
 import { authApi } from "@/hooks/authApi";
+import { clearViewModePreference, preloadViewModePreference } from "@/hooks/viewModePreferenceQuery";
 import { useTheme } from "next-themes";
 import { setClientToken, setClientRefreshToken, removeClientTokens, getClientToken } from "@/lib/client-token";
 import { SessionExpiredModal } from "@/components/auth/SessionExpiredModal";
@@ -69,7 +70,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 return;
             }
 
+            // En paralelo con la sesión: decide si las colecciones cargan como tabla o tarjetas (ADR-0247).
+            const viewModeReady = preloadViewModePreference();
             const userData = await authApi.getCurrentUser();
+            await viewModeReady;
             setUser(userData);
             setIsAuthenticated(true);
 
@@ -148,6 +152,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             // Best-effort: cookie also expires after max-age
         });
         removeClientTokens();
+        clearViewModePreference();
         setUser(null);
         setIsAuthenticated(false);
         router.push("/login");
