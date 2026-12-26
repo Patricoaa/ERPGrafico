@@ -36,7 +36,7 @@ class TaxConfig(AppConfig):
                 search_fields=("year", "month"),
                 short_display_template=f"{EntityPrefix.TAX_PERIOD}-{{month}}-{{year}}",
                 display_template="{month}/{year}",
-                subtitle_template="{status}",
+                subtitle_template="{get_status_display}",
                 extra_info_template="",
                 # TaxPeriod se muestra en AccountingClosuresClientView
                 list_url="/accounting/closures",

@@ -128,7 +128,7 @@ class TreasuryConfig(AppConfig):
                 search_fields=("loan_number", "lender__name"),
                 short_display_template=f"{EntityPrefix.BANK_LOAN}-{{loan_number}}",
                 display_template=f"{EntityPrefix.BANK_LOAN}-{{loan_number}}",
-                subtitle_template="{lender.name} · {status}",
+                subtitle_template="{lender.name} · {get_status_display}",
                 extra_info_template="{principal}",
                 list_url="/treasury/bank-center",
                 permission="treasury.view_bankloan",
@@ -161,7 +161,7 @@ class TreasuryConfig(AppConfig):
                 short_display_template=f"{EntityPrefix.CREDIT_CARD_STMT}-{{id}}",
                 display_template=f"{EntityPrefix.CREDIT_CARD_STMT}-{{id}}",
                 subtitle_template="{card_account.name} · {period_month}/{period_year}",
-                extra_info_template="{status}",
+                extra_info_template="{get_status_display}",
                 list_url="/treasury/bank-center",
                 permission="treasury.view_creditcardstatement",
             )
@@ -212,7 +212,7 @@ class TreasuryConfig(AppConfig):
                 short_display_template=f"{EntityPrefix.LOAN_INSTALLMENT}-{{id}}",
                 display_template=f"{EntityPrefix.LOAN_INSTALLMENT}-{{id}}",
                 subtitle_template="{loan.loan_number} · Cuota {number}",
-                extra_info_template="{total_amount} · {status}",
+                extra_info_template="{total_amount} · {get_status_display}",
                 list_url="/treasury/bank-center",
                 permission="treasury.view_loaninstallment",
             )
@@ -233,7 +233,7 @@ class TreasuryConfig(AppConfig):
                 short_display_template=f"{EntityPrefix.CREDIT_LINE}-{{code}}",
                 display_template=f"{EntityPrefix.CREDIT_LINE}-{{code}}",
                 subtitle_template="{treasury_account.name} · {credit_limit}",
-                extra_info_template="{status}",
+                extra_info_template="{get_status_display}",
                 list_url="/treasury/bank-center",
                 permission="treasury.view_creditline",
             )
@@ -249,7 +249,7 @@ class TreasuryConfig(AppConfig):
                 short_display_template=f"{EntityPrefix.POS_SESSION}-{{id}}",
                 display_template=f"{EntityPrefix.POS_SESSION}-{{id}}",
                 subtitle_template="{terminal.name}",
-                extra_info_template="{status}",
+                extra_info_template="{get_status_display}",
                 list_url="/sales/sessions",
                 permission="treasury.view_possession",
             )

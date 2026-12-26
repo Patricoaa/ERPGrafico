@@ -39,7 +39,7 @@ class BillingConfig(AppConfig):
                 short_display_template=f"{EntityPrefix.INVOICE_FACTURA}-{{number}}",
                 display_template="{dte_type} {number}",
                 subtitle_template="{partner_name}",
-                extra_info_template="{status}",
+                extra_info_template="{get_status_display}",
                 # ADR-0089: módulo Facturación fusionado en Ventas/Compras
                 list_url="/sales/dtes",
                 permission="billing.view_invoice",
