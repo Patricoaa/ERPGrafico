@@ -45,11 +45,11 @@ Definidos en `:root` de `globals.css`. Son la única fuente de verdad para el pa
 
 | Token | Default (compact) | Descripción |
 |-------|-------------------|-------------|
-| `--table-cell-py` | `0.5rem` (py-2) | Padding vertical de celda |
+| `--table-cell-py` | `0.375rem` (py-1.5, ADR-0245) | Padding vertical de celda |
 | `--table-cell-px` | `0.75rem` (px-3) | Padding horizontal de celda |
 | `--table-header-py` | `0.25rem` (py-1) | Padding vertical de cabecera |
 | `--table-header-px` | `0.5rem` (px-2) | Padding horizontal de cabecera |
-| `--table-header-h` | `2.25rem` (~h-9) | Altura de cabecera |
+| `--table-header-h` | `2rem` (h-8, ADR-0245) | Altura de cabecera |
 | `--table-row-hover` | `oklch(var(--muted-raw) / 0.5)` | Fondo hover de fila |
 | `--table-header-bg` | `transparent` | Fondo de cabecera |
 | `--table-footer-bg` | `oklch(var(--muted-raw) / 0.5)` | Fondo de footer |
