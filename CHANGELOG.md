@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.357](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.356...v0.4.357) (2026-12-26)
+
+
+### 🚀 Maintenance
+
+* **formato:** porcentajes con coma decimal en todo el frontend (P2-6) ([0a11706](https://github.com/Patricoaa/ERPGrafico/commit/0a11706a6ad023877b5bb3a602d7ab814b167d0e))
+
+
+### 🐛 Bug Fixes
+
+* **densidad:** filas de tabla de 32 px (P2-2, ADR-0245) ([534a27a](https://github.com/Patricoaa/ERPGrafico/commit/534a27ac5fbf814790887112030fdb6bc67213d4))
+* **movil:** acciones apiladas y tarjetas por defecto a 390 px (P2-7) ([fd4cac0](https://github.com/Patricoaa/ERPGrafico/commit/fd4cac009745b577fb7999b37237d7a0b8f81544))
+
 ### [0.4.356](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.355...v0.4.356) (2026-12-26)
 
 
