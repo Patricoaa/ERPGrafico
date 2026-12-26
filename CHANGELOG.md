@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.376](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.375...v0.4.376) (2026-12-26)
+
+
+### ✨ Features
+
+* **ui:** la analítica usa el tamaño de Configuración Global y Perfil (ADR-0250) ([810ef54](https://github.com/Patricoaa/ERPGrafico/commit/810ef5408fac837b39927d7e24b7ab5847690364))
+
 ### [0.4.375](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.374...v0.4.375) (2026-12-26)
 
 
