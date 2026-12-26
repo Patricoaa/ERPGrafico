@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event"
 import { describe, expect, it, vi, beforeEach } from "vitest"
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { useEffect } from "react"
@@ -48,10 +49,10 @@ describe("ProductPriceEditor", () => {
         expect(screen.getAllByRole("table")).toHaveLength(1)
         const rows = within(screen.getByRole("table")).getAllByRole("row").filter((r) => r.closest("tbody"))
         const cells = within(rows[0]).getAllByRole("cell")
-        expect(within(cells[1]).getByText("Precio base")).toBeTruthy()
-        expect(within(cells[1]).queryByRole("radio")).toBeNull()
+        expect(within(cells[0]).getByText("Precio base")).toBeTruthy()
+        expect(within(cells[0]).queryByRole("radio")).toBeNull()
         // El modo vive en la columna Condición, como toggle group segmentado.
-        const mode = within(cells[2]).getByRole("radiogroup", { name: "Modo del precio base" })
+        const mode = within(cells[1]).getByRole("radiogroup", { name: "Modo del precio base" })
         expect(mode).toHaveAttribute("data-variant", "segmented")
         expect(within(mode).getByRole("radio", { name: "Fijo" })).toBeTruthy()
         expect(within(rows[1]).getByText("Mayorista")).toBeTruthy()
@@ -63,6 +64,13 @@ describe("ProductPriceEditor", () => {
         render(<Harness />)
         fireEvent.change(screen.getByRole("spinbutton", { name: "Precio base bruto" }), { target: { value: "2000" } })
         expect(values().base).toMatchObject({ mode: "FIXED", gross: 2000 })
+    })
+
+    it("el neto y el IVA de la base se ven solo al pasar sobre el precio", async () => {
+        render(<Harness />)
+        expect(screen.queryByText(/IVA/)).toBeNull()
+        await userEvent.hover(screen.getByRole("spinbutton", { name: "Precio base bruto" }))
+        expect(await screen.findByRole("tooltip")).toHaveTextContent(/Neto .* · IVA \d+%/)
     })
 
     it("Abierto oculta las reglas, deshabilita agregar y muestra el texto de venta", () => {

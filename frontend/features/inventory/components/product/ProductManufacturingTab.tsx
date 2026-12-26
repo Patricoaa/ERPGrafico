@@ -1,19 +1,18 @@
-/* eslint-disable no-restricted-syntax */
 "use client"
 
 import { type UoM, type Product } from "@/types/entities"
-import { ActionConfirmModal, FormLineItemsTable, FormStack, Badge, Section, fadeInClass } from '@/components/shared'
+import { DataCell, FormLineItemsTable, FormStack, Badge, Section, fadeInClass } from '@/components/shared'
 import { FormField } from "@/components/ui/form"
 
-import { Button } from "@/components/ui/button"
 import {TableRow, TableBody, TableCell} from "@/components/ui/table"
-import {Package, Layers, Clock, Settings2, Monitor, Printer, Scissors, Trash2, Warehouse} from "lucide-react"
+import {Archive, Package, Layers, Clock, Settings2, Monitor, Printer, Scissors, Trash2, Warehouse} from "lucide-react"
 import { type UseFormReturn } from "react-hook-form"
 import { type ProductFormValues } from "./schema"
 import { type ProductInitialData } from "@/types/forms"
 import { cn } from "@/lib/utils"
 import { Switch } from "@/components/ui/switch"
 
+import { BomRemovalModal, type BomRemoval } from "./BomRemovalModal"
 import { VariantBomsSection } from "./VariantBomsSection"
 import { VariantSharedPanel } from "./VariantSharedPanel"
 import { useBOMs } from "../../hooks/useBOMs"
@@ -37,10 +36,10 @@ interface ProductManufacturingTabProps {
 }
 
 export function ProductManufacturingTab({ form, initialData, disabled = false }: ProductManufacturingTabProps) {
-    const { boms, isBOMsLoading, refetch, deleteBom, toggleActive } = useBOMs({ product_id: initialData?.id })
+    const { boms, isBOMsLoading, refetch, deleteBom, archiveBom, toggleActive } = useBOMs({ product_id: initialData?.id })
     const [isBomModalOpen, setIsBomModalOpen] = useState(false)
     const [bomToEdit, setBomToEdit] = useState<BOM | undefined>(undefined)
-    const [confirmDeleteBomId, setConfirmDeleteBomId] = useState<number | undefined>(undefined)
+    const [removal, setRemoval] = useState<BomRemoval | null>(null)
 
     const hasBom = form.watch("has_bom")
     const isExpress = form.watch("allows_immediate_delivery")
@@ -178,7 +177,7 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                             </div>
                         ) : (
                             <FormLineItemsTable
-
+                                frame="none"
                                 onAdd={() => {
                                     setBomToEdit(undefined)
                                     setIsBomModalOpen(true)
@@ -188,7 +187,7 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                                     { header: "Nombre de la LdM", width: "w-1/2", align: "left" },
                                     { header: "Componentes", width: "w-1/4", align: "center" },
                                     { header: "Vigente", width: "w-24", align: "center" },
-                                    { header: "", width: "w-16" },
+                                    { header: "", width: "w-28" },
                                 ]}
                             >
                                 <TableBody>
@@ -222,29 +221,11 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                                                 </div>
                                             </TableCell>
                                             <TableCell className="p-3 align-middle text-right">
-                                                <div className="flex items-center justify-end gap-1">
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        className="h-control-sm w-8 text-muted-foreground hover:text-primary hover:bg-primary/10"
-                                                        onClick={() => {
-                                                            setBomToEdit(bom)
-                                                            setIsBomModalOpen(true)
-                                                        }}
-                                                    >
-                                                        <Edit className="h-4 w-4" />
-                                                    </Button>
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        className="h-control-sm w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                                                        onClick={() => bom.id != null && setConfirmDeleteBomId(bom.id)}
-                                                    >
-                                                        <Trash2 className="h-4 w-4" />
-                                                    </Button>
-                                                </div>
+                                                <DataCell.ActionGroup>
+                                                    <DataCell.Action icon={Edit} title={`Editar ${bom.name}`} disabled={disabled} onClick={() => { setBomToEdit(bom); setIsBomModalOpen(true) }} />
+                                                    {bom.active && <DataCell.Action icon={Archive} title={`Archivar ${bom.name}`} disabled={disabled} onClick={() => setRemoval({ action: "archive", bom })} />}
+                                                    <DataCell.Action icon={Trash2} title={`Eliminar ${bom.name}`} disabled={disabled} onClick={() => setRemoval({ action: "delete", bom })} />
+                                                </DataCell.ActionGroup>
                                             </TableCell>
                                         </TableRow>
                                     ))}
@@ -284,19 +265,7 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                     </Suspense>
                 )}
 
-                <ActionConfirmModal
-                    open={confirmDeleteBomId !== undefined}
-                    onOpenChange={(open) => { if (!open) setConfirmDeleteBomId(undefined) }}
-                    onConfirm={async () => {
-                        if (confirmDeleteBomId !== undefined) {
-                            await deleteBom(confirmDeleteBomId)
-                        }
-                    }}
-                    title="Eliminar LdM"
-                    description="¿Eliminar esta LdM? Esta acción no se puede deshacer."
-                    variant="destructive"
-                    confirmText="Eliminar"
-                />
+                <BomRemovalModal removal={removal} onClose={() => setRemoval(null)} onArchive={archiveBom} onDelete={deleteBom} />
             </FormStack>
         </div>
     )

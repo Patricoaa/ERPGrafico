@@ -4,6 +4,7 @@ import { productVariantEntity } from "./productVariant.entity"
 
 /** Variantes en la ficha de su plantilla: el nombre (ADR-0238) se edita fila por fila. */
 export const productVariantEditable = (isRenaming: (variant: Product) => boolean) => defineEditable(productVariantEntity, {
+    frame: "none",
     rowKey: (v) => v.id,
     context: [],
     trailing: ["sku", "attributes", "price", "availability", "missing"],

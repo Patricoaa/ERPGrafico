@@ -173,6 +173,8 @@ All recorded in `component-entity-view.md`; each approved at its Gate D (`docs/5
 
 > **Fila extendida (2026-12-25).** `EditableCollection` acepta `detail: { open, render }`: bajo cada fila cuya clave está en `open` se pinta una fila con `render(row)`, para datos que no caben en una celda. Quien usa la tabla decide qué filas se abren. Lo usa «Existencias y códigos» de las variantes (#851).
 
+> **Tablas sin marco (2026-12-26).** `defineEditable` acepta `frame: "none"` y `FormLineItemsTable` la prop `frame="none"`: la tabla va sin borde ni esquinas redondeadas, igual que una `Collection` embebida (ADR-0137). Por defecto sigue `card`. Lo usan las tablas de la ficha de producto (#851).
+
 ## Alternatives considered
 
 - **A. Single declarative schema + one generic `<EntityCollection>`.** Scored 80/100. Rejected because it moves the 57-prop monolith into configuration keys (anti-goal 1) and leaves specific cases without a path.

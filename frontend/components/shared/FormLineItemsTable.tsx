@@ -74,6 +74,8 @@ export interface FormLineItemsTableProps {
 
     // ── Misc ─────────────────────────────────────────────
     className?: string
+    /** Outline of the table. `none` = bare, for tables inside a drawer. Default `card`. */
+    frame?: "card" | "none"
     /** When true, renders placeholder rows and applies shimmer effect */
     isLoading?: boolean
 }
@@ -141,6 +143,7 @@ export function FormLineItemsTable({
     disabledAdd = false,
     footer,
     className,
+    frame = "card",
     isLoading = false,
 }: FormLineItemsTableProps) {
     const showFooter = !hideAddButton || footer
@@ -167,7 +170,7 @@ export function FormLineItemsTable({
             )}
 
             {/* ── Table shell — always rendered ── */}
-            <div className="surface-panel overflow-hidden bg-card/30">
+            <div className={cn("overflow-hidden", frame === "card" && "surface-panel bg-card/30")}>
                 <SkeletonShell isLoading={isLoading} ariaLabel="Cargando tabla de líneas" className="w-full">
                     <Table>
                         <TableHeader>

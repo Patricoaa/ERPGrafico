@@ -44,7 +44,7 @@ export function BomVersionsPanel({ name, versions, disabled, onActivate, onEdit,
                                 </span>
                             </label>
                             <DataCell.Action icon={Pencil} title={`Editar ${bom.name}`} disabled={disabled} onClick={() => onEdit(bom)} />
-                            {!bom.active && <DataCell.Action icon={Trash2} title={`Borrar ${bom.name}`} disabled={disabled} onClick={() => onDelete(bom)} />}
+                            <DataCell.Action icon={Trash2} title={`Eliminar ${bom.name}`} disabled={disabled} onClick={() => onDelete(bom)} />
                         </div>
                     ))}
                 </RadioGroup>

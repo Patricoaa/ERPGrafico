@@ -6,6 +6,7 @@ import { variantStorageEntity } from "./variantStorage.entity"
  * Los demás códigos, la bodega y el proveedor van en la fila extendida.
  */
 export const variantStorageEditable = defineEditable(variantStorageEntity, {
+    frame: "none",
     rowKey: (r) => r.key,
     context: ["name"],
     trailing: ["more", "onHand", "reserved", "available"],

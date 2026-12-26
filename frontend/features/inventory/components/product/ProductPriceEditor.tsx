@@ -12,6 +12,7 @@ import { TableBody, TableCell, TableRow } from "@/components/ui/table"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { ActionConfirmModal, FormLineItemsTable, IconButton, MoneyDisplay, StatusBadge } from "@/components/shared"
 import { Input } from "@/components/ui/input"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useVatRate } from "@/hooks/useVatRate"
 import { cn } from "@/lib/utils"
 import { netFromGross } from "@/lib/vat"
@@ -178,6 +179,7 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
     return (
         <div className="space-y-6">
             <FormLineItemsTable
+                frame="none"
                 icon={Tags}
                 title="Precio de venta"
                 subtitle={isOpenPrice ? "Abierto" : fields.length ? `${fields.length} ${fields.length === 1 ? "regla" : "reglas"}` : undefined}
@@ -188,9 +190,8 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
             >
                 <TableBody>
                     <TableRow className="bg-primary/[0.03] hover:bg-primary/[0.03]">
-                        <TableCell className="p-2" />
-                        <TableCell className="p-2 text-left">
-                            <span className="font-medium">Precio base</span>
+                        <TableCell colSpan={2} className="px-3 py-2 text-left">
+                            <span className="text-sm font-semibold">Precio base</span>
                             <p className="text-xs text-muted-foreground">
                                 {uomName(productUomId) ? `${uomName(productUomId)} · toda cantidad` : "Toda cantidad"}
                             </p>
@@ -208,25 +209,29 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
                             {isOpenPrice ? (
                                 <span className="text-sm text-muted-foreground">Se pide en la venta</span>
                             ) : (
-                                <div className="ml-auto flex w-36 flex-col items-end gap-1">
-                                    <Input
-                                        aria-label="Precio base bruto"
-                                        aria-invalid={!!baseError}
-                                        type="number"
-                                        step="1"
-                                        className="h-control-sm text-right"
-                                        value={gross ? String(gross) : ""}
-                                        onBlur={baseField.onBlur}
-                                        onChange={(e) => {
-                                            const value = Math.round(Number(e.target.value) || 0)
-                                            lastGross.current = value
-                                            baseField.onChange({ ...baseId, mode: "FIXED", gross: value })
-                                        }}
-                                    />
-                                    <span className="text-xs text-muted-foreground">
-                                        Neto <MoneyDisplay amount={net} inline /> · IVA {rate}% <MoneyDisplay amount={gross - net} inline />
-                                    </span>
-                                </div>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Input
+                                            aria-label="Precio base bruto"
+                                            aria-invalid={!!baseError}
+                                            type="number"
+                                            step="1"
+                                            className="ml-auto h-control-sm w-36 text-right"
+                                            value={gross ? String(gross) : ""}
+                                            onBlur={baseField.onBlur}
+                                            onChange={(e) => {
+                                                const value = Math.round(Number(e.target.value) || 0)
+                                                lastGross.current = value
+                                                baseField.onChange({ ...baseId, mode: "FIXED", gross: value })
+                                            }}
+                                        />
+                                    </TooltipTrigger>
+                                    {gross > 0 && (
+                                        <TooltipContent>
+                                            Neto <MoneyDisplay amount={net} inline /> · IVA {rate}% <MoneyDisplay amount={gross - net} inline />
+                                        </TooltipContent>
+                                    )}
+                                </Tooltip>
                             )}
                         </TableCell>
                         <TableCell className="p-2 text-center">Siempre</TableCell>
@@ -235,7 +240,7 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
                     </TableRow>
                     {(baseError || sectionError) && (
                         <TableRow className="hover:bg-transparent">
-                            <TableCell colSpan={PRICE_COLUMNS.length} className="px-2 pb-2 pt-0">
+                            <TableCell colSpan={PRICE_COLUMNS.length} className="px-3 pb-2 pt-0">
                                 <p role="alert" className="text-sm font-medium text-destructive">{sectionError ?? baseError}</p>
                             </TableCell>
                         </TableRow>
@@ -324,7 +329,7 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
             {!isOpenPrice && inherited.length > 0 && (
                 <section className="space-y-2">
                     <h3 className="text-sm font-semibold">Heredadas</h3>
-                    <ul className="divide-y divide-border rounded-md border border-border">
+                    <ul className="divide-y divide-border border-y border-border">
                         {inherited.map((rule) => (
                             <li key={`${rule.scope}-${rule.id}`} className="flex items-center gap-4 px-3 py-2 text-sm text-muted-foreground">
                                 <span className="w-24 shrink-0 text-xs uppercase tracking-wide">
