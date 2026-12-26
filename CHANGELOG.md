@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.362](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.361...v0.4.362) (2026-12-26)
+
+
+### ✨ Features
+
+* **produccion:** contadores y filtros de «mi trabajo» (A2) y ADR-0246 «Hoy» (A1) ([8d2eafe](https://github.com/Patricoaa/ERPGrafico/commit/8d2eafe116d2c9039fa9beaed109dfa8f47fa9e3))
+
 ### [0.4.361](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.360...v0.4.361) (2026-12-26)
 
 
