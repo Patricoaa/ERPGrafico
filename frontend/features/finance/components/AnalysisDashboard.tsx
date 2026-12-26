@@ -1,24 +1,14 @@
 "use client"
 
 import React, { useState } from "react"
-import dynamic from "next/dynamic"
 import type { DateRange } from "react-day-picker"
 import { startOfYear, subYears } from "date-fns"
 import { useServerDate } from "@/hooks/useServerDate"
-import { CardSkeleton } from "@/components/shared"
+import { BIAnalyticsDashboard } from "@/features/finance/components/BIAnalyticsDashboard"
+import { RatiosDashboard } from "@/features/finance/components/RatiosDashboard"
 import { MappingConfigModal } from "@/features/finance/components/MappingConfigModal"
 import { useMappingDrawer } from "@/features/finance/hooks/useMappingDrawer"
 import { FadeIn, ReportToolbar } from '@/components/shared'
-
-const RatiosDashboard = dynamic(() => import("@/features/finance/components/RatiosDashboard").then(mod => mod.RatiosDashboard), {
-    ssr: false,
-    loading: () => <CardSkeleton variant="grid" count={4} />
-})
-
-const BIAnalyticsDashboard = dynamic(() => import("@/features/finance/components/BIAnalyticsDashboard").then(mod => mod.BIAnalyticsDashboard), {
-    ssr: false,
-    loading: () => <CardSkeleton variant="grid" count={4} />
-})
 
 interface AnalysisDashboardProps {
     activeTab: string

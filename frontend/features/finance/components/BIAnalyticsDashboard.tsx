@@ -2,6 +2,7 @@
 
 import type React from 'react';
 import { useBIAnalytics } from "../hooks/useBIAnalytics";
+import { AnalysisErrorView } from "./AnalysisErrorView";
 import { Factory, Package, ShoppingCart, TrendingUp, Users, Truck } from 'lucide-react';
 import { EmptyState, MoneyDisplay, PieChart, BarChart, LineChart, SkeletonShell, Metric, MetricStrip, StaleDataBanner, ChartCard } from '@/components/shared';
 import { useMemo } from "react";
@@ -77,16 +78,18 @@ export const BIAnalyticsDashboard: React.FC<BIAnalyticsDashboardProps> = ({ date
         ...(compDate?.from && { start_date: format(compDate.from, 'yyyy-MM-dd') }),
     } : undefined
 
-    const { data, isLoading, isError } = useBIAnalytics(params)
+    const { data, isLoading, isError, error, refetch } = useBIAnalytics(params)
     const { data: compData } = useBIAnalytics(compParams)
     const palette = useMemo(() => getChartPalette(), []);
 
+    if (!data && isError) return <AnalysisErrorView error={error} onRetry={() => { void refetch() }} />;
     if (!data && !isLoading) return <EmptyState context="finance" variant="compact" description="No hay datos disponibles para el período seleccionado" />;
 
+    // Series con datos de relleno: los gráficos se montan durante la carga y su librería baja mientras llegan los datos (ADR-0247).
     const PLACEHOLDER: BIAnalyticsData = { 
-        sales: { total_sales: 0, prev_total_sales: 0, sales_count: 0, growth: 0, monthly_trend: [], top_customers: [], sales_by_channel: [], pending_deliveries: 0, invoiced_period: 0 }, 
-        purchasing: { purchase_total: 0, purchase_count: 0, status_distribution: [], top_suppliers: [] },
-        inventory: { total_value: 0, item_count: 0, stock_distribution: [] }, 
+        sales: { total_sales: 0, prev_total_sales: 0, sales_count: 0, growth: 0, monthly_trend: [{ month: "1", sales: 1 }, { month: "2", sales: 1 }], top_customers: [{ name: "————————", amount: 1 }], sales_by_channel: [], pending_deliveries: 0, invoiced_period: 0 }, 
+        purchasing: { purchase_total: 0, purchase_count: 0, status_distribution: [], top_suppliers: [1, 2, 3].map(() => ({ name: "————————————", amount: 1 })) },
+        inventory: { total_value: 0, item_count: 0, stock_distribution: [1, 2, 3, 4].map((n) => ({ category: `———————— ${n}`, value: 1, items: 1 })) }, 
         production: { total_wo: 0, finished_wo: 0, in_progress_wo: 0, efficiency: 0, stage_distribution: [] },
         billing: { ar_total: 0, ap_total: 0 },
         treasury: { cash_inbound: 0, cash_outbound: 0, net_cash_flow: 0, cash_flow_trend: [] },
