@@ -302,6 +302,7 @@ class ProductViewSet(
                 can_be_sold=params.get("can_be_sold"),
                 can_be_purchased=params.get("can_be_purchased"),
                 is_active=params.get("is_active"),
+                has_variants=params.get("has_variants"),
                 price_field=params.get("price_field", "sale"),
             )
         )

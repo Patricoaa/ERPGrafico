@@ -58,7 +58,7 @@ function DrillProbe({ scope }: { scope: string }) {
     )
 }
 
-function Screen({ action = <Button>Nueva nota</Button>, extraActions }: { action?: ReactNode; extraActions?: readonly ToolbarExtraAction[] }) {
+function Screen({ action = <Button>Nueva nota</Button>, extraActions, filtered }: { action?: ReactNode; extraActions?: readonly ToolbarExtraAction[]; filtered?: boolean }) {
     const query = useCollectionQuery(noteEntity)
     const analytics = useCollectionAnalytics("resumen")
     const collection = useEntityCollection(noteEntity, { rows, rowCount: 2 }, { pagination: { mode: "none" }, sorting: query.sorting, groupBy: query.groupBy })
@@ -66,7 +66,7 @@ function Screen({ action = <Button>Nueva nota</Button>, extraActions }: { action
         <Collection.Root collection={collection} query={query} analytics={analytics} label="Notas de venta">
             <Collection.Toolbar action={action} extraActions={extraActions} />
             <Collection.View table={noteViews.table} />
-            <Collection.Analytics>
+            <Collection.Analytics filtered={filtered}>
                 <DrillProbe scope={analytics.scope} />
             </Collection.Analytics>
         </Collection.Root>
@@ -87,13 +87,13 @@ function stubViewport(mobile: boolean) {
 
 afterEach(() => vi.unstubAllGlobals())
 
-function setup(search = "", options?: { action?: ReactNode; extraActions?: readonly ToolbarExtraAction[]; mobile?: boolean }) {
+function setup(search = "", options?: { action?: ReactNode; extraActions?: readonly ToolbarExtraAction[]; mobile?: boolean; filtered?: boolean }) {
     window.localStorage.clear()
     if (options?.mobile !== undefined) stubViewport(options.mobile)
     const onUrlUpdate = vi.fn<(event: UrlUpdateEvent) => void>()
     render(
         <NuqsTestingAdapter searchParams={search} onUrlUpdate={onUrlUpdate} hasMemory>
-            <Screen action={options?.action} extraActions={options?.extraActions} />
+            <Screen action={options?.action} extraActions={options?.extraActions} filtered={options?.filtered} />
         </NuqsTestingAdapter>,
     )
     const url = () => onUrlUpdate.mock.lastCall?.[0].searchParams ?? new URLSearchParams(search)
@@ -317,6 +317,12 @@ describe("Analytics modal scope and drill-down (ADR-0158 stage 3c)", () => {
             expect(within(dialog).queryByRole("button", { name: "Analizar sin filtros" })).toBeNull()
         },
     )
+
+    it("announces no filter when the panel always covers everything (`filtered={false}`)", async () => {
+        setup("status=DRAFT&analytics=resumen", { filtered: false })
+        const dialog = await screen.findByRole("dialog")
+        expect(within(dialog).queryByRole("group", { name: "Alcance de la analítica" })).toBeNull()
+    })
 
     it("does not name a view the filters no longer match", async () => {
         setup("status=DRAFT&analytics=resumen")

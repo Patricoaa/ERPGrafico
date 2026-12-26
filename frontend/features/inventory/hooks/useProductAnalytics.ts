@@ -32,6 +32,7 @@ export function useProductAnalytics(params: ProductAnalyticsParams = {}, enabled
         params.can_be_sold ?? null,
         params.can_be_purchased ?? null,
         params.is_active ?? null,
+        params.has_variants ?? null,
         params.price_field ?? "sale",
     ], [params])
 

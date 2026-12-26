@@ -105,8 +105,6 @@ export function UnbilledChargesClientView({
     const summary: UnbilledSummary | undefined = result?.summary
     const forecast = result?.forecast
 
-    const analyticsData = useUnbilledAnalyticsData(charges, upcomingInstallments, forecast, summary, null, granularity)
-
     const mergedRows = useMemo(
         () => mapToUnbilledItemRows(charges, upcomingInstallments),
         [charges, upcomingInstallments],
@@ -122,6 +120,18 @@ export function UnbilledChargesClientView({
             (!needle || [r.partnerName, r.purchaseOrderDisplayId, r.reference, r.amount].some(v => String(v ?? "").toLowerCase().includes(needle))),
         )
     }, [mergedRows, search.filters])
+
+    // ADR-0158 §5.7: the analytics follow the list's filters unless the scope is "all" (of this page's bank).
+    const unfiltered = analyticsUi.open && analyticsUi.scope === "all"
+    const { data: allResult } = useUnbilledCharges({ bankId, enabled: unfiltered && creditCardAccounts.length > 0 })
+    const analyticsSource = useMemo(() => unfiltered && allResult
+        ? { charges: allResult.charges, installments: allResult.upcoming_installments }
+        : {
+            charges: filteredRows.flatMap(r => r.originalPendingCharge ?? []),
+            installments: filteredRows.flatMap(r => r.originalInstallment ?? []),
+        }, [unfiltered, allResult, filteredRows])
+    const analyticsForecast = unfiltered && allResult ? allResult.forecast : forecast
+    const analyticsData = useUnbilledAnalyticsData(analyticsSource.charges, analyticsSource.installments, analyticsForecast, summary, null, granularity)
 
     // Inject currency so f.money per-row accessor can read it
     const rows: UnbilledItemRow[] = useMemo(
@@ -168,12 +178,12 @@ export function UnbilledChargesClientView({
 
     const chargeTypeDisplayMap = useMemo(() => {
         const map = new Map<string, string>()
-        for (const c of charges) {
+        for (const c of analyticsSource.charges) {
             const key = c.charge_type || 'OTHER'
             if (!map.has(key)) map.set(key, c.charge_type_display || key)
         }
         return map
-    }, [charges])
+    }, [analyticsSource])
 
     const chargeTypeSummary = useMemo(() => {
         const colorMap = new Map(analyticsData.chargeTypeDistribution.map(d => [d.id, d.color]))
@@ -195,7 +205,7 @@ export function UnbilledChargesClientView({
     )
     const totalInstCount = analyticsData.upcomingInstallments.length
 
-    const usedPercent = forecast?.credit_limit ? (parseFloat(forecast.total_used) / parseFloat(forecast.credit_limit)) * 100 : 0
+    const usedPercent = analyticsForecast?.credit_limit ? (parseFloat(analyticsForecast.total_used) / parseFloat(analyticsForecast.credit_limit)) * 100 : 0
 
     // Conserva la tabla como vista de entrada; `?view=` y la preferencia guardada mandan.
     const { view, onViewChange } = useCollectionViewMode("treasury.unbilledcharge", "table")
@@ -281,13 +291,13 @@ export function UnbilledChargesClientView({
                                             {
                                                 id: 'cupo-kpis',
                                                 fillRemaining: false,
-                                                content: forecast?.credit_limit ? {
+                                                content: analyticsForecast?.credit_limit ? {
                                                     type: 'custom',
                                                     render: (
                                                         <MetricStrip label="Cupo de la tarjeta">
-                                                            <Metric label="Límite de Crédito" value={formatMoney(parseFloat(forecast.credit_limit))} />
-                                                            <Metric label="Total Usado" value={formatMoney(parseFloat(forecast.total_used))} tone="warning" />
-                                                            <Metric label="Disponible" value={formatMoney(parseFloat(forecast.available_credit ?? '0'))} tone="success" />
+                                                            <Metric label="Límite de Crédito" value={formatMoney(parseFloat(analyticsForecast.credit_limit))} />
+                                                            <Metric label="Total Usado" value={formatMoney(parseFloat(analyticsForecast.total_used))} tone="warning" />
+                                                            <Metric label="Disponible" value={formatMoney(parseFloat(analyticsForecast.available_credit ?? '0'))} tone="success" />
                                                             <Metric label="% Usado" value={`${formatPercent(usedPercent, 1)}`} tone="destructive" />
                                                         </MetricStrip>
                                                     ),

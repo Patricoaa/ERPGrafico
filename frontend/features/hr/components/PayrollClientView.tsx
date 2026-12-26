@@ -29,7 +29,10 @@ export function PayrollClientView() {
 
     const [granularity, setGranularity] = useState<Granularity>("month")
     const analyticsUi = useCollectionAnalytics("resumen")
-    const analyticsData = usePayrollAnalyticsData(payrolls, granularity)
+    // ADR-0158 §5.7: the analytics follow the list's filters unless the scope is "all".
+    const unfiltered = analyticsUi.open && analyticsUi.scope === "all"
+    const all = usePayrolls(undefined, { enabled: unfiltered })
+    const analyticsData = usePayrollAnalyticsData(unfiltered && !all.isLoading ? all.payrolls : payrolls, granularity)
     const analyticsScreen = useMemo(
         () => buildPayrollAnalyticsScreen(analyticsData, { activeTab: analyticsUi.tab, onTabChange: analyticsUi.onTabChange, granularity, onGranularityChange: setGranularity }),
         [analyticsData, analyticsUi.tab, analyticsUi.onTabChange, granularity],

@@ -113,7 +113,8 @@ export function PartnersClientView({
                     emptyTitle="Aún no hay socios"
                     onResetFilters={search.clearAll}
                 />
-                <Collection.Analytics>
+                {/* Shares of the company: always over every partner, whatever the list shows. */}
+                <Collection.Analytics filtered={false}>
                     <AnalyticsPanelContent {...analyticsScreen} />
                 </Collection.Analytics>
             </Collection.Root>

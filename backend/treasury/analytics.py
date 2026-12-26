@@ -46,41 +46,19 @@ class TreasuryMovementAnalyticsService:
     # ── Query building ──────────────────────────────────────────
 
     @staticmethod
-    def _base_queryset(
-        treasury_account: int | None = None,
-        bank: int | None = None,
-        movement_type: str | None = None,
-        payment_method: str | None = None,
-        amount_min: str | None = None,
-        amount_max: str | None = None,
-        date_from: str | None = None,
-        date_to: str | None = None,
-        months: int = 12,
-    ):
+    def _base_queryset(months: int = 12, **filters):
         """
-        Base TreasuryMovement queryset applying shared filters.
+        The movements the list shows for ``filters`` (its query params), minus the cancelled ones.
 
-        If ``date_from``/``date_to`` are provided they take precedence over the
-        rolling ``months`` window. Cancelled movements are always excluded.
+        ``date_from``/``date_to`` take precedence over the rolling ``months`` window.
         """
-        qs = TreasuryMovement.objects.exclude(status=TreasuryMovement.MovementStatus.CANCELLED)
-        if treasury_account is not None:
-            qs = qs.filter(Q(from_account_id=treasury_account) | Q(to_account_id=treasury_account))
-        if bank is not None:
-            qs = qs.filter(Q(from_account__bank_id=bank) | Q(to_account__bank_id=bank))
-        if movement_type:
-            qs = qs.filter(movement_type=movement_type)
-        if payment_method:
-            qs = qs.filter(payment_method=payment_method)
-        if amount_min:
-            qs = qs.filter(amount__gte=amount_min)
-        if amount_max:
-            qs = qs.filter(amount__lte=amount_max)
-        if date_from:
-            qs = qs.filter(date__gte=date_from)
-        if date_to:
-            qs = qs.filter(date__lte=date_to)
-        if not date_from and not date_to and months:
+        from .selectors import TreasuryMovementSelector
+
+        qs = TreasuryMovementSelector.list_treasury_movements(
+            TreasuryMovement.objects.exclude(status=TreasuryMovement.MovementStatus.CANCELLED),
+            filters,
+        )
+        if not filters.get("date_from") and not filters.get("date_to") and months:
             since = (now() - timedelta(days=months * 31)).date()
             qs = qs.filter(date__gte=since)
         return qs
@@ -136,7 +114,9 @@ class TreasuryMovementAnalyticsService:
             When(movement_type="INBOUND", then=F("to_account__name")),
             When(movement_type="CREDIT_LINE_REPAY", then=F("to_account__name")),
             When(movement_type="TRANSFER", then=F("from_account__name")),
-            When(movement_type="ADJUSTMENT", then=Coalesce("from_account__name", "to_account__name")),
+            When(
+                movement_type="ADJUSTMENT", then=Coalesce("from_account__name", "to_account__name")
+            ),
             default=F("from_account__name"),
             output_field=CharField(),
         )
@@ -147,14 +127,7 @@ class TreasuryMovementAnalyticsService:
     def get_flow_trend(
         granularity: str = "month",
         months: int = 12,
-        treasury_account: int | None = None,
-        bank: int | None = None,
-        movement_type: str | None = None,
-        payment_method: str | None = None,
-        amount_min: str | None = None,
-        amount_max: str | None = None,
-        date_from: str | None = None,
-        date_to: str | None = None,
+        **filters,
     ) -> list[dict]:
         """
         Movement count and amount by period and direction.
@@ -171,15 +144,8 @@ class TreasuryMovementAnalyticsService:
             }
         """
         qs = TreasuryMovementAnalyticsService._base_queryset(
-            treasury_account=treasury_account,
-            bank=bank,
-            movement_type=movement_type,
-            payment_method=payment_method,
-            amount_min=amount_min,
-            amount_max=amount_max,
-            date_from=date_from,
-            date_to=date_to,
             months=months,
+            **filters,
         ).annotate(
             period=TreasuryMovementAnalyticsService._period_annotation(granularity),
             direction=TreasuryMovementAnalyticsService._direction_annotation(),
@@ -232,14 +198,7 @@ class TreasuryMovementAnalyticsService:
     @staticmethod
     def get_direction_distribution(
         months: int = 12,
-        treasury_account: int | None = None,
-        bank: int | None = None,
-        movement_type: str | None = None,
-        payment_method: str | None = None,
-        amount_min: str | None = None,
-        amount_max: str | None = None,
-        date_from: str | None = None,
-        date_to: str | None = None,
+        **filters,
     ) -> list[dict]:
         """
         Movement count and amount grouped by direction.
@@ -254,21 +213,11 @@ class TreasuryMovementAnalyticsService:
             }
         """
         qs = TreasuryMovementAnalyticsService._base_queryset(
-            treasury_account=treasury_account,
-            bank=bank,
-            movement_type=movement_type,
-            payment_method=payment_method,
-            amount_min=amount_min,
-            amount_max=amount_max,
-            date_from=date_from,
-            date_to=date_to,
             months=months,
+            **filters,
         ).annotate(direction=TreasuryMovementAnalyticsService._direction_annotation())
 
-        rows = (
-            qs.values("direction")
-            .annotate(amount=Sum("amount"), count=Count("id"))
-        )
+        rows = qs.values("direction").annotate(amount=Sum("amount"), count=Count("id"))
 
         by_key = {row["direction"]: row for row in rows}
         labels = dict(TreasuryMovementAnalyticsService.DIRECTIONS)
@@ -289,14 +238,7 @@ class TreasuryMovementAnalyticsService:
     def get_account_distribution(
         limit: int = 10,
         months: int = 12,
-        treasury_account: int | None = None,
-        bank: int | None = None,
-        movement_type: str | None = None,
-        payment_method: str | None = None,
-        amount_min: str | None = None,
-        amount_max: str | None = None,
-        date_from: str | None = None,
-        date_to: str | None = None,
+        **filters,
     ) -> list[dict]:
         """
         Top-N treasury accounts by movement count, with in/out amounts.
@@ -312,15 +254,8 @@ class TreasuryMovementAnalyticsService:
             }
         """
         qs = TreasuryMovementAnalyticsService._base_queryset(
-            treasury_account=treasury_account,
-            bank=bank,
-            movement_type=movement_type,
-            payment_method=payment_method,
-            amount_min=amount_min,
-            amount_max=amount_max,
-            date_from=date_from,
-            date_to=date_to,
             months=months,
+            **filters,
         ).annotate(direction=TreasuryMovementAnalyticsService._direction_annotation())
 
         rows = (
@@ -351,14 +286,7 @@ class TreasuryMovementAnalyticsService:
     @staticmethod
     def get_payment_method_distribution(
         months: int = 12,
-        treasury_account: int | None = None,
-        bank: int | None = None,
-        movement_type: str | None = None,
-        payment_method: str | None = None,
-        amount_min: str | None = None,
-        amount_max: str | None = None,
-        date_from: str | None = None,
-        date_to: str | None = None,
+        **filters,
     ) -> list[dict]:
         """
         Movement count and amount grouped by payment method.
@@ -373,21 +301,11 @@ class TreasuryMovementAnalyticsService:
             }
         """
         qs = TreasuryMovementAnalyticsService._base_queryset(
-            treasury_account=treasury_account,
-            bank=bank,
-            movement_type=movement_type,
-            payment_method=payment_method,
-            amount_min=amount_min,
-            amount_max=amount_max,
-            date_from=date_from,
-            date_to=date_to,
             months=months,
+            **filters,
         )
 
-        rows = (
-            qs.values("payment_method")
-            .annotate(amount=Sum("amount"), count=Count("id"))
-        )
+        rows = qs.values("payment_method").annotate(amount=Sum("amount"), count=Count("id"))
 
         by_key = {row["payment_method"]: row for row in rows}
         result = []
@@ -406,14 +324,7 @@ class TreasuryMovementAnalyticsService:
     @staticmethod
     def get_type_distribution(
         months: int = 12,
-        treasury_account: int | None = None,
-        bank: int | None = None,
-        movement_type: str | None = None,
-        payment_method: str | None = None,
-        amount_min: str | None = None,
-        amount_max: str | None = None,
-        date_from: str | None = None,
-        date_to: str | None = None,
+        **filters,
     ) -> list[dict]:
         """
         Movement count and amount grouped by movement type.
@@ -428,21 +339,11 @@ class TreasuryMovementAnalyticsService:
             }
         """
         qs = TreasuryMovementAnalyticsService._base_queryset(
-            treasury_account=treasury_account,
-            bank=bank,
-            movement_type=movement_type,
-            payment_method=payment_method,
-            amount_min=amount_min,
-            amount_max=amount_max,
-            date_from=date_from,
-            date_to=date_to,
             months=months,
+            **filters,
         )
 
-        rows = (
-            qs.values("movement_type")
-            .annotate(amount=Sum("amount"), count=Count("id"))
-        )
+        rows = qs.values("movement_type").annotate(amount=Sum("amount"), count=Count("id"))
 
         by_key = {row["movement_type"]: row for row in rows}
         result = []
@@ -464,14 +365,7 @@ class TreasuryMovementAnalyticsService:
     def get_consolidated(
         granularity: str = "month",
         months: int = 12,
-        treasury_account: int | None = None,
-        bank: int | None = None,
-        movement_type: str | None = None,
-        payment_method: str | None = None,
-        amount_min: str | None = None,
-        amount_max: str | None = None,
-        date_from: str | None = None,
-        date_to: str | None = None,
+        **filters,
     ) -> dict:
         """
         Single response aggregating all treasury-movement analytics dimensions
@@ -492,59 +386,26 @@ class TreasuryMovementAnalyticsService:
         flow_trend = TreasuryMovementAnalyticsService.get_flow_trend(
             granularity=granularity,
             months=months,
-            treasury_account=treasury_account,
-            bank=bank,
-            movement_type=movement_type,
-            payment_method=payment_method,
-            amount_min=amount_min,
-            amount_max=amount_max,
-            date_from=date_from,
-            date_to=date_to,
+            **filters,
         )
         direction_distribution = TreasuryMovementAnalyticsService.get_direction_distribution(
             months=months,
-            treasury_account=treasury_account,
-            bank=bank,
-            movement_type=movement_type,
-            payment_method=payment_method,
-            amount_min=amount_min,
-            amount_max=amount_max,
-            date_from=date_from,
-            date_to=date_to,
+            **filters,
         )
         account_distribution = TreasuryMovementAnalyticsService.get_account_distribution(
             limit=10,
             months=months,
-            treasury_account=treasury_account,
-            bank=bank,
-            movement_type=movement_type,
-            payment_method=payment_method,
-            amount_min=amount_min,
-            amount_max=amount_max,
-            date_from=date_from,
-            date_to=date_to,
+            **filters,
         )
-        payment_method_distribution = TreasuryMovementAnalyticsService.get_payment_method_distribution(
-            months=months,
-            treasury_account=treasury_account,
-            bank=bank,
-            movement_type=movement_type,
-            payment_method=payment_method,
-            amount_min=amount_min,
-            amount_max=amount_max,
-            date_from=date_from,
-            date_to=date_to,
+        payment_method_distribution = (
+            TreasuryMovementAnalyticsService.get_payment_method_distribution(
+                months=months,
+                **filters,
+            )
         )
         type_distribution = TreasuryMovementAnalyticsService.get_type_distribution(
             months=months,
-            treasury_account=treasury_account,
-            bank=bank,
-            movement_type=movement_type,
-            payment_method=payment_method,
-            amount_min=amount_min,
-            amount_max=amount_max,
-            date_from=date_from,
-            date_to=date_to,
+            **filters,
         )
 
         by_key = {row["id"]: row for row in direction_distribution}
@@ -572,19 +433,9 @@ class TreasuryMovementAnalyticsService:
 
     @staticmethod
     def from_request_params(params):
-        granularity = params.get("granularity", "month")
-        months = int(params.get("months", "12"))
-        treasury_account = int(params["treasury_account"]) if params.get("treasury_account") else None
-        bank = int(params["bank"]) if params.get("bank") else None
+        filters = params.dict()
         return TreasuryMovementAnalyticsService.get_consolidated(
-            granularity=granularity,
-            months=months,
-            treasury_account=treasury_account,
-            bank=bank,
-            movement_type=params.get("movement_type"),
-            payment_method=params.get("payment_method"),
-            amount_min=params.get("amount_min"),
-            amount_max=params.get("amount_max"),
-            date_from=params.get("date_from"),
-            date_to=params.get("date_to"),
+            granularity=filters.pop("granularity", "month"),
+            months=int(filters.pop("months", "12")),
+            **filters,
         )

@@ -7,7 +7,7 @@ import { staleTime } from '@/lib/query-config'
 
 export const PAYROLLS_QUERY_KEY = ['hr', 'payrolls'] as const
 
-export function usePayrolls(filters?: FilterState) {
+export function usePayrolls(filters?: FilterState, { enabled = true }: { enabled?: boolean } = {}) {
     const query = useQuery({
         queryKey: [...PAYROLLS_QUERY_KEY, filters],
         queryFn: (): Promise<Payroll[]> => {
@@ -19,6 +19,7 @@ export function usePayrolls(filters?: FilterState) {
             if (filters?.date_to) params.date_to = filters.date_to
             return getPayrolls(Object.keys(params).length ? params : undefined)
         },
+        enabled,
         staleTime: staleTime.standard,
         placeholderData: (prev) => prev,
     })

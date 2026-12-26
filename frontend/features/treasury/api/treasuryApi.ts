@@ -58,7 +58,7 @@ import type {
     ManualSyncPayload,
 } from '../types'
 import type { BillChargesResponse } from '@/features/treasury/card-statements/types'
-import type { TcHubAnalyticsResponse } from '@/features/treasury/card-statements/analyticsTypes'
+import type { CardAnalyticsFilters, TcHubAnalyticsResponse } from '@/features/treasury/card-statements/analyticsTypes'
 import type {
     TreasuryMovementAnalyticsParams,
     TreasuryMovementAnalyticsResponse,
@@ -582,7 +582,7 @@ export const treasuryApi = {
     // ========== Card Analytics (decision-oriented hub) ==========
 
     getCardAnalytics: async (
-        params?: { card_account?: number; months?: number; granularity?: string },
+        params?: CardAnalyticsFilters & { months?: number; granularity?: string },
     ): Promise<TcHubAnalyticsResponse> => {
         const { data } = await api.get<TcHubAnalyticsResponse>('/treasury/card-statements/analytics/', { params })
         return data
@@ -612,6 +612,8 @@ export const treasuryApi = {
         }
         if (params?.date_from) cleanParams.date_from = params.date_from
         if (params?.date_to) cleanParams.date_to = params.date_to
+        if (params?.display_id) cleanParams.display_id = params.display_id
+        if (params?.search) cleanParams.search = params.search
         const { data } = await api.get<TreasuryMovementAnalyticsResponse>(
             '/treasury/movements/analytics/',
             { params: cleanParams },

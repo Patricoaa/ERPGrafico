@@ -82,6 +82,7 @@ export function ProductClientView({ createAction }: ProductClientViewProps) {
         can_be_sold: scoped.can_be_sold,
         can_be_purchased: scoped.can_be_purchased,
         is_active: scoped.is_active,
+        has_variants: scoped.has_variants,
     }
     // Figures over the whole filtered catalog, fetched only while the analytics view is open.
     const analyticsEnabled = analyticsUi.open
@@ -203,6 +204,9 @@ export function ProductClientView({ createAction }: ProductClientViewProps) {
                             category: scoped.category !== undefined ? String(scoped.category) : undefined,
                             product_type: scoped.product_type,
                             is_active: scoped.is_active !== undefined ? String(scoped.is_active) : undefined,
+                            can_be_sold: scoped.can_be_sold !== undefined ? String(scoped.can_be_sold) : undefined,
+                            can_be_purchased: scoped.can_be_purchased !== undefined ? String(scoped.can_be_purchased) : undefined,
+                            has_variants: scoped.has_variants !== undefined ? String(scoped.has_variants) : undefined,
                         }}
                         onSelectProduct={setSelectedStockProduct}
                         selectedProduct={selectedStockProduct}

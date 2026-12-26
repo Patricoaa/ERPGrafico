@@ -143,5 +143,6 @@ export interface ProductAnalyticsParams {
     can_be_sold?: string | boolean | null
     can_be_purchased?: string | boolean | null
     is_active?: string | boolean | null
+    has_variants?: string | boolean | null
     price_field?: "sale" | "cost" | null
 }

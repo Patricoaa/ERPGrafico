@@ -18,6 +18,8 @@ import { treasuryMovementEntity, treasuryMovementViews } from "@/features/treasu
 import { buildTreasuryMovementAnalyticsScreen } from "./treasuryMovementAnalyticsScreen"
 
 // Lazy load heavy components
+const ANALYTICS_MONTHS = 12
+
 const CashMovementModal = lazy(() => import("./CashMovementModal"))
 
 const DEFAULT_PAGE = { pageIndex: 0, pageSize: 50 }
@@ -80,8 +82,9 @@ export function TreasuryMovementsClientView({ createAction }: TreasuryMovementsC
     // ADR-0158 §5.7: the analytics follow the list's filters unless the scope is "all".
     const scoped: Record<string, string | undefined> = analyticsUi.scope === "all" ? {} : params
     const analyticsData = useTreasuryMovementAnalytics({
-        months: 12,
+        months: ANALYTICS_MONTHS,
         granularity,
+        bank: scoped.bank ?? null,
         treasury_account: scoped.treasury_account ?? null,
         movement_type: scoped.movement_type ?? null,
         payment_method: scoped.payment_method ?? null,
@@ -89,11 +92,15 @@ export function TreasuryMovementsClientView({ createAction }: TreasuryMovementsC
         amount_max: scoped.amount_max ?? null,
         date_from: scoped.date_from ?? null,
         date_to: scoped.date_to ?? null,
-    })
+        display_id: scoped.display_id ?? null,
+        search: scoped.search ?? null,
+    }, analyticsUi.open)
+    // Without dates the figures cover a rolling window, not every movement: the charts say so.
+    const period = scoped.date_from || scoped.date_to ? undefined : `Últimos ${ANALYTICS_MONTHS} meses`
 
     const analyticsScreen = useMemo(
-        () => buildTreasuryMovementAnalyticsScreen(analyticsData, { activeTab: analyticsUi.tab, onTabChange: analyticsUi.onTabChange, granularity, onGranularityChange: setGranularity }),
-        [analyticsData, analyticsUi.tab, analyticsUi.onTabChange, granularity],
+        () => buildTreasuryMovementAnalyticsScreen(analyticsData, { period, activeTab: analyticsUi.tab, onTabChange: analyticsUi.onTabChange, granularity, onGranularityChange: setGranularity }),
+        [analyticsData, analyticsUi.tab, analyticsUi.onTabChange, granularity, period],
     )
 
     const collection = useEntityCollection(

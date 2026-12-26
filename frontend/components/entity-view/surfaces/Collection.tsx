@@ -785,7 +785,11 @@ function BulkBar<T extends CollectionRow>({ actions = [], choice }: CollectionBu
  * (tabs, Metrics, feature hooks) belongs to the feature, e.g. `<AnalyticsPanelContent … />`. Fetch the
  * analytics only while the modal is open (`useCollectionAnalytics().open`).
  */
-function Analytics({ children }: { children: React.ReactNode }) {
+function Analytics({ children, filtered = true }: {
+    children: React.ReactNode
+    /** `false`: the figures always cover the whole collection, so no filter is announced (ADR-0249). */
+    filtered?: boolean
+}) {
     const ctx = useCollectionContext<CollectionRow>()
     const { query, setAnalyticsOpen } = ctx
     // Drill-down (ADR-0158 §11): the clicked category becomes a collection filter and the modal closes.
@@ -810,7 +814,7 @@ function Analytics({ children }: { children: React.ReactNode }) {
         >
             <div className="flex h-[80vh] min-h-0 flex-col gap-3 overflow-hidden">
                 {query ? <AnalyticsDrillDownProvider onDrillDown={onDrillDown}>{children}</AnalyticsDrillDownProvider> : children}
-                {query && <AnalyticsScope query={query} />}
+                {query && filtered && <AnalyticsScope query={query} />}
             </div>
         </BaseModal>
     )

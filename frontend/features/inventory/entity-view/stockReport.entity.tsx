@@ -10,6 +10,12 @@ export interface StockReportItem {
     internal_code?: string
     category_id?: number | string
     category_name?: string
+    product_type?: string
+    can_be_sold?: boolean
+    can_be_purchased?: boolean
+    is_active?: boolean
+    /** Also true for a variant: it belongs to a product with variants. */
+    has_variants?: boolean
     stock_qty?: number | string
     qty_reserved?: number | string
     qty_available?: number | string

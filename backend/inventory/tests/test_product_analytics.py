@@ -298,3 +298,23 @@ class TestEndpoint:
     def test_analytics_endpoint_requires_auth(self, product_analytics_setup):
         response = APIClient().get("/api/inventory/products/analytics/")
         assert response.status_code in (401, 403)
+
+
+@pytest.mark.django_db
+def test_has_variants_filter():
+    from inventory.product_analytics import ProductAnalyticsService
+
+    category = ProductCategory.objects.create(name="Con y sin variantes")
+    for name, has_variants in (("Plantilla", True), ("Simple A", False), ("Simple B", False)):
+        Product.objects.create(
+            name=name,
+            category=category,
+            product_type=Product.Type.STORABLE,
+            has_variants=has_variants,
+        )
+
+    def total(**filters):
+        data = ProductAnalyticsService.get_consolidated(category_id=category.id, **filters)
+        return data["summary"]["total_products"]
+
+    assert (total(), total(has_variants="true"), total(has_variants="false")) == (3, 1, 2)

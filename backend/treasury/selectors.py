@@ -1423,7 +1423,6 @@ class TreasuryMovementSelector:
                 Q(contact__name__icontains=search)
                 | Q(contact__tax_id__icontains=search)
                 | Q(reference__icontains=search)
-                | Q(description__icontains=search)
                 | Q(notes__icontains=search)
             )
             if search.isdigit():

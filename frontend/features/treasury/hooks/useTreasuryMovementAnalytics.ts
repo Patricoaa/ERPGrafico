@@ -39,6 +39,7 @@ function formatPeriodKey(period: string, granularity: string): string {
 
 export function useTreasuryMovementAnalytics(
     params: TreasuryMovementAnalyticsParams = {},
+    enabled: boolean = true,
 ): TreasuryMovementAnalyticsData {
     const granularity = params.granularity ?? "month"
 
@@ -60,9 +61,12 @@ export function useTreasuryMovementAnalytics(
             params.amount_max ?? null,
             params.date_from ?? null,
             params.date_to ?? null,
+            params.display_id ?? null,
+            params.search ?? null,
         ],
         queryFn: () => treasuryApi.getMovementAnalytics(params),
         staleTime: staleTime.stable,
+        enabled,
     })
 
     return useMemo(() => {

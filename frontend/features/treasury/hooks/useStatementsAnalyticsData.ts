@@ -7,6 +7,7 @@ import { parseDateOnly } from "@/lib/utils"
 import { assignChartColors } from "@/lib/chart-colors"
 import { staleTime } from '@/lib/query-config'
 import type {
+    CardAnalyticsFilters,
     TcHubAnalyticsResponse,
     PaymentPerformanceRow,
     FinancialCostsByMonth,
@@ -34,23 +35,23 @@ export interface StatementsAnalyticsData {
 }
 
 export function useStatementsAnalyticsData(
-    cardAccountId: number | null | undefined,
+    filters: CardAnalyticsFilters,
     months: number = 12,
     granularity: string = 'month',
+    enabled: boolean = true,
 ): StatementsAnalyticsData {
     const {
         data: analytics,
         isLoading: analyticsLoading,
     } = useQuery({
-        queryKey: ['card-analytics', cardAccountId ?? 'all', months, granularity],
+        queryKey: ['card-analytics', filters, months, granularity],
         queryFn: () => treasuryApi.getCardAnalytics({
-            card_account: cardAccountId ?? undefined,
+            ...filters,
             months,
             granularity,
         }),
         staleTime: staleTime.stable,
-        // undefined = deshabilitado; null = agregado de todas las tarjetas.
-        enabled: cardAccountId !== undefined,
+        enabled,
     })
 
     return useMemo(() => {

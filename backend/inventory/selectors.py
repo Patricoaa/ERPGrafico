@@ -403,6 +403,12 @@ def get_stock_report_data(warehouse_id: int | None = None) -> list[dict]:
                 "name": p.name,
                 "category_id": p.category_id,
                 "category_name": p.category.name,
+                "product_type": p.product_type,
+                "can_be_sold": p.can_be_sold,
+                "can_be_purchased": p.can_be_purchased,
+                "is_active": p.is_active,
+                # A variant belongs to a product with variants (the list's «Variantes» filter).
+                "has_variants": p.has_variants or p.parent_template_id is not None,
                 "uom_id": uom.id if uom else None,
                 "uom_category_id": uom.category_id if uom else None,
                 "uom_name": uom.name if uom else "",

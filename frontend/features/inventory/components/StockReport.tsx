@@ -16,7 +16,13 @@ export interface StockReportExternalFilters {
     category?: string
     product_type?: string
     is_active?: string
+    can_be_sold?: string
+    can_be_purchased?: string
+    has_variants?: string
 }
+
+/** Product list filters the embedded report matches by equality. */
+const EMBEDDED_FIELDS = ["product_type", "is_active", "can_be_sold", "can_be_purchased", "has_variants"] as const
 
 interface StockReportProps {
     externalFilters?: StockReportExternalFilters
@@ -86,7 +92,7 @@ export function StockReport({ externalFilters, onSelectProduct, selectedProduct 
     )
 
     const isFiltered = embedded
-        ? Boolean(externalFilters?.search || externalFilters?.category)
+        ? Object.values(externalFilters ?? {}).some(Boolean)
         : search.isFiltered
 
     const filteredReport = useMemo(() => {
@@ -107,7 +113,9 @@ export function StockReport({ externalFilters, onSelectProduct, selectedProduct 
                 if (String(item.category_id) !== activeFilters.category) return false
             }
 
-            if (!embedded) {
+            if (embedded) {
+                return EMBEDDED_FIELDS.every((field) => !externalFilters?.[field] || String(item[field]) === externalFilters[field])
+            } else {
                 const sf = search.filters
                 if (sf.stock_qty_from && Number(item.stock_qty) < Number(sf.stock_qty_from)) return false
                 if (sf.stock_qty_to && Number(item.stock_qty) > Number(sf.stock_qty_to)) return false
@@ -121,7 +129,7 @@ export function StockReport({ externalFilters, onSelectProduct, selectedProduct 
 
             return true
         })
-    }, [activeFilters, search.filters, report, isFiltered, embedded])
+    }, [activeFilters, externalFilters, search.filters, report, isFiltered, embedded])
 
     const collection = useEntityCollection(
         stockReportEntity,
