@@ -14,7 +14,7 @@ export function useTerminalSales(filters: TerminalSaleFilters = {}) {
     const { page = 1, page_size = 50, ...rest } = filters
     const params: TerminalSaleFilters = { ...cleanParams(rest), page, page_size }
 
-    const { data, isLoading, isFetching, isError, refetch } = useQuery({
+    const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
         queryKey: [...TERMINAL_SALES_KEYS.lists(), params],
         queryFn: ({ signal }) => treasuryApi.getTerminalSales(params, signal),
         staleTime: staleTime.standard,
@@ -27,6 +27,7 @@ export function useTerminalSales(filters: TerminalSaleFilters = {}) {
         isLoading,
         isRefetching: isFetching && !isLoading,
         isError,
+        error,
         refetch,
     }
 }

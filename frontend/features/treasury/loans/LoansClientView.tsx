@@ -43,7 +43,7 @@ export function LoansClientView({ bankId: bankIdProp }: { bankId?: number } = {}
         return Object.keys(params).length > 0 ? params : undefined
     }, [bankId, filters.lender])
 
-    const { data: loans = [], isLoading, isError, refetch } = useLoans(queryParams)
+    const { data: loans = [], isLoading, isError, error, refetch } = useLoans(queryParams)
 
     const isFiltered = search.isFiltered
     // Filtered here: `loan_status` groups row statuses, which `search.filterFn` cannot express.
@@ -60,7 +60,7 @@ export function LoansClientView({ bankId: bankIdProp }: { bankId?: number } = {}
     // Rows are filtered here: a failed refetch with cached data must read "no results", not "error".
     const collection = useEntityCollection(
         bankLoanEntity,
-        { rows: filteredLoans, isLoading, error: isError && loans.length === 0, refetch, isFiltered },
+        { rows: filteredLoans, isLoading, error: loans.length === 0 ? error : null, refetch, isFiltered },
         { pagination: groupBy ? { mode: 'none' } : { mode: 'client' }, groupBy, sorting: query.sorting },
     )
 

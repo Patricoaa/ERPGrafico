@@ -61,7 +61,7 @@ export function useSubscriptions(filters?: FilterState, opts?: { productId?: num
     const queryClient = useQueryClient()
     const { markLocalMutation } = useRealtime()
 
-    const { data: subscriptions, isLoading, isError, refetch } = useQuery({
+    const { data: subscriptions, isLoading, isError, error, refetch } = useQuery({
         queryKey: [...SUBSCRIPTIONS_QUERY_KEY, filters, opts?.productId ?? null],
         queryFn: async (): Promise<Subscription[]> => {
             const params = new URLSearchParams()
@@ -101,6 +101,7 @@ export function useSubscriptions(filters?: FilterState, opts?: { productId?: num
         isLoading,
         /** The list failed to load (the error itself is reported by the API layer). */
         isError,
+        error,
         refetch,
         pauseSubscription: pauseMutation.mutateAsync,
         resumeSubscription: resumeMutation.mutateAsync,

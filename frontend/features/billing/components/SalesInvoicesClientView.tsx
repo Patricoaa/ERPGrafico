@@ -38,11 +38,11 @@ export function SalesInvoicesClientView() {
         enabled: groupKey === null,
     })
     const { page, invoices } = list
-    const { isLoading, isRefetching, isError, refetch } = groupKey ? grouped : list
+    const { isLoading, isRefetching, error, refetch } = groupKey ? grouped : list
 
     const collection = useEntityCollection(
         salesInvoiceEntity,
-        { rows: invoices, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
+        { rows: invoices, rowCount: page?.count, isLoading, isRefetching, error, refetch, isFiltered: search.isFiltered },
         { pagination: groupBy ? { mode: "none" } : { mode: "server", state: pageState, onChange: setPageState }, sorting: query.sorting, groupBy, serverGroups: grouped.groups },
     )
 

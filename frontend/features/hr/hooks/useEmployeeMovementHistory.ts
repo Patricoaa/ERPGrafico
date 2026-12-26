@@ -19,6 +19,7 @@ export function useEmployeeMovementHistory(employeeId: number | null | undefined
         movements: query.data ?? [],
         isLoading: query.isLoading,
         isError: query.isError,
+        error: query.error,
         refetch: query.refetch,
     }
 }

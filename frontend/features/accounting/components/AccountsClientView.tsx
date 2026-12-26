@@ -23,7 +23,7 @@ interface AccountsClientViewProps {
 export function AccountsClientView({ createAction }: AccountsClientViewProps) {
     const query = useCollectionQuery(accountEntity, { sorting: "client" })
     const { search } = query
-    const { accounts: flatAccounts, isLoading, isError, refetch } = useAccounts({ filters: query.params })
+    const { accounts: flatAccounts, isLoading, error, refetch } = useAccounts({ filters: query.params })
 
     const accounts = React.useMemo(() => {
         if (flatAccounts.length > 0) {
@@ -42,7 +42,7 @@ export function AccountsClientView({ createAction }: AccountsClientViewProps) {
     // The whole chart in one page (it is a tree: pages would split branches by top-level count).
     const collection = useEntityCollection(
         accountEntity,
-        { rows: accounts, isLoading, error: isError, refetch, isFiltered: search.isFiltered },
+        { rows: accounts, isLoading, error, refetch, isFiltered: search.isFiltered },
         { rowTone: (r) => (r.is_active ? null : "muted"), pagination: { mode: "none" }, sorting: query.sorting },
     )
 

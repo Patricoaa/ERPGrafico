@@ -20,14 +20,14 @@ export function RcvImportDocumentsView({ rcvImport }: { rcvImport: RcvImportDeta
     const [outcome, setOutcome] = useState<RcvImportDocumentOutcome | undefined>(undefined)
     const [pageState, setPageState] = useServerPage([outcome], DEFAULT_PAGE)
     const running = rcvImport.status === "QUEUED" || rcvImport.status === "RUNNING"
-    const { page, documents, isLoading, isRefetching, isError, refetch } = useRcvImportDocuments(
+    const { page, documents, isLoading, isRefetching, error, refetch } = useRcvImportDocuments(
         rcvImport.id,
         { outcome, page: pageState.pageIndex + 1, page_size: pageState.pageSize },
         running,
     )
     const collection = useEntityCollection(
         rcvImportDocumentEntity,
-        { rows: documents, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered: outcome !== undefined },
+        { rows: documents, rowCount: page?.count, isLoading, isRefetching, error, refetch, isFiltered: outcome !== undefined },
         { pagination: { mode: "server", state: pageState, onChange: setPageState } },
     )
     // Imports older than the per-document record received rows but have none to list.

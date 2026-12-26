@@ -37,7 +37,7 @@ export function BudgetsClientView({ createAction }: BudgetsClientViewProps) {
         }),
         [query.params, pageState.pageIndex, pageState.pageSize],
     )
-    const { page, budgets, isLoading, isError, refetch, createBudget } = useBudgets(listParams)
+    const { page, budgets, isLoading, error, refetch, createBudget } = useBudgets(listParams)
     const { serverDate } = useServerDate()
     const { view, onViewChange } = useCollectionViewMode("accounting.budget")
 
@@ -78,7 +78,7 @@ export function BudgetsClientView({ createAction }: BudgetsClientViewProps) {
             rows: budgets,
             rowCount: page?.count,
             isLoading,
-            error: isError,
+            error,
             refetch,
             isFiltered: search.isFiltered,
         },

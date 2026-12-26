@@ -39,7 +39,7 @@ export function useTerminalSyncRuns(filters: TerminalSyncRunFilters = {}) {
     const { page = 1, page_size = 20, ...rest } = filters
     const params: TerminalSyncRunFilters = { ...rest, page, page_size }
 
-    const { data, isLoading, isFetching, isError, refetch } = useQuery({
+    const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
         queryKey: [...TERMINAL_SYNC_KEYS.runs(), 'list', params],
         queryFn: () => treasuryApi.getTerminalSyncRuns(params),
         staleTime: staleTime.volatile,
@@ -54,6 +54,7 @@ export function useTerminalSyncRuns(filters: TerminalSyncRunFilters = {}) {
         isLoading,
         isRefetching: isFetching && !isLoading,
         isError,
+        error,
         refetch,
     }
 }
@@ -74,7 +75,7 @@ export function useTerminalSyncRun(id: number | null | undefined) {
 
 /** Ventas que trajo una importación; se refrescan mientras la ejecución está en curso. */
 export function useTerminalSyncRunSales(id: number, filters: TerminalSyncRunSaleFilters, running: boolean) {
-    const { data, isLoading, isFetching, isError, refetch } = useQuery({
+    const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
         queryKey: [...TERMINAL_SYNC_KEYS.runSales(id), filters],
         queryFn: () => treasuryApi.getTerminalSyncRunSales(id, filters),
         staleTime: staleTime.volatile,
@@ -87,6 +88,7 @@ export function useTerminalSyncRunSales(id: number, filters: TerminalSyncRunSale
         isLoading,
         isRefetching: isFetching && !isLoading,
         isError,
+        error,
         refetch,
     }
 }

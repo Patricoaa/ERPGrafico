@@ -26,7 +26,7 @@ interface UoMCategoryClientViewProps {
 }
 
 export function UoMCategoryClientView({ externalOpen, onExternalOpenChange, createAction }: UoMCategoryClientViewProps) {
-    const { categories, isCategoriesLoading, isCategoriesError, refetchCategories, archiveUoMCategory } = useUoMs()
+    const { categories, isCategoriesLoading, categoriesError, refetchCategories, archiveUoMCategory } = useUoMs()
     const query = useCollectionQuery(uomCategoryEntity, { sorting: "client" })
     const { search } = query
     const { filterFn } = search
@@ -35,7 +35,7 @@ export function UoMCategoryClientView({ externalOpen, onExternalOpenChange, crea
     // Rows are filtered here: a failed refetch with cached data must read "no results", not "error".
     const collection = useEntityCollection(
         uomCategoryEntity,
-        { rows, isLoading: isCategoriesLoading, error: isCategoriesError && categories.length === 0, refetch: refetchCategories, isFiltered: search.isFiltered },
+        { rows, isLoading: isCategoriesLoading, error: categories.length === 0 ? categoriesError : null, refetch: refetchCategories, isFiltered: search.isFiltered },
         { sorting: query.sorting, rowTone: (r) => (r.is_active ? null : "muted") },
     )
 

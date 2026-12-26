@@ -50,7 +50,7 @@ export function TerminalSettlementAdjustmentsView() {
     const rowActions = useMemo(() => terminalSettlementAdjustmentActions.forCollection(recordActions.ctx), [recordActions.ctx])
 
     const [pageState, setPageState] = useServerPage([filters], DEFAULT_PAGE)
-    const { page, adjustments, isLoading, isRefetching, isError, refetch } = useTerminalSettlementAdjustments({
+    const { page, adjustments, isLoading, isRefetching, error, refetch } = useTerminalSettlementAdjustments({
         ...filters,
         page: pageState.pageIndex + 1,
         page_size: pageState.pageSize,
@@ -58,7 +58,7 @@ export function TerminalSettlementAdjustmentsView() {
 
     const collection = useEntityCollection(
         terminalSettlementAdjustmentEntity,
-        { rows: adjustments, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
+        { rows: adjustments, rowCount: page?.count, isLoading, isRefetching, error, refetch, isFiltered: search.isFiltered },
         {
             pagination: { mode: "server", state: pageState, onChange: setPageState },
             sorting: query.sorting,

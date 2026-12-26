@@ -46,7 +46,7 @@ export function ChecksClientView({ bankId, direction }: ChecksClientViewProps = 
         return Object.keys(p).length ? p : undefined
     }, [query.params, bankId, direction])
 
-    const { checks = [], isLoading, isRefetching, isError, refetch } = useChecks(queryParams)
+    const { checks = [], isLoading, isRefetching, error, refetch } = useChecks(queryParams)
     const { view, onViewChange } = useCollectionViewMode("treasury.check", "table")
 
     const { clear, bounce, void: voidCheck, markCashed } = useCheckMutations()
@@ -87,7 +87,7 @@ export function ChecksClientView({ bankId, direction }: ChecksClientViewProps = 
 
     const collection = useEntityCollection(
         checkEntity,
-        { rows: checks, isLoading, isRefetching, error: isError, refetch, isFiltered },
+        { rows: checks, isLoading, isRefetching, error, refetch, isFiltered },
         { pagination: groupBy ? { mode: "none" } : { mode: "client", pageSize: 20 }, groupBy, sorting: query.sorting },
     )
 

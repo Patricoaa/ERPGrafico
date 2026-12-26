@@ -35,6 +35,7 @@ export function useContacts({ filters, pageIndex = 0, pageSize = 50 }: { filters
         isRefetching,
         /** The list failed to load (the error itself is reported by the API layer). */
         isError: query.isError,
+        error: query.error,
         refetch,
         ...useContactMutations()
     }

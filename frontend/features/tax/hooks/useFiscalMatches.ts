@@ -12,24 +12,24 @@ import { FISCAL_MATCH_KEYS, FISCAL_MATCH_KEY, RCV_DOCUMENTS_KEY, TERMINAL_SALES_
 
 /** Página de grupos de cuadre; conserva la anterior mientras carga la siguiente. */
 export function useFiscalMatches(filters: FiscalMatchFilters, page = 1, ordering?: string) {
-    const { data, isLoading, isError, isRefetching, refetch } = useQuery({
+    const { data, isLoading, isError, error, isRefetching, refetch } = useQuery({
         queryKey: [...FISCAL_MATCH_KEYS.list(filters, page), ordering ?? null],
         queryFn: ({ signal }) => fiscalMatchApi.list(filters, page, signal, ordering),
         placeholderData: keepPreviousData,
         staleTime: staleTime.standard,
     })
-    return { page: data, groups: data?.results ?? [], totalCount: data?.count ?? 0, isLoading, isError, isRefetching, refetch }
+    return { page: data, groups: data?.results ?? [], totalCount: data?.count ?? 0, isLoading, isError, error, isRefetching, refetch }
 }
 
 /** Conteos por estado y última corrida del motor; se refresca cada minuto. */
 export function useFiscalMatchCounts(filters: FiscalMatchFilters) {
-    const { data, isLoading, isError, isRefetching, refetch } = useQuery({
+    const { data, isLoading, isError, error, isRefetching, refetch } = useQuery({
         queryKey: FISCAL_MATCH_KEYS.counts(filters),
         queryFn: () => fiscalMatchApi.counts(filters),
         refetchInterval: 60_000,
         staleTime: staleTime.standard,
     })
-    return { counts: data, isLoading, isError, isRefetching, refetch }
+    return { counts: data, isLoading, isError, error, isRefetching, refetch }
 }
 
 /**

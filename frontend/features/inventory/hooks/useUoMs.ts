@@ -91,7 +91,7 @@ export function useUoMs(filters?: FilterState) {
     const queryClient = useQueryClient()
     const { markLocalMutation } = useRealtime()
 
-    const { data: uoms, isLoading: isUoMsLoading, isError: isUoMsError, refetch } = useQuery({
+    const { data: uoms, isLoading: isUoMsLoading, isError: isUoMsError, error: uomsError, refetch } = useQuery({
         queryKey: [...UOMS_KEYS.all, filters],
         queryFn: async (): Promise<UoM[]> => {
             const params = new URLSearchParams()
@@ -109,7 +109,7 @@ export function useUoMs(filters?: FilterState) {
         staleTime: staleTime.session, // 1 hora — datos estáticos
     })
 
-    const { data: categories, isLoading: isCategoriesLoading, isError: isCategoriesError, refetch: refetchCategories } = useQuery({
+    const { data: categories, isLoading: isCategoriesLoading, error: categoriesError, refetch: refetchCategories } = useQuery({
         queryKey: UOM_CATEGORIES_KEYS.all,
         queryFn: async (): Promise<UoMCategory[]> => {
             const response = await api.get<UoMCategory[]>('/inventory/uom-categories/')
@@ -201,10 +201,11 @@ export function useUoMs(filters?: FilterState) {
         isLoading: isUoMsLoading || isCategoriesLoading,
         isUoMsLoading,
         isCategoriesLoading,
-        /** The list failed to load (the error itself is reported by the API layer). */
+        /** The list failed to load; `error` says why. */
         isError: isUoMsError,
+        error: uomsError,
         /** The category list failed to load. */
-        isCategoriesError,
+        categoriesError,
         refetch,
         refetchCategories,
         deleteUoM: deleteMutation.mutateAsync,

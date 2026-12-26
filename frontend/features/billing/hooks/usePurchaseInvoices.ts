@@ -88,6 +88,7 @@ export function usePurchaseInvoices({ filters, enabled = true }: UsePurchaseInvo
         isLoading: showSkeleton,
         isRefetching,
         isError: query.isError,
+        error: query.error,
         refetch,
         annulInvoice: annulMutation.mutateAsync,
         isAnnulling: annulMutation.isPending,

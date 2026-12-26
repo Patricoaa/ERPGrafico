@@ -106,6 +106,7 @@ export function useSalesOrders({ filters, enabled = true }: { filters?: SaleOrde
         isRefetching,
         /** The list failed to load (the error itself is reported by the API layer). */
         isError: query.isError,
+        error: query.error,
         refetch,
         createOrder: createMutation.mutateAsync,
         updateOrder: updateMutation.mutateAsync,
@@ -162,6 +163,7 @@ export function useSalesNotes({ filters, enabled = true }: { filters?: SaleNoteF
         isLoading: showSkeleton,
         isRefetching,
         isError: query.isError,
+        error: query.error,
         refetch: query.refetch,
     }
 }

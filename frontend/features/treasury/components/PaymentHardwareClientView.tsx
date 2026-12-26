@@ -110,7 +110,7 @@ function ProviderCollection({ createAction }: { createAction: React.ReactNode })
     // Rows are filtered here: a failed refetch with cached data must read "no results", not "error".
     const collection = useEntityCollection(
         terminalProviderEntity,
-        { rows, isLoading, error: error && providers.length === 0, refetch, isFiltered: search.isFiltered },
+        { rows, isLoading, error: providers.length === 0 ? error : null, refetch, isFiltered: search.isFiltered },
         { rowTone: (r) => (r.is_active ? null : "muted"), pagination: { mode: "client", pageSize: 20 }, sorting: query.sorting },
     )
     return (

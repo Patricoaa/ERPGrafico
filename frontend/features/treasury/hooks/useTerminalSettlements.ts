@@ -24,7 +24,7 @@ export function useTerminalSettlements(filters: TerminalSettlementFilters = {}) 
     const { page = 1, page_size = 50, ...rest } = filters
     const params: TerminalSettlementFilters = { ...cleanParams(rest), page, page_size }
 
-    const { data, isLoading, isFetching, isError, refetch } = useQuery({
+    const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
         queryKey: [...TERMINAL_SETTLEMENTS_KEYS.lists(), params],
         queryFn: ({ signal }) => treasuryApi.getTerminalSettlements(params, signal),
         staleTime: staleTime.standard,
@@ -36,6 +36,7 @@ export function useTerminalSettlements(filters: TerminalSettlementFilters = {}) 
         isLoading,
         isRefetching: isFetching && !isLoading,
         isError,
+        error,
         refetch,
     }
 }
@@ -157,7 +158,7 @@ export function useTerminalSettlementAdjustments(filters: TerminalSettlementAdju
     const { page = 1, page_size = 50, ...rest } = filters
     const params: TerminalSettlementAdjustmentFilters = { ...cleanParams(rest), page, page_size }
 
-    const { data, isLoading, isFetching, isError, refetch } = useQuery({
+    const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
         queryKey: [...TERMINAL_SETTLEMENT_ADJUSTMENTS_KEYS.lists(), params],
         queryFn: ({ signal }) => treasuryApi.getTerminalSettlementAdjustments(params, signal),
         staleTime: staleTime.standard,
@@ -169,6 +170,7 @@ export function useTerminalSettlementAdjustments(filters: TerminalSettlementAdju
         isLoading,
         isRefetching: isFetching && !isLoading,
         isError,
+        error,
         refetch,
     }
 }

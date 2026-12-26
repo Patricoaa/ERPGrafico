@@ -22,7 +22,7 @@ export function UsersSettingsClientView({ activeTab }: UsersSettingsClientViewPr
     const isFiltered = search.isFiltered
     // A new filter starts again at the first page.
     const [pageState, setPageState] = useServerPage([query.params], DEFAULT_PAGE)
-    const { page, users, isLoading, isRefetching, isError, refetch } = useUsers({
+    const { page, users, isLoading, isRefetching, error, refetch } = useUsers({
         ...query.params,
         page: pageState.pageIndex + 1,
         page_size: pageState.pageSize,
@@ -38,7 +38,7 @@ export function UsersSettingsClientView({ activeTab }: UsersSettingsClientViewPr
     const { view, onViewChange } = useCollectionViewMode("core.user")
     const collection = useEntityCollection(
         userEntity,
-        { rows: users, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered },
+        { rows: users, rowCount: page?.count, isLoading, isRefetching, error, refetch, isFiltered },
         { rowTone: (r) => (r.is_active ? null : "muted"), pagination: { mode: "server", state: pageState, onChange: setPageState }, sorting: query.sorting },
     )
 

@@ -89,7 +89,7 @@ export function PartnersClientView({
         // core can't see on its own: a client filter (search.filterFn + the 4 toggle filters) that
         // empties the *filtered* rows while the *unfiltered* list still has data — without it, that
         // combination would read as "error" instead of "no results for this filter".
-        { rows: partnersWithPct, isLoading, isRefetching: isFetching, error: !!error && partners.length === 0, refetch, isFiltered: search.isFiltered },
+        { rows: partnersWithPct, isLoading, isRefetching: isFetching, error: partners.length === 0 ? error : null, refetch, isFiltered: search.isFiltered },
         { pagination: { mode: "client", pageSize: 20 }, sorting: query.sorting },
     )
 

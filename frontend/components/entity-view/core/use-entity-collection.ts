@@ -35,7 +35,7 @@ export interface CollectionSource<T> {
     rows: readonly T[] | undefined
     isLoading?: boolean
     isRefetching?: boolean
-    error?: unknown
+    error?: Error | null
     /** Server total (required with server pagination, pagination-contract §3.2; also while grouping a bounded page). */
     rowCount?: number
     /** Retry action for the error state (e.g. TanStack Query `refetch`). */
@@ -193,7 +193,7 @@ export interface EntityCollection<T extends CollectionRow, F extends FieldMap<T>
     moreStep: number
     refetch?: () => void
     /** The failed request behind `status: "error"` (for per-kind copy). */
-    error?: unknown
+    error?: Error | null
     isFiltered: boolean
     /** Row groups when `groupBy` is set (in display order), otherwise `null`. */
     groups: CollectionGroup<T>[] | null

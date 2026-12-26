@@ -281,14 +281,24 @@ describe("client pagination with rows filtered in render (code review, oleada A1
 
 describe("failed background refetch (code review, oleada A1)", () => {
     it("keeps showing the cached rows instead of the error state", () => {
-        render(<Harness source={{ rows, error: true }} options={{ pagination: { mode: "none" } }} />)
+        render(<Harness source={{ rows, error: new Error("falló") }} options={{ pagination: { mode: "none" } }} />)
         expect(screen.getByText("Papel couché")).toBeInTheDocument()
         expect(screen.queryByText(/No pudimos cargar/)).not.toBeInTheDocument()
     })
 
     it("shows the error state when there are no rows", () => {
-        render(<Harness source={{ rows: [], error: true }} options={{ pagination: { mode: "none" } }} />)
+        render(<Harness source={{ rows: [], error: new Error("falló") }} options={{ pagination: { mode: "none" } }} />)
         expect(screen.getByText(/No pudimos cargar/)).toBeInTheDocument()
+    })
+
+    it.each([
+        ["red caída", Object.assign(new Error("Network Error"), { code: "ERR_NETWORK" }), /No hay conexión/, true],
+        ["sin permiso", Object.assign(new Error("403"), { isAxiosError: true, response: { status: 403 } }), /No tienes permiso/, false],
+        ["servidor", Object.assign(new Error("500"), { isAxiosError: true, response: { status: 500 } }), /El servidor tuvo un problema/, true],
+    ])("dice la causa del fallo y solo ofrece reintentar si sirve: %s", (_name, error, copy, retry) => {
+        render(<Harness source={{ rows: [], error, refetch: () => {} }} options={{ pagination: { mode: "none" } }} />)
+        expect(screen.getByText(copy)).toBeInTheDocument()
+        expect(screen.queryByRole("button", { name: "Reintentar" }) !== null).toBe(retry)
     })
 })
 

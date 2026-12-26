@@ -109,6 +109,7 @@ export function useProducts({ filters, page = 1, page_size = 50, enabled = true 
         isRefetching,
         /** The list failed to load (the error itself is reported by the API layer). */
         isError: query.isError,
+        error: query.error,
         refetch,
         fetchProductById,
         updateProduct: updateProductMutation.mutateAsync,

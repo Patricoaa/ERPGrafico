@@ -29,7 +29,7 @@ interface TreasuryAccountsClientViewProps {
 export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProps> = ({ activeTab, createAction }) => {
     const query = useCollectionQuery(treasuryAccountEntity, { sorting: "client" })
     const { search, groupBy } = query
-    const { accounts, isLoading, isRefetching, isError, refetch } = useTreasuryAccounts({ filters: query.params })
+    const { accounts, isLoading, isRefetching, error, refetch } = useTreasuryAccounts({ filters: query.params })
     const { view, onViewChange } = useCollectionViewMode("treasury.treasuryaccount", "card")
     const [isBankModalOpen, setIsBankModalOpen] = useState(false)
     const [isMethodModalOpen, setIsMethodModalOpen] = useState(false)
@@ -84,7 +84,7 @@ export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProp
 
     const collection = useEntityCollection(
         treasuryAccountEntity,
-        { rows: accounts, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
+        { rows: accounts, isLoading, isRefetching, error, refetch, isFiltered: search.isFiltered },
         { rowTone: (r) => (r.is_active ? null : "muted"), pagination: groupBy ? { mode: "none" } : { mode: "client", pageSize: 20 }, groupBy, sorting: query.sorting },
     )
 

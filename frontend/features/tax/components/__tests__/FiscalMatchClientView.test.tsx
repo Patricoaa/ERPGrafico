@@ -42,6 +42,7 @@ vi.mock("../../hooks/useFiscalMatches", () => ({
             totalCount: m.groups.length,
             isLoading: m.listLoading,
             isError: m.listError,
+            error: m.listError ? new Error("falló") : null,
             isRefetching: false,
             refetch: m.listRefetch,
         }

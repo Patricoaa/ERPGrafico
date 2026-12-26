@@ -19,7 +19,7 @@ export function PartnerMovementsTable({ partnerId }: { partnerId: number }) {
     const filtered = useMemo(() => search.filterFn(rows), [search, rows])
     const collection = useEntityCollection(
         partnerMovementEntity,
-        { rows: filtered, isLoading: statement.isLoading, error: statement.isError, refetch: () => void statement.refetch(), isFiltered: search.isFiltered },
+        { rows: filtered, isLoading: statement.isLoading, error: statement.error, refetch: () => void statement.refetch(), isFiltered: search.isFiltered },
         { pagination: groupBy ? { mode: "none" } : { mode: "client", pageSize: 10 }, groupBy, sorting: query.sorting },
     )
     return (

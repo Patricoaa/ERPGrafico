@@ -21,14 +21,14 @@ export function EmployeeMovementClientView() {
     const createAction = <ToolbarCreateButton label="Nuevo movimiento" href="/hr/movements?modal=new" />
     const query = useCollectionQuery(employeeMovementEntity, { sorting: "client" })
     const { search } = query
-    const { movements, isLoading: loading, isRefetching, isError, refetch } = useEmployeeMovements(query.params)
+    const { movements, isLoading: loading, isRefetching, error, refetch } = useEmployeeMovements(query.params)
     const { filterFn } = search
     const rows = useMemo(() => filterFn(movements), [filterFn, movements])
     const { view, onViewChange } = useCollectionViewMode("hr.employeemovement")
     // Rows are filtered here: a failed refetch with cached data must read "no results", not "error".
     const collection = useEntityCollection(
         employeeMovementEntity,
-        { rows, isLoading: loading, isRefetching, error: isError && movements.length === 0, refetch, isFiltered: search.isFiltered },
+        { rows, isLoading: loading, isRefetching, error: movements.length === 0 ? error : null, refetch, isFiltered: search.isFiltered },
         { pagination: { mode: "client", pageSize: 20 }, sorting: query.sorting },
     )
     const { employees } = useEmployees()

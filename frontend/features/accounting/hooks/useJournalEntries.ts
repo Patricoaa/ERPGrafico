@@ -69,7 +69,7 @@ export function journalEntryListParams(filters: FilterState): Record<string, unk
 
 export function useJournalEntries(filters?: FilterState & { page?: number; page_size?: number }, enabled = true) {
     const { page = 1, page_size = 50, ...restFilters } = filters || {}
-    const { data: pageData, isLoading, isFetching, isError, refetch } = useQuery({
+    const { data: pageData, isLoading, isFetching, isError, error, refetch } = useQuery({
         queryKey: [...JOURNAL_ENTRIES_QUERY_KEY, { page, page_size, ...restFilters }],
         queryFn: () => accountingApi.getEntries({ page, page_size, ...journalEntryListParams(restFilters) }),
         staleTime: staleTime.standard,
@@ -82,6 +82,7 @@ export function useJournalEntries(filters?: FilterState & { page?: number; page_
         isLoading,
         isRefetching: isFetching && !isLoading,
         isError,
+        error,
         refetch,
     }
 }

@@ -11,13 +11,13 @@ import { RCV_KEYS } from './queryKeys'
 import type { RcvApiKeyPayload, RcvSettingsPatch } from '../types'
 
 export function useRcvSettings() {
-    const { data, isLoading, isError, refetch } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: RCV_KEYS.settings(),
         queryFn: () => rcvApi.getSettings(),
         staleTime: staleTime.stable,
     })
 
-    return { settings: data, isLoading, isError, refetch }
+    return { settings: data, isLoading, isError, error, refetch }
 }
 
 export function useUpdateRcvSettings() {
@@ -38,13 +38,13 @@ export function useUpdateRcvSettings() {
 }
 
 export function useRcvApiKeys() {
-    const { data, isLoading, isError, refetch } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: RCV_KEYS.apiKeys(),
         queryFn: () => rcvApi.getApiKeys(),
         staleTime: staleTime.stable,
     })
 
-    return { apiKeys: data ?? [], isLoading, isError, refetch }
+    return { apiKeys: data ?? [], isLoading, isError, error, refetch }
 }
 
 export function useRcvApiKeyMutations() {

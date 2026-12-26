@@ -23,7 +23,7 @@ interface WarehouseClientViewProps {
 }
 
 export function WarehouseClientView({ createAction }: WarehouseClientViewProps) {
-    const { warehouses, isLoading, isError, refetch, archiveWarehouse } = useWarehouses()
+    const { warehouses, isLoading, error, refetch, archiveWarehouse } = useWarehouses()
     const query = useCollectionQuery(warehouseEntity, { sorting: "client" })
     const { search } = query
     const { filterFn } = search
@@ -32,7 +32,7 @@ export function WarehouseClientView({ createAction }: WarehouseClientViewProps) 
     // Rows are filtered here: a failed refetch with cached data must read "no results", not "error".
     const collection = useEntityCollection(
         warehouseEntity,
-        { rows, isLoading, error: isError && warehouses.length === 0, refetch, isFiltered: search.isFiltered },
+        { rows, isLoading, error: warehouses.length === 0 ? error : null, refetch, isFiltered: search.isFiltered },
         { sorting: query.sorting, rowTone: (r) => (r.is_active ? null : "muted") },
     )
 

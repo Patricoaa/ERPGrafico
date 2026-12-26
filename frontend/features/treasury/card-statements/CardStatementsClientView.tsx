@@ -73,7 +73,7 @@ export function CardStatementsClientView({ bankId }: CardStatementsClientViewPro
     const period = analyticsFilters.cutoff_from || analyticsFilters.cutoff_to ? undefined : `Últimos ${ANALYTICS_MONTHS} meses`
     const hubData = useStatementsAnalyticsData(analyticsFilters, ANALYTICS_MONTHS, granularity, analyticsUi.open)
 
-    const { data: statements = [], isLoading, isError } = useCardStatements(
+    const { data: statements = [], isLoading, error } = useCardStatements(
         Object.keys(params).length > 0 ? params : undefined,
     )
 
@@ -103,7 +103,7 @@ export function CardStatementsClientView({ bankId }: CardStatementsClientViewPro
     const { view, onViewChange } = useCollectionViewMode("treasury.creditcardstatement", "table")
     const collection = useEntityCollection(
         creditCardStatementEntity,
-        { rows: filteredStatements, isLoading, error: isError, isFiltered: search.isFiltered },
+        { rows: filteredStatements, isLoading, error, isFiltered: search.isFiltered },
         {
             pagination: groupBy ? { mode: "none" } : { mode: "client" },
             groupBy,

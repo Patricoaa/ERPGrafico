@@ -114,7 +114,7 @@ function SaleOrderCollectionBody({ selection, withActions, view, onViewChange }:
         enabled: groupKey === null,
     })
     const { page, orders } = list
-    const { isLoading, isRefetching, isError, refetch } = groupKey ? grouped : list
+    const { isLoading, isRefetching, error, refetch } = groupKey ? grouped : list
 
     // Figures over the filtered list (or everything, «Analizar sin filtros»), fetched only while the modal is open.
     const analyticsUi = useCollectionAnalytics("resumen")
@@ -134,7 +134,7 @@ function SaleOrderCollectionBody({ selection, withActions, view, onViewChange }:
 
     const collection = useEntityCollection(
         saleOrderEntity,
-        { rows: orders, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered: query.search.isFiltered },
+        { rows: orders, rowCount: page?.count, isLoading, isRefetching, error, refetch, isFiltered: query.search.isFiltered },
         {
             pagination: groupBy ? { mode: "none" } : { mode: "server", state: pageState, onChange: setPageState },
             sorting: query.sorting,
@@ -203,11 +203,11 @@ function SaleNoteCollectionBody({ selection, withActions, view, onViewChange }: 
         enabled: groupKey === null,
     })
     const { page, notes } = list
-    const { isLoading, isRefetching, isError, refetch } = groupKey ? grouped : list
+    const { isLoading, isRefetching, error, refetch } = groupKey ? grouped : list
 
     const collection = useEntityCollection(
         saleNoteEntity,
-        { rows: notes, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered: query.search.isFiltered },
+        { rows: notes, rowCount: page?.count, isLoading, isRefetching, error, refetch, isFiltered: query.search.isFiltered },
         {
             pagination: groupBy ? { mode: "none" } : { mode: "server", state: pageState, onChange: setPageState },
             sorting: query.sorting,

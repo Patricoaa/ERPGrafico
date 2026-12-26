@@ -24,7 +24,7 @@ export function PayrollClientView() {
 
     const query = useCollectionQuery(payrollEntity, { sorting: "client" })
     const { search, groupBy } = query
-    const { payrolls, isLoading: loading, isRefetching, isError, refetch: fetchPayrolls } = usePayrolls(query.params)
+    const { payrolls, isLoading: loading, isRefetching, error, refetch: fetchPayrolls } = usePayrolls(query.params)
     const { view, onViewChange } = useCollectionViewMode("hr.payroll")
 
     const [granularity, setGranularity] = useState<Granularity>("month")
@@ -100,7 +100,7 @@ export function PayrollClientView() {
 
     const collection = useEntityCollection(
         payrollEntity,
-        { rows: payrolls, isLoading: loading, isRefetching, error: isError, refetch: fetchPayrolls, isFiltered: search.isFiltered },
+        { rows: payrolls, isLoading: loading, isRefetching, error, refetch: fetchPayrolls, isFiltered: search.isFiltered },
         { pagination: groupBy ? { mode: "none" } : { mode: "client", pageSize: 20 }, groupBy, sorting: query.sorting },
     )
 

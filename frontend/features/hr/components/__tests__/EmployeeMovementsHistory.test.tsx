@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { EmployeeMovementsHistory } from "../EmployeeMovementsHistory"
 import { byFullText } from "@/lib/__tests__/helpers/byFullText"
 
-const m = vi.hoisted(() => ({ state: { movements: [] as unknown[], isLoading: false, isError: false } }))
+const m = vi.hoisted(() => ({ state: { movements: [] as unknown[], isLoading: false, error: null as Error | null } }))
 
 vi.mock("../../hooks/useEmployeeMovementHistory", () => ({
     useEmployeeMovementHistory: () => ({ ...m.state, refetch: vi.fn() }),
@@ -25,7 +25,7 @@ const loan = {
     ],
 }
 
-beforeEach(() => { m.state = { movements: [loan, payment, advance], isLoading: false, isError: false } })
+beforeEach(() => { m.state = { movements: [loan, payment, advance], isLoading: false, error: null } })
 
 describe("EmployeeMovementsHistory", () => {
     it("lists the three kinds with their balance and status", () => {
@@ -48,13 +48,13 @@ describe("EmployeeMovementsHistory", () => {
     })
 
     it("shows the empty state when there are no movements", () => {
-        m.state = { movements: [], isLoading: false, isError: false }
+        m.state = { movements: [], isLoading: false, error: null }
         render(<EmployeeMovementsHistory employeeId={5} onOpen={vi.fn()} />)
         expect(screen.getAllByText(/Sin movimientos/).length).toBeGreaterThan(0)
     })
 
     it("shows an error message when the history fails", () => {
-        m.state = { movements: [], isLoading: false, isError: true }
+        m.state = { movements: [], isLoading: false, error: new Error("falló") }
         render(<EmployeeMovementsHistory employeeId={5} onOpen={vi.fn()} />)
         expect(screen.queryAllByRole("row")).toHaveLength(0)
         expect(screen.getAllByText(/error|No se pudo|Reintentar/i).length).toBeGreaterThan(0)

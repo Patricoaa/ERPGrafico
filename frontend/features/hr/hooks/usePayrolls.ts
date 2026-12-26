@@ -35,6 +35,7 @@ export function usePayrolls(filters?: FilterState, { enabled = true }: { enabled
         refetch,
         isRefetching,
         isError: query.isError,
+        error: query.error,
     }
 }
 

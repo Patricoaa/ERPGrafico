@@ -30,7 +30,7 @@ export function AttributesClientView({ createAction }: AttributesClientViewProps
     const {
         attributes,
         isLoading,
-        isError,
+        error,
         refetch,
         archiveAttribute,
         deleteAttributeValue,
@@ -38,7 +38,7 @@ export function AttributesClientView({ createAction }: AttributesClientViewProps
     const { view, onViewChange } = useCollectionViewMode("inventory.attribute")
     const collection = useEntityCollection(
         attributeEntity,
-        { rows: attributes, isLoading, error: isError, refetch, isFiltered: search.isFiltered },
+        { rows: attributes, isLoading, error, refetch, isFiltered: search.isFiltered },
         { rowTone: (r) => (r.is_active ? null : "muted"), sorting: query.sorting, groupBy: query.groupBy, pagination: query.groupBy ? { mode: "none" } : { mode: "client" } },
     )
 

@@ -17,7 +17,7 @@ export function useBanks() {
     const queryClient = useQueryClient()
     const { markLocalMutation } = useRealtime()
 
-    const { data: banks, isLoading, isError, refetch } = useQuery<Bank[]>({
+    const { data: banks, isLoading, isError, error, refetch } = useQuery<Bank[]>({
         queryKey: BANKS_KEYS.list(),
         queryFn: treasuryApi.getBanks,
         staleTime: staleTime.reference,
@@ -85,6 +85,7 @@ export function useBanks() {
         isLoading,
         /** The list failed to load (the error itself is reported by the API layer). */
         isError,
+        error,
         refetch,
         createBank: createMutation.mutateAsync,
         updateBank: updateMutation.mutateAsync,
@@ -102,7 +103,7 @@ export function usePaymentMethods() {
     const queryClient = useQueryClient()
     const { markLocalMutation } = useRealtime()
 
-    const { data: methods, isLoading, isError, refetch } = useQuery<PaymentMethod[]>({
+    const { data: methods, isLoading, isError, error, refetch } = useQuery<PaymentMethod[]>({
         queryKey: PAYMENT_METHODS_KEYS.list(),
         queryFn: treasuryApi.getPaymentMethods,
         staleTime: staleTime.reference,
@@ -161,6 +162,7 @@ export function usePaymentMethods() {
         isLoading,
         /** The list failed to load (the error itself is reported by the API layer). */
         isError,
+        error,
         refetch,
         createMethod: createMutation.mutateAsync,
         updateMethod: updateMutation.mutateAsync,

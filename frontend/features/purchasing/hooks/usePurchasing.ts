@@ -33,6 +33,7 @@ export function usePurchasingOrders({ filters, enabled = true }: { filters?: Ord
         isLoading: showSkeleton,
         isRefetching: query.isFetching && !showSkeleton,
         isError: query.isError,
+        error: query.error,
         refetch: query.refetch,
     }
 }
@@ -64,6 +65,7 @@ export function usePurchasingNotes({ filters, page = 1, page_size = 50, enabled 
         isLoading: showSkeleton,
         isRefetching: query.isFetching && !showSkeleton,
         isError: query.isError,
+        error: query.error,
         refetch: query.refetch,
     }
 }
@@ -164,6 +166,7 @@ export function usePurchaseFulfillment(filters?: Record<string, unknown>, enable
         isLoading: query.isLoading,
         isFetching: query.isFetching,
         isError: query.isError,
+        error: query.error,
         refetch: query.refetch,
     }
 }

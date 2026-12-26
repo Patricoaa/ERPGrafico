@@ -24,7 +24,7 @@ export const WAREHOUSES_KEYS = {
 
 /** Read side of the warehouses; `useWarehouses` (inventory) adds the mutations. */
 export function useWarehouseList() {
-    const { data: warehouses, isLoading, isError, refetch } = useQuery({
+    const { data: warehouses, isLoading, isError, error, refetch } = useQuery({
         queryKey: WAREHOUSES_KEYS.list(),
         queryFn: async (): Promise<Warehouse[]> => {
             const response = await api.get<Warehouse[]>('/inventory/warehouses/')
@@ -39,6 +39,7 @@ export function useWarehouseList() {
         isLoading,
         /** The list failed to load (the error itself is reported by the API layer). */
         isError,
+        error,
         refetch,
     }
 }

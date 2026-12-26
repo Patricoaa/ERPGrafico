@@ -16,13 +16,14 @@ interface UsePosTerminalsReturn {
     saveTerminal: (args: { id?: number; payload: TerminalCreatePayload | TerminalUpdatePayload }) => Promise<void>
     isLoading: boolean
     isError: boolean
+    error: Error | null
 }
 
 export function usePosTerminals(): UsePosTerminalsReturn {
     const queryClient = useQueryClient()
     const { markLocalMutation } = useRealtime()
 
-    const { data: terminals, isLoading, isError, refetch } = useQuery({
+    const { data: terminals, isLoading, isError, error, refetch } = useQuery({
         queryKey: TERMINALS_KEYS.lists(),
         queryFn: treasuryApi.getTerminals,
         staleTime: staleTime.stable,
@@ -69,5 +70,6 @@ export function usePosTerminals(): UsePosTerminalsReturn {
         isLoading,
         /** The list failed to load (the error itself is reported by the API layer). */
         isError,
+        error,
     }
 }
