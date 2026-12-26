@@ -297,17 +297,33 @@ describe("Analytics modal scope and drill-down (ADR-0158 stage 3c)", () => {
     it("states what it analyses, with the list's filters read-only", async () => {
         setup("v=drafts&status=DRAFT&analytics=resumen")
         const dialog = await screen.findByRole("dialog")
-        expect(within(dialog).getByText(/Analizando/)).toHaveTextContent("Analizando con la vista Borradores")
+        const scope = within(dialog).getByRole("group", { name: "Alcance de la analítica" })
+        expect(scope).toHaveTextContent("Vista: Borradores")
+        // Secondary to the figures: it comes after the content, not above it.
+        expect(within(dialog).getByText("Alcance: query").compareDocumentPosition(scope) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
         const chips = within(dialog).getByRole("list", { name: "Filtros aplicados" })
         expect(chips).toHaveTextContent("Estado: Borrador")
         expect(within(chips).queryByRole("button")).toBeNull()
         expect(within(dialog).queryByRole("button", { name: "Limpiar todo" })).toBeNull()
     })
 
+    it.each(["analytics=resumen", "analytics=resumen&group_by=status", "analytics=resumen&ordering=total"])(
+        "says nothing about the scope without filters (%s)",
+        async (search) => {
+            setup(search)
+            const dialog = await screen.findByRole("dialog")
+            expect(within(dialog).getByText("Alcance: query")).toBeInTheDocument()
+            expect(within(dialog).queryByRole("group", { name: "Alcance de la analítica" })).toBeNull()
+            expect(within(dialog).queryByRole("button", { name: "Analizar sin filtros" })).toBeNull()
+        },
+    )
+
     it("does not name a view the filters no longer match", async () => {
         setup("status=DRAFT&analytics=resumen")
         const dialog = await screen.findByRole("dialog")
-        expect(within(dialog).getByText(/Analizando/)).toHaveTextContent(/^Analizando con los filtros de la lista$/)
+        const scope = within(dialog).getByRole("group", { name: "Alcance de la analítica" })
+        expect(scope).toHaveTextContent(/^Filtrado por:/)
+        expect(scope).not.toHaveTextContent("Vista:")
     })
 
     it("«Analizar sin filtros» widens the scope inside the modal only", async () => {
@@ -315,7 +331,9 @@ describe("Analytics modal scope and drill-down (ADR-0158 stage 3c)", () => {
         const dialog = await screen.findByRole("dialog")
         await user.click(within(dialog).getByRole("button", { name: "Analizar sin filtros" }))
         expect(within(dialog).getByText("Alcance: all")).toBeInTheDocument()
-        expect(within(dialog).getByText(/Analizando/)).toHaveTextContent("Analizando todos los registros, sin filtros")
+        const scope = within(dialog).getByRole("group", { name: "Alcance de la analítica" })
+        expect(scope).toHaveTextContent("Sin filtros")
+        expect(within(scope).queryByRole("list", { name: "Filtros aplicados" })).toBeNull()
         expect(url().get("status")).toBe("DRAFT")
         await user.click(within(dialog).getByRole("button", { name: "Usar los filtros de la lista" }))
         expect(within(dialog).getByText("Alcance: query")).toBeInTheDocument()

@@ -809,39 +809,36 @@ function Analytics({ children }: { children: React.ReactNode }) {
             contentClassName="overflow-hidden p-5"
         >
             <div className="flex h-[80vh] min-h-0 flex-col gap-3 overflow-hidden">
-                {query && <AnalyticsScopeStrip query={query} />}
                 {query ? <AnalyticsDrillDownProvider onDrillDown={onDrillDown}>{children}</AnalyticsDrillDownProvider> : children}
+                {query && <AnalyticsScope query={query} />}
             </div>
         </BaseModal>
     )
 }
 
 /**
- * «Analizando con la vista X / los filtros de la lista» + the applied filters, read-only (ADR-0158 §11).
- * No result count: the toolbar already owns it. The modal inherits the list's query; «Analizar sin filtros»
- * widens it inside the modal only.
+ * Discreet footer line with what the figures cover: «Vista: X» or «Filtrado por:» + the applied filters,
+ * read-only (ADR-0249). Nothing without filters: the figures already are the whole collection.
+ * No result count: the toolbar already owns it. «Analizar sin filtros» widens the scope inside the modal only.
  */
-function AnalyticsScopeStrip({ query }: { query: CollectionQuery<string> }) {
-    const ctx = useCollectionContext<CollectionRow>()
-    const scope = ctx.analyticsScope
-    const all = scope?.value === "all"
+function AnalyticsScope({ query }: { query: CollectionQuery<string> }) {
+    const scope = useCollectionContext<CollectionRow>().analyticsScope
     const chips = query.search.chips.filter((chip) => chip.variant !== "group")
+    if (chips.length === 0) return null
+    const all = scope?.value === "all"
     // The view is named only while the state matches it; once filters drift, the chips tell the scope.
     const view = query.views.length > 1 && !query.isDirty ? query.activeView : null
     return (
-        <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 rounded-md border border-border/50 bg-muted/40 px-3 py-2 text-xs">
-            <p aria-live="polite" className="text-muted-foreground">
-                {all ? (
-                    <>Analizando <strong className="font-semibold text-foreground">todos los registros</strong>, sin filtros</>
-                ) : (
-                    <>Analizando con {view
-                        ? <>la vista <strong className="font-semibold text-foreground">{view.label}</strong></>
-                        : <>los filtros de la lista</>}</>
-                )}
-            </p>
+        <div role="group" aria-label="Alcance de la analítica" className="mt-auto flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 text-2xs text-muted-foreground">
+            <p aria-live="polite">{all ? "Sin filtros" : view ? `Vista: ${view.label}` : "Filtrado por:"}</p>
             {!all && <AppliedFilters chips={chips} />}
-            {scope && (chips.length > 0 || all) && (
-                <Button variant="link" size="sm" className="ml-auto h-auto p-0 text-xs" onClick={() => scope.onChange(all ? "query" : "all")}>
+            {scope && (
+                <Button
+                    variant="link"
+                    size="sm"
+                    className="h-auto p-0 text-2xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                    onClick={() => scope.onChange(all ? "query" : "all")}
+                >
                     {all ? "Usar los filtros de la lista" : "Analizar sin filtros"}
                 </Button>
             )}
