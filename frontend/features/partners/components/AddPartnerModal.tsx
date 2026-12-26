@@ -1,5 +1,5 @@
 "use client"
-import { formatCurrency } from "@/lib/money"
+import { formatCurrency, formatPercent } from "@/lib/money"
 
 import { showApiError } from "@/lib/errors"
 import { useState, useMemo } from "react"
@@ -188,7 +188,7 @@ function RowTable({ partners, projectedTotal, newAmount }: { partners: Partner[]
                 type: "new" as const,
                 capital: newAmount,
                 currentPerc: "-",
-                projectedPerc: `${(newAmount / projectedTotal * 100).toFixed(2)}%`,
+                projectedPerc: `${formatPercent((newAmount / projectedTotal * 100), 2)}`,
             },
         ]
     }, [partners, projectedTotal, newAmount, subscribedPctById])

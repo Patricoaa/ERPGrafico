@@ -4,6 +4,7 @@ import { useMemo } from "react"
 import { getChartPalette } from "@/lib/chart-colors"
 import { ChartLegend, PieChart } from "@/components/shared"
 import { usePartners } from "@/features/contacts"
+import { formatPercent } from "@/lib/money"
 
 /**
  * Distribución del capital entre los socios según su participación registrada (la misma de la evolución histórica),
@@ -44,7 +45,7 @@ export function PartnerParticipationPanel({ partnerId }: { partnerId: number }) 
                         <div className="flex items-center gap-2">
                             <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: datum.color }} />
                             <span className="font-medium">{String(datum.label ?? datum.id)}</span>
-                            <span className="text-sm font-normal">{datum.value.toFixed(1)}%</span>
+                            <span className="text-sm font-normal">{formatPercent(datum.value, 1)}</span>
                         </div>
                     )}
                 />

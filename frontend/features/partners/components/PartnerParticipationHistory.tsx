@@ -7,6 +7,7 @@ import { EmptyState, LineChart, SkeletonShell } from "@/components/shared"
 import type { PartnerEquityStake } from "@/features/contacts"
 import { formatDateWith, formatPlainDate } from "@/lib/utils"
 import { usePartnerStakes } from "../hooks"
+import { formatPercent } from "@/lib/money"
 
 export interface ParticipationPoint {
     /** Fecha ISO (`YYYY-MM-DD`) en que rige el porcentaje. */
@@ -81,7 +82,7 @@ export function PartnerParticipationHistory({ partnerId }: { partnerId: number }
                         renderTooltip={({ data }) => (
                             <div className="flex items-center gap-2">
                                 <span className="font-medium tabular-nums">{formatPlainDate(data.x as Date)}</span>
-                                <span className="text-sm font-normal tabular-nums">{Number(data.y).toFixed(1)}%</span>
+                                <span className="text-sm font-normal tabular-nums">{formatPercent(Number(data.y), 1)}</span>
                             </div>
                         )}
                         ariaLabel={`Evolución de la participación: ${points.map(p => `${formatPlainDate(p.x)} ${p.y}%`).join(", ")}`}

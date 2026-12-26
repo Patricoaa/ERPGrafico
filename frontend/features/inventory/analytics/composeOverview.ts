@@ -1,4 +1,4 @@
-import { formatMoney } from "@/lib/money"
+import { formatMoney, formatPercent } from "@/lib/money"
 import { composeCosts } from "./composeCosts"
 import { composePricing } from "./composePricing"
 import { composeProcurement } from "./composeProcurement"
@@ -78,7 +78,7 @@ function build(tab: SourceTab, sources: OverviewSources, capabilities: { has_var
             return {
                 card: {
                     label: composition.hero.label, value: composition.hero.value, kind: "money",
-                    context: change === null ? undefined : `${change >= 0 ? "+" : ""}${change.toFixed(1)} % en el periodo`,
+                    context: change === null ? undefined : `${change >= 0 ? "+" : ""}${formatPercent(change, 1)} en el periodo`,
                 },
                 findings: composition.findings,
             }

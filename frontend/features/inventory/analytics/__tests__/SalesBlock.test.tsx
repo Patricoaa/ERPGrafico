@@ -84,7 +84,7 @@ describe("SalesBlock", () => {
         state.data = sales({ kpis: { ...sales().kpis, units: 40 } })
         render(<SalesBlock productId={7} period="12m" />)
         const list = screen.getByRole("list", { name: "Hallazgos" })
-        expect(list).toHaveTextContent(/cayeron 50 %/)
+        expect(list).toHaveTextContent(/cayeron 50%/)
     })
 
     it("switches the main series between units and net revenue with the Métrica control", () => {

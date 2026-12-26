@@ -1,3 +1,4 @@
+import { formatPercent } from "@/lib/money"
 import type { ProductSubscriptionAnalysis } from "./subscriptionAnalysis.types"
 
 export const PRICE_INCREASE_THRESHOLD = 5
@@ -25,7 +26,7 @@ export function composeSubscription(data: ProductSubscriptionAnalysis): Subscrip
     if (increased.length) {
         findings.push({
             id: "price_increase",
-            message: `Subió el último pago: ${increased.map((r) => `${r.supplier} (+${(r.change_pct ?? 0).toFixed(1)} %)`).join(", ")}.`,
+            message: `Subió el último pago: ${increased.map((r) => `${r.supplier} (+${formatPercent((r.change_pct ?? 0), 1)})`).join(", ")}.`,
         })
     }
     const mismatched = rows.filter((r) => r.differs_from_amount)

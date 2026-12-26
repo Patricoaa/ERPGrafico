@@ -1,4 +1,5 @@
 import type { ProductCosts } from "./costs.types"
+import { formatPercent } from "@/lib/money"
 
 export const REPLACEMENT_GAP_THRESHOLD = 5
 export const COST_RISE_THRESHOLD = 10
@@ -42,16 +43,16 @@ function findings(data: ProductCosts): CostsFinding[] {
     const { replacement_gap_pct: gap, cost_change_pct: change } = data.kpis
     if (gap !== null && gap >= REPLACEMENT_GAP_THRESHOLD) {
         const source = data.mode === "purchased" ? "La última compra" : "El costo de la LdM hoy"
-        found.push({ id: "replacement_above", message: `${source} supera al costo ponderado en ${gap.toFixed(1)} %: el costo va a subir.` })
+        found.push({ id: "replacement_above", message: `${source} supera al costo ponderado en ${formatPercent(gap, 1)}: el costo va a subir.` })
     }
     if (change !== null && change >= COST_RISE_THRESHOLD) {
-        found.push({ id: "cost_rising", message: `El costo subió ${change.toFixed(1)} % en el periodo.` })
+        found.push({ id: "cost_rising", message: `El costo subió ${formatPercent(change, 1)} en el periodo.` })
     }
     const deviations = data.work_orders.map((o) => o.deviation_pct).filter((d): d is number => d !== null)
     if (deviations.length >= MFG_MIN_ORDERS) {
         const mean = deviations.reduce((sum, d) => sum + d, 0) / deviations.length
         if (mean >= MFG_DEVIATION_THRESHOLD) {
-            found.push({ id: "mfg_deviation", message: `Las órdenes cuestan en promedio ${mean.toFixed(1)} % más que lo planificado en la LdM.` })
+            found.push({ id: "mfg_deviation", message: `Las órdenes cuestan en promedio ${formatPercent(mean, 1)} más que lo planificado en la LdM.` })
         }
     }
     const drivers = data.bom?.drivers ?? []
@@ -60,7 +61,7 @@ function findings(data: ProductCosts): CostsFinding[] {
         const top = drivers[0]
         const share = top.delta / increase
         if (share >= DOMINANT_COMPONENT_SHARE) {
-            found.push({ id: "dominant_component", message: `${top.name} explica el ${(share * 100).toFixed(0)} % del alza del costo de la LdM.` })
+            found.push({ id: "dominant_component", message: `${top.name} explica el ${formatPercent((share * 100), 0)} del alza del costo de la LdM.` })
         }
     }
     if (data.mode === "manufactured_no_bom") {

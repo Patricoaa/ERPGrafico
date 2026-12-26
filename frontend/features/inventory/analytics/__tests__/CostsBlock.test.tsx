@@ -136,7 +136,7 @@ describe("CostsBlock", () => {
 
     it("lists the findings of the composition", () => {
         render(<CostsBlock productId={7} period="12m" />)
-        expect(screen.getByRole("list", { name: "Hallazgos" })).toHaveTextContent(/subió 12[,.]0 %/)
+        expect(screen.getByRole("list", { name: "Hallazgos" })).toHaveTextContent(/subió 12,0%/)
     })
 
     it("keeps only the hero when the period has no cost data", () => {

@@ -4,7 +4,7 @@ import { Banknote, Info, Receipt, Timer, TrendingUp, Wallet } from "lucide-react
 import { Button } from "@/components/ui/button"
 import { Banner, DocumentFieldGrid, EntityBadge, SkeletonShell, Metric, MetricStrip, type DocumentField, Section } from "@/components/shared"
 import type { POSSession, POSSessionOverview } from "../../types"
-import { formatCurrency } from "@/lib/money"
+import { formatCurrency, formatPercent } from "@/lib/money"
 import { AmountCell, GRID_LEFT, dateTime, formatDuration, type SessionTab } from "./shared"
 
 const TAB_LABEL: Partial<Record<SessionTab, string>> = { closing: "Ir al cierre", sales: "Ver ventas" }
@@ -106,7 +106,7 @@ function CollectionsBar({ collections }: { collections: POSSessionOverview["coll
         <div className="space-y-3">
             <div
                 role="img"
-                aria-label={`Distribución de cobros: ${positive.map((c) => `${c.label} ${Number(c.share).toFixed(0)}%`).join(", ") || "sin cobros"}`}
+                aria-label={`Distribución de cobros: ${positive.map((c) => `${c.label} ${formatPercent(Number(c.share), 0)}`).join(", ") || "sin cobros"}`}
                 className="flex h-6 w-full overflow-hidden rounded-sm bg-muted"
             >
                 {positive.map((c) => (
@@ -115,7 +115,7 @@ function CollectionsBar({ collections }: { collections: POSSessionOverview["coll
                         className={`flex items-center justify-center text-3xs font-bold tabular-nums ${METHOD_COLORS[colorOf(c.key)]} ${METHOD_TEXT[colorOf(c.key)]}`}
                         style={{ width: `${Number(c.share)}%` }}
                     >
-                        {Number(c.share) >= 8 ? `${Number(c.share).toFixed(0)}%` : null}
+                        {Number(c.share) >= 8 ? `${formatPercent(Number(c.share), 0)}` : null}
                     </div>
                 ))}
             </div>

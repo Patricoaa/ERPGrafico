@@ -3,7 +3,7 @@
 import { useMemo, type ReactNode } from "react"
 import { ChartSection, LineChart, Metric, MetricStrip, type MetricDelta } from "@/components/shared"
 import { Collection, useEntityCollection } from "@/components/entity-view"
-import { formatMoney } from "@/lib/money"
+import { formatMoney, formatPercent } from "@/lib/money"
 import { LdmComposition, RealMaterialsComposition } from "./LdmComposition"
 import { AnalyticsBlockFrame } from "./AnalyticsBlockFrame"
 import { composeCosts, type CostsComposition } from "./composeCosts"
@@ -54,7 +54,7 @@ export function CostsBlock({ productId, period }: { productId: number; period: P
 function changeDelta(pct: number | null): MetricDelta | undefined {
     if (pct === null) return undefined
     return {
-        text: `${pct >= 0 ? "+" : ""}${pct.toFixed(1)} %`,
+        text: `${pct >= 0 ? "+" : ""}${formatPercent(pct, 1)}`,
         direction: pct > 0 ? "up" : pct < 0 ? "down" : "flat",
         // A rising cost is bad news.
         tone: pct > 0 ? "destructive" : pct < 0 ? "success" : "neutral",

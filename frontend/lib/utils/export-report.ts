@@ -1,3 +1,4 @@
+import { formatPercent } from "@/lib/money"
 /**
  * Client-side export utilities for financial report tables.
  * Works directly with the ReportNode tree — no backend required.
@@ -63,7 +64,7 @@ export function exportReportToCsv(nodes: ReportNode[], options: ExportOptions): 
         if (showComparison && compPeriodLabel) {
             const comp = node.comp_balance ?? 0
             const variance = node.balance - comp
-            const variancePct = comp !== 0 ? ((variance / Math.abs(comp)) * 100).toFixed(1) + '%' : '-'
+            const variancePct = comp !== 0 ? formatPercent((variance / Math.abs(comp)) * 100, 1) : '-'
             row.push(formatCurrency(comp), formatCurrency(variance), variancePct)
         }
 

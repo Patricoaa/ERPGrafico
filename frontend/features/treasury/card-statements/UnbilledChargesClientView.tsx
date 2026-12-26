@@ -16,7 +16,7 @@ import {
     EmptyState,
     ToolbarCreateButton,
 } from '@/components/shared'
-import { formatMoney } from '@/lib/money'
+import { formatMoney, formatPercent } from '@/lib/money'
 import { Collection, useCollectionAnalytics, useCollectionQuery, useCollectionViewMode, useEntityCollection } from '@/components/entity-view'
 import { unbilledChargeEntity, unbilledChargeViews } from '../entity-view/unbilledCharge.entity'
 import { useCardAccounts } from '../hooks/useCardAccounts'
@@ -288,7 +288,7 @@ export function UnbilledChargesClientView({
                                                             <Metric label="Límite de Crédito" value={formatMoney(parseFloat(forecast.credit_limit))} />
                                                             <Metric label="Total Usado" value={formatMoney(parseFloat(forecast.total_used))} tone="warning" />
                                                             <Metric label="Disponible" value={formatMoney(parseFloat(forecast.available_credit ?? '0'))} tone="success" />
-                                                            <Metric label="% Usado" value={`${usedPercent.toFixed(1)}%`} tone="destructive" />
+                                                            <Metric label="% Usado" value={`${formatPercent(usedPercent, 1)}`} tone="destructive" />
                                                         </MetricStrip>
                                                     ),
                                                 } : {
