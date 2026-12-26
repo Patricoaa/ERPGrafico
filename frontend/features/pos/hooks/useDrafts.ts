@@ -108,7 +108,6 @@ export function useDrafts(options: UseDraftsOptions = {}) {
         onSuccess: (_data, variables) => {
             markLocalMutation()
             invalidateCrossFeature(queryClient, [POS_KEYS.drafts.lists(), POS_KEYS.drafts.detail(), POS_KEYS.drafts.detailById(variables.draftId)])
-            toast.success('Borrador actualizado')
         },
         onError: (error: Error) => {
             showApiError(error, 'Error al actualizar borrador')
@@ -120,7 +119,6 @@ export function useDrafts(options: UseDraftsOptions = {}) {
         onSuccess: () => {
             markLocalMutation()
             invalidateCrossFeature(queryClient, [POS_KEYS.drafts.lists()])
-            toast.success('Borrador creado')
         },
         onError: (error: Error) => {
             showApiError(error, 'Error al crear borrador')
@@ -195,10 +193,8 @@ export function useDrafts(options: UseDraftsOptions = {}) {
             // Notify sync to pick up changes
             forceSync?.()
         } catch (error: unknown) {
+            // La mutación ya avisó del fallo.
             console.error("Error saving draft:", error)
-            if (!silent) {
-                showApiError(error, "Error al guardar borrador")
-            }
         } finally {
             setIsSaving(false)
         }
@@ -303,12 +299,10 @@ export function useDrafts(options: UseDraftsOptions = {}) {
                 await releaseLock?.(draftId)
                 await release('DRAFT')
             }
-            toast.success("Borrador eliminado")
             await fetchDrafts()
             forceSync?.()
         } catch (error) {
             console.error("Error deleting draft:", error)
-            toast.error("Error al eliminar borrador")
         }
     }, [fetchDrafts, sessionId, forceSync, deleteDraftMutation, currentDraftId, releaseLock, release])
 

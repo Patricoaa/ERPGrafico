@@ -130,9 +130,8 @@ export function PaymentMethodSelector({
     const [showFieldsForIndex, setShowFieldsForIndex] = useState<number | null>(null)
 
     const draftTendered = parseFloat(tempAmount) || 0
-    const draftChange = !isMultiPayment && operation === 'sales' && paymentData.method === 'CASH' && editingIndex === null
-        ? Math.max(0, draftTendered - total)
-        : 0
+    const givesChange = !isMultiPayment && operation === 'sales' && paymentData.method === 'CASH' && editingIndex === null
+    const draftChange = Math.max(0, draftTendered - total)
 
     const handlePaymentMethodSelect = (methodId: string) => {
         const isTerminalIntegration = methodId === 'CARD_TERMINAL'
@@ -741,7 +740,8 @@ export function PaymentMethodSelector({
                 }
             >
                 <div className="flex flex-col items-center gap-4 overflow-y-auto">
-                    {draftChange > 0 && (
+                    {/* Siempre presente en efectivo: si apareciera al pasar el total, el teclado se movería bajo el dedo. */}
+                    {givesChange && (
                         <div className="flex w-full items-baseline justify-between rounded-md border border-border bg-muted/40 px-4 py-2" role="status" aria-live="polite">
                             <span className="text-sm text-muted-foreground">{differencePositiveLabel}</span>
                             <span className="text-2xl font-bold tabular-nums text-foreground">{formatMoney(draftChange)}</span>

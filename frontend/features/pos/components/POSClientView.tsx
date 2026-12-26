@@ -153,11 +153,17 @@ export function POSClientView() {
         })
     }, [])
 
+    /** Carrito de un cobro cuya respuesta no llegó. Si la venta quedó registrada, su borrador ya no existe:
+        hasta que el carrito cambie no se autoguarda, para no tapar ese aviso con otros errores. */
+    const [unconfirmedItems, setUnconfirmedItems] = useState<typeof items | null>(null)
+    const saleUnconfirmed = unconfirmedItems === items
+
     const { syncDrafts, acquireLock, releaseLock, getLockInfo, forceSync, browserSessionKey } = useDraftSync({
         posSessionId: (currentSession?.id ?? null) as number | null,
         enabled: !!currentSession?.id,
         onNewDraft: handleNewDraft,
         onDraftUpdated: () => { /* Optional: handle quiet updates */ },
+        lockLossExpected: saleUnconfirmed || !!wizardState?.isLoading,
         onSessionStateChange: (status, closedBy) => {
             if (status === 'CLOSED') {
                 toast.error("Sesión Cerrada", {
@@ -300,7 +306,7 @@ export function POSClientView() {
         items,
         customerId: selectedCustomerId,
         wizardState,
-        loading,
+        loading: loading || saleUnconfirmed,
         save: () => saveDraft(undefined, true),
     })
 
@@ -515,7 +521,7 @@ export function POSClientView() {
         setCurrentDraftId(null); setWizardState(null); clearCart()
         await fetchDrafts(); invalidateCrossFeature(queryClient, [['sales']])
         forceSync()
-        setPosMode('SHOPPING'); toast.success("Venta completada exitosamente")
+        setPosMode('SHOPPING')
     }
 
     const [handoffOpen, setHandoffOpen] = useState(false)
@@ -790,6 +796,7 @@ export function POSClientView() {
                                 onComplete={(data) => handleCheckoutComplete(data as unknown as TransactionData | CheckoutResponse)}
                                 onCancel={() => setPosMode('SHOPPING')}
                                 onBeforeCharge={confirmSellable}
+                                onChargeUnconfirmed={(unconfirmed) => setUnconfirmedItems(unconfirmed ? items : null)}
                                 onSuspend={(state) => handleSuspendDraft(state)}
                                 initialCustomerId={selectedCustomerId?.toString() || (wizardState?.isQuickSale ? defaultCustomerId?.toString() : undefined)}
                                 posSessionId={currentSession?.id}

@@ -26,6 +26,8 @@ interface UseDraftSyncOptions {
     onDraftUpdated?: (draft: SyncDraft) => void
     onLockChanged?: (draft: SyncDraft) => void
     onSessionStateChange?: (status: 'OPEN' | 'CLOSED', closedByName: string | null) => void
+    /** El cobro en curso, o sin respuesta, consume el borrador: perder su bloqueo no es un conflicto. */
+    lockLossExpected?: boolean
 }
 
 export function getBrowserSessionKey(): string {
@@ -54,6 +56,7 @@ export function useDraftSync({
     onDraftUpdated,
     onLockChanged,
     onSessionStateChange,
+    lockLossExpected = false,
 }: UseDraftSyncOptions) {
     const { user } = useAuth()
     const { release: releaseOperator } = useOperatorGate()
@@ -81,7 +84,7 @@ export function useDraftSync({
             if (draft_id === activeLockDraftId) {
                 setActiveLockDraftId(null)
                 void releaseOperator('DRAFT') // sin bloqueo el pase de borrador ya no sirve
-                toast.warning('Bloqueo perdido', { description: error })
+                if (!lockLossExpected) toast.warning('Bloqueo perdido', { description: error })
             }
             return
         }
@@ -123,7 +126,7 @@ export function useDraftSync({
             // Sort by updated_at desc
             return next.sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
         })
-    }, [user?.id, activeLockDraftId, releaseOperator])
+    }, [user?.id, activeLockDraftId, releaseOperator, lockLossExpected])
 
     // ── Mutation hooks for draft sync operations ────────────────
     const queryClient = useQueryClient()

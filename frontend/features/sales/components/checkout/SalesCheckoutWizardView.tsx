@@ -1,6 +1,7 @@
 "use client"
 
-import { showApiError, getErrorMessage, errorKind } from "@/lib/errors"
+import { showApiError, getErrorMessage } from "@/lib/errors"
+import { isUnconfirmedCharge } from "./chargeOutcome"
 import { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle, lazy, Suspense, useEffectEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Step1_Customer } from "./Step1_Customer"
@@ -58,6 +59,8 @@ export interface SalesCheckoutWizardViewProps {
     onCancel?: () => void
     /** Última comprobación antes de cobrar (el terminal se cobra antes de registrar la venta). `false` detiene el cierre. */
     onBeforeCharge?: () => Promise<boolean>
+    /** Tras un cobro fallido: `true` si no llegó respuesta y no se sabe si la venta quedó registrada. */
+    onChargeUnconfirmed?: (unconfirmed: boolean) => void
     onSuspend?: (finalState: CheckoutWizardState) => void
     customerName?: string
     initialCustomerName?: string
@@ -80,6 +83,8 @@ export interface SalesCheckoutWizardViewProps {
     touchMode?: boolean
 }
 
+const UNCONFIRMED_TOAST_ID = "sale-unconfirmed"
+
 export interface SalesCheckoutWizardViewHandle {
     goNext: () => Promise<void>
     goBack: () => void
@@ -96,6 +101,7 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
     onComplete,
     onCancel,
     onBeforeCharge,
+    onChargeUnconfirmed,
     initialCustomerName = "",
     initialCustomerId = "",
     channel = "POS",
@@ -552,6 +558,7 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
     // Checkout handlers
     const executeCheckout = async () => {
         setLoading(true)
+        toast.dismiss(UNCONFIRMED_TOAST_ID)
         const idempotencyKey = idempotencyKeyRef.current
         try {
             const formData = new FormData()
@@ -651,13 +658,16 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
         } catch (error: unknown) {
             // The server answered (e.g. 400): its record now belongs to that request, so a
             // corrected retry needs a new key or it gets 409 "reused with a different request".
-            // Keep the key only when no answer arrived, so a network retry stays idempotent.
-            if ((error as { response?: { status?: number } })?.response?.status) {
+            // Keep the key when the app gave no answer and the sale may be recorded, so the retry
+            // stays idempotent.
+            const unconfirmed = isUnconfirmedCharge(error)
+            onChargeUnconfirmed?.(unconfirmed)
+            if (!unconfirmed) {
                 idempotencyKeyRef.current = generateUuidV4()
             }
             console.error("Checkout error:", error)
             // Sin respuesta del servidor no sabemos si la venta quedó registrada (P2-16).
-            const rawError = errorKind(error) === "network"
+            const rawError = unconfirmed
                 ? "No sabemos si la venta quedó registrada: se cortó la conexión. Puede reintentar, no se duplicará; si prefiere, revise antes en Ventas."
                 : getErrorMessage(error) || "Error al procesar la venta"
             const errorMessage = String(rawError)
@@ -666,6 +676,9 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
                 errorMessage.includes("Aprobación de crédito fue emitida para otro cliente") ||
                 errorMessage.includes("Seguridad:")) {
                 setSecurityErrorMessage(errorMessage)
+            } else if (unconfirmed) {
+                // Se queda hasta que el cajero la cierre o reintente: no puede pasar inadvertida.
+                toast.error(errorMessage, { id: UNCONFIRMED_TOAST_ID, duration: Infinity, closeButton: true })
             } else {
                 toast.error(errorMessage)
             }
