@@ -307,5 +307,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0246](0246-pantalla-hoy.md) | La pantalla «Hoy» y los datos de «mi trabajo» | Proposed |
 | [0247](0247-una-region-una-silueta.md) | Una región, una silueta: solo dibuja la carga quien conoce la forma final | Accepted |
 | [0248](0248-reglas-de-precio-para-algunas-variantes.md) | Reglas de precio para algunas variantes | Accepted |
+| [0249](0249-alcance-de-la-analitica-al-pie.md) | El alcance de la analítica va al pie y solo con filtros | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.
