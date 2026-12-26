@@ -6,6 +6,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import F, TextField, Value
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Coalesce, NullIf
+from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend, FilterSet
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
@@ -23,7 +24,13 @@ from .models import (
     WorkOrder,
     WorkOrderMaterial,
 )
-from .selectors import ProductionSelectorExt, work_order_customer_name
+from .selectors import (
+    ProductionSelectorExt,
+    open_work_orders,
+    work_order_customer_name,
+    work_orders_assigned_to,
+    work_orders_today,
+)
 from .serializers import (
     BillOfMaterialsSerializer,
     WorkOrderListSerializer,
@@ -44,10 +51,33 @@ class WorkOrderFilterSet(FilterSet):
     )
     my_tasks = django_filters.BooleanFilter(method="filter_my_tasks")
     customer_name = django_filters.CharFilter(method="filter_customer_name")
+    overdue = django_filters.BooleanFilter(method="filter_overdue")
+    due_today = django_filters.BooleanFilter(method="filter_due_today")
 
     class Meta:
         model = WorkOrder
-        fields = ["status", "current_stage", "due_date_after", "due_date_before", "customer_name"]
+        fields = [
+            "status",
+            "current_stage",
+            "due_date_after",
+            "due_date_before",
+            "customer_name",
+            "overdue",
+            "due_today",
+        ]
+
+    def filter_overdue(self, queryset, name, value):
+        """`overdue=true`: in progress and past its estimated date (the «Hoy» list)."""
+        if not value:
+            return queryset
+        late = open_work_orders().filter(estimated_completion_date__lt=timezone.localdate())
+        return queryset.filter(id__in=late.values("id"))
+
+    def filter_due_today(self, queryset, name, value):
+        if not value:
+            return queryset
+        today = open_work_orders().filter(estimated_completion_date=timezone.localdate())
+        return queryset.filter(id__in=today.values("id"))
 
     def filter_customer_name(self, queryset, name, value):
         from .selectors import work_order_customer_name
@@ -59,20 +89,7 @@ class WorkOrderFilterSet(FilterSet):
     def filter_my_tasks(self, queryset, name, value):
         if not (value and self.request and self.request.user.is_authenticated):
             return queryset
-        from django.contrib.contenttypes.models import ContentType
-        from django.db.models import Q
-
-        from workflow.models import Task
-
-        u = self.request.user
-        tasks = Task.objects.filter(
-            content_type=ContentType.objects.get_for_model(queryset.model),
-            status__in=[Task.Status.PENDING, Task.Status.IN_PROGRESS],
-        )
-        q = Q(assigned_to=u)
-        if u.groups.exists():
-            q |= Q(assigned_group__in=u.groups.all())
-        return queryset.filter(id__in=tasks.filter(q).values_list("object_id", flat=True))
+        return work_orders_assigned_to(queryset, self.request.user)
 
 
 def _error_message(exc):
@@ -211,6 +228,7 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
         "add_group_material": "production.change_workorder",
         # Read-like (GET): needs only to see the OT
         "material_options": "production.view_workorder",
+        "today": "production.view_workorder",
         "remove_attachment": "production.change_workorder",
         "add_references": "production.change_workorder",
         "transition": "production.change_workorder",
@@ -397,6 +415,11 @@ class WorkOrderViewSet(GroupedListMixin, viewsets.ModelViewSet, AuditHistoryMixi
             return Response({"error": str(e), "side_effects": se}, status=status.HTTP_409_CONFLICT)
         except Exception as e:
             return Response({"error": _error_message(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=False, methods=["get"])
+    def today(self, request):
+        """ADR-0246: counters of «mi trabajo» (late, due today, assigned to me, queue by stage)."""
+        return Response(work_orders_today(request.user, timezone.localdate()))
 
     @action(detail=False, methods=["get"])
     def metrics(self, request):

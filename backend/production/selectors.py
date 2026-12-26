@@ -136,3 +136,42 @@ def work_order_customer_name():
         Value("Manual / Interno"),
         output_field=CharField(),
     )
+
+
+def open_work_orders():
+    """Work orders being worked on: the only ones that can be late or due today."""
+    from .models import WorkOrder
+
+    return WorkOrder.objects.filter(status=WorkOrder.Status.IN_PROGRESS)
+
+
+def work_orders_assigned_to(queryset, user):
+    """Work orders with a pending task for the user or one of their groups."""
+    from django.contrib.contenttypes.models import ContentType
+    from django.db.models import Q
+
+    from workflow.models import Task
+
+    tasks = Task.objects.filter(
+        content_type=ContentType.objects.get_for_model(queryset.model),
+        status__in=[Task.Status.PENDING, Task.Status.IN_PROGRESS],
+    )
+    q = Q(assigned_to=user)
+    if user.groups.exists():
+        q |= Q(assigned_group__in=user.groups.all())
+    return queryset.filter(id__in=tasks.filter(q).values_list("object_id", flat=True))
+
+
+def work_orders_today(user, today):
+    """Counters of the «Hoy» screen (ADR-0246): late, due today, mine and the queue by stage."""
+    from django.db.models import Count
+
+    qs = open_work_orders()
+    by_stage = qs.values("current_stage").annotate(n=Count("id")).order_by()
+    return {
+        "date": today.isoformat(),
+        "overdue": qs.filter(estimated_completion_date__lt=today).count(),
+        "due_today": qs.filter(estimated_completion_date=today).count(),
+        "mine": work_orders_assigned_to(qs, user).count(),
+        "by_stage": {row["current_stage"]: row["n"] for row in by_stage},
+    }
