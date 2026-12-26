@@ -1,7 +1,8 @@
 "use client"
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
-import { getUserPreferences, saveUserPreference } from "./userPreferencesApi"
+import { saveUserPreference } from "./userPreferencesApi"
+import { viewModePreferenceOptions } from "./viewModePreferenceQuery"
 import { useAuth } from "@/contexts/AuthContext"
 
 export function useViewModePreference() {
@@ -9,13 +10,8 @@ export function useViewModePreference() {
   const queryClient = useQueryClient()
 
   const { data: preferences = {} } = useQuery({
-    queryKey: ['user-preferences', 'view_mode'],
-    queryFn: async () => {
-      const prefs = await getUserPreferences()
-      return (prefs.view_mode ?? {}) as Record<string, string>
-    },
+    ...viewModePreferenceOptions,
     enabled: isAuthenticated,
-    staleTime: 5 * 60 * 1000,
   })
 
   const mutation = useMutation({
