@@ -47,7 +47,7 @@ export function TaxClosingPanel({ year, closing, isBusy, onOpenDeclaration, onRe
                 <h2 className="text-base font-bold">Cierre tributario</h2>
                 <StatusBadge variant="quiet" status={state.key} label={state.label} intent={state.intent} />
                 {phase !== "done" && (
-                    <Button className="ml-auto" disabled={phase !== "close" || isBusy} onClick={onOpenDeclaration}>
+                    <Button className="w-full sm:ml-auto sm:w-auto" disabled={phase !== "close" || isBusy} onClick={onOpenDeclaration}>
                         <FileCheck className="mr-2 h-4 w-4" />
                         Cerrar período tributario
                     </Button>
