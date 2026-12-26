@@ -87,13 +87,14 @@ function ProductCardComponent({
     const caption = model.price.kind === 'from' ? `${priceLabel} · desde` : priceLabel
 
     return (
+        // The control is the name (stretched over the card), so the favorite heart is a sibling button and
+        // never a button nested inside a `role="button"` (P2-22).
         <CardSurface
-            role="button"
+            pressable={!unavailable}
             selected={isSelected}
             unavailable={unavailable}
-            onClick={() => !unavailable && onProductClick(product)}
             className={cn(
-                "h-full",
+                "relative h-full has-[[data-card-open]:focus-visible]:ring-2 has-[[data-card-open]:focus-visible]:ring-ring",
                 !unavailable && "touch:active:scale-[0.98]"
             )}
         >
@@ -122,7 +123,7 @@ function ProductCardComponent({
                         type="button"
                         variant="ghost"
                         className={cn(
-                            "absolute right-2 top-2 cursor-pointer rounded-full border border-border bg-background p-0 transition-colors hover:bg-background",
+                            "absolute right-2 top-2 z-10 cursor-pointer rounded-full border border-border bg-background p-0 transition-colors hover:bg-background",
                             "h-control-xs w-7 touch:h-control-md touch:w-9",
                             product.is_favorite ? "text-destructive" : "text-muted-foreground hover:text-foreground"
                         )}
@@ -149,7 +150,17 @@ function ProductCardComponent({
 
             <div className={cn(cardAnatomy.body, "touch:pt-2.5")}>
                 <h3 className={cn(cardAnatomy.title, "text-sm touch:text-base", unavailable && "text-muted-foreground")}>
-                    {product.name}
+                    <Button
+                        type="button"
+                        variant="link"
+                        data-card-open
+                        disabled={unavailable}
+                        aria-pressed={isSelected}
+                        className="h-auto min-h-0 w-full min-w-0 justify-start whitespace-normal p-0 text-left text-[length:inherit] font-[inherit] leading-[inherit] text-inherit after:absolute after:inset-0 after:content-[''] hover:no-underline focus-visible:no-underline focus-visible:ring-0 disabled:opacity-100"
+                        onClick={() => onProductClick(product)}
+                    >
+                        {product.name}
+                    </Button>
                 </h3>
 
                 {model.availability && AvailabilityIconComponent && (
