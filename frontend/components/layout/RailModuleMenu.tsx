@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef } from "react"
+import { useEffect, useRef } from "react"
 import type { LucideIcon } from "lucide-react"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import type { NavigationConfig } from "@/components/providers/HeaderProvider"
@@ -25,6 +25,9 @@ const CLOSE_DELAY_MS = 150
 export function RailModuleMenu({ label, icon, isActive, navigation, onNavigate, open, onOpenChange: setOpen }: RailModuleMenuProps) {
     const byPointer = useRef(false)
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+
+    // Un cierre pendiente no debe avisar cuando el riel ya no está.
+    useEffect(() => () => clearTimeout(timer.current), [])
 
     const hoverIn = () => {
         clearTimeout(timer.current)
