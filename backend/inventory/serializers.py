@@ -231,7 +231,7 @@ class PricingRuleSerializer(serializers.ModelSerializer):
     product_internal_code = serializers.CharField(source="product.internal_code", read_only=True)
     rule_type_display = serializers.CharField(source="get_rule_type_display", read_only=True)
     operator_display = serializers.CharField(source="get_operator_display", read_only=True)
-    # ADR-0248: ids si vale solo para algunas variantes, `null` si es general. Se escribe con el producto.
+    # ADR-0248: ids si vale solo para algunas variantes, `null` si es general.
     variants = serializers.SerializerMethodField()
 
     def get_variants(self, obj):
