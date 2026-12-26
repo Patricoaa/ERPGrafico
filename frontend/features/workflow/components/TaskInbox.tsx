@@ -532,7 +532,7 @@ export function TaskInbox({ onCountChange, onClose }: TaskInboxProps) {
                                     <dl className="flex flex-wrap gap-x-3 gap-y-0">
                                         {contextItems.map(({ label, value }) => (
                                             <div key={label} className="flex items-baseline gap-1">
-                                                <dt className="text-2xs text-muted-foreground/40 font-medium">{label}:</dt>
+                                                <dt className="text-2xs text-muted-foreground font-medium">{label}:</dt>
                                                 <dd className="text-2xs text-foreground/65 tabular-nums">{value}</dd>
                                             </div>
                                         ))}
@@ -669,7 +669,7 @@ export function TaskInbox({ onCountChange, onClose }: TaskInboxProps) {
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-1 text-muted-foreground/45 transition-colors group-hover:text-foreground">
                             {navigable && <ExternalLink className="h-3.5 w-3.5" aria-hidden />}
-                            <span className="text-3xs text-muted-foreground/40">{createdAt}</span>
+                            <span className="text-3xs text-muted-foreground">{createdAt}</span>
                         </div>
                     </div>
                 </div>
