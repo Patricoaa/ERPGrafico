@@ -7,13 +7,8 @@ import { buildMetadataFromTab } from "@/lib/navigation-helpers"
 const tabConfig = getFinancesBudgetsSubTab("list")
 export const metadata: Metadata = tabConfig ? buildMetadataFromTab(tabConfig) : { title: "Control Presupuestario | ERPGrafico" }
 
-interface PageProps {
-  searchParams: Promise<{ modal?: string }>
-}
-
-export default async function BudgetsListPage({ searchParams }: PageProps) {
-  const { modal } = await searchParams
+export default function BudgetsListPage() {
   const createAction = <ToolbarCreateButton label="Nuevo Presupuesto" href="/finances/budgets/list?modal=new" />
 
-  return <BudgetsClientView externalOpen={modal === "new"} createAction={createAction} />
+  return <BudgetsClientView createAction={createAction} />
 }

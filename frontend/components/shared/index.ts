@@ -48,7 +48,6 @@ export * from './ChartLegend';
 export * from './AnalyticsPanel';
 export * from './CardSkeleton';
 export * from './SkeletonShell';
-export * from './LayoutSkeletons';
 export * from './RouteLoading';
 export * from './POSSkeletons';
 export { Skeleton } from '@/components/ui/skeleton';

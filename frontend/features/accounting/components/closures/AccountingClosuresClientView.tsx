@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
-import { ActionConfirmModal, Banner, EmptyState, SkeletonShell } from '@/components/shared'
+import { ActionConfirmModal, Banner, EmptyState, RouteLoading } from '@/components/shared'
 import { DeclarationWizard, useReopenPeriod as useReopenTaxPeriod, useTaxPeriods, type TaxPeriod } from '@/features/tax'
 import { useCreatePanelRoute } from '@/hooks/useCreatePanelRoute'
 import { useServerDate } from '@/hooks/useServerDate'
@@ -136,7 +136,7 @@ export function AccountingClosuresClientView() {
                     No se pudo cargar el estado de los cierres.
                 </Banner>
             ) : !months || !closing ? (
-                <SkeletonShell isLoading ariaLabel="Cargando cierres" />
+                <RouteLoading label="Cargando cierres" />
             ) : (
                 <>
                     <MonthBar

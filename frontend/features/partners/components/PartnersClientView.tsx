@@ -17,12 +17,10 @@ import { buildPartnerAnalyticsScreen } from "./partnerAnalyticsScreen"
 import { usePartnerActions } from "./PartnerActionModal"
 
 interface PartnersClientViewProps {
-    initialAddPartnerOpen?: boolean
     createAction?: React.ReactNode
 }
 
 export function PartnersClientView({
-    initialAddPartnerOpen = false,
     createAction
 }: PartnersClientViewProps) {
     const query = useCollectionQuery(partnerEntity, { sorting: "client" })
@@ -47,7 +45,7 @@ export function PartnersClientView({
     }, [searchParams, router, pathname])
     const { run, host } = usePartnerActions({ onClose: clearModalParams })
 
-    useOnOpen(initialAddPartnerOpen, () => run({ type: "add-partner", contactId: Number(searchParams.get("contact")) || undefined }))
+    useOnOpen(searchParams.get("modal") === "new", () => run({ type: "add-partner", contactId: Number(searchParams.get("contact")) || undefined }))
 
     const analyticsData = usePartnerAnalyticsData(partners, granularity)
     const evolutionData = usePartnerEvolutionData(24, granularity)

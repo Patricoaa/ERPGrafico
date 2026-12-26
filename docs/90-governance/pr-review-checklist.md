@@ -40,8 +40,10 @@ Reviewer pastes or ticks before approving. Author self-reviews first.
 
 ## Loading states (skeletons)
 
-- [ ] `loading.tsx` for new routes uses `PageLayoutSkeleton` or `AppShellSkeleton` — no raw `<Skeleton>` primitives.
-- [ ] A route whose content is a collection uses `PageLayoutSkeleton contentType="none"` (chrome only): `Collection.View` owns the data body (ADR-0209). A `Suspense` fallback for a drawer/panel in a `ClientView` is `null`, never `LoadingFallback`.
+- [ ] One region, one silhouette (ADR-0247): only the component that knows the final shape draws the loading state. `loading.tsx` and layouts use `RouteLoading` (neutral) — no skeletons. A test enforces it.
+- [ ] `page.tsx` is static unless it really needs the request: `?modal=` is read on the client (`useCreatePanelRoute`). The main content of a route is a normal import, not `lazy`/`dynamic`.
+- [ ] A failed first load shows the error with a retry, never "no data".
+- [ ] `Collection.View` owns the data body of a collection (ADR-0209). A `Suspense` fallback for a drawer/panel in a `ClientView` is `null`, never `LoadingFallback`.
 - [ ] Refetch / filter / pagination uses `SkeletonShell` + typed placeholder data — not an early-return skeleton that dismounts the table.
 - [ ] No direct import of `@/components/ui/skeleton` in `features/**` or `app/**` (ESLint enforces this).
 - [ ] New feature skeleton added as `Component.Skeleton` static property co-located in the same file.

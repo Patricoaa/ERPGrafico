@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.366](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.365...v0.4.366) (2026-12-26)
+
+
+### ✨ Features
+
+* **ui:** extender «una región, una silueta» al resto de rutas (ADR-0247) ([ab482d2](https://github.com/Patricoaa/ERPGrafico/commit/ab482d2597f0a093fa4f4a666a3a7f74971395a4))
+
 ### [0.4.365](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.364...v0.4.365) (2026-12-26)
 
 

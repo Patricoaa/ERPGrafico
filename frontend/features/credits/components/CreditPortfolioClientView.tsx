@@ -21,11 +21,9 @@ const EMPTY_HISTORY: CreditHistoryEntry[] = []
 
 export function CreditPortfolioClientView({
     activeTab = 'portfolio',
-    externalOpen = false,
     createAction
 }: {
     activeTab?: 'portfolio' | 'history',
-    externalOpen?: boolean,
     createAction?: React.ReactNode
 }) {
     const { contacts: rawContacts, isLoading, refetch } = useCreditPortfolio()
@@ -33,7 +31,7 @@ export function CreditPortfolioClientView({
 
     // Asignar crédito: nuevo (`?modal=new` / botón externo) o sobre un contacto de la fila. Es una acción de la
     // página, no un enlace (ADR-0168).
-    const createPanel = useCreatePanelRoute({ external: { open: externalOpen } })
+    const createPanel = useCreatePanelRoute()
     const [editContact, setEditContact] = useState<CreditContact | null>(null)
     const selectedContact = createPanel.open ? null : editContact
     const clearSelection = useCallback(() => {

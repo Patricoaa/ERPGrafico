@@ -27,15 +27,13 @@ import { productActions, type ProductActionsCtx } from "@/features/inventory/pro
 import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 
 interface ProductClientViewProps {
-    externalOpen?: boolean
-    onExternalOpenChange?: (open: boolean) => void
     createAction?: React.ReactNode
 }
 
 const DEFAULT_PAGE: { pageIndex: number; pageSize: number } = { pageIndex: 0, pageSize: 50 }
 
 
-export function ProductClientView({ externalOpen, onExternalOpenChange, createAction }: ProductClientViewProps) {
+export function ProductClientView({ createAction }: ProductClientViewProps) {
     const { categories: categoryOptions } = useCategories()
     const filterOptions = useMemo(() => ({
         category: (categoryOptions ?? []).map(c => ({ label: c.name, value: String(c.id) })),
@@ -110,7 +108,7 @@ export function ProductClientView({ externalOpen, onExternalOpenChange, createAc
     const [currentArchivingProduct, setCurrentArchivingProduct] = useState<Product | null>(null)
     const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false)
 
-    const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
+    const panel = useCreatePanelRoute()
     const { openEntity } = useGlobalModals()
 
     const handleArchive = async (product: Product, isConfirmed = false) => {

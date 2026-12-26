@@ -22,6 +22,14 @@ describe("ProfileRouteProvider", () => {
         expect(screen.getByText("perfil de ana")).toBeInTheDocument()
     })
 
+    it("mientras carga no imita el mensaje de error ni ofrece su botón (ADR-0247)", () => {
+        m.state = { data: undefined, isLoading: true, isError: false }
+        const { container } = render(<ProfileRouteProvider><Page /></ProfileRouteProvider>)
+        expect(screen.getByRole("status")).toHaveTextContent("Cargando perfil")
+        expect(screen.queryByRole("button")).toBeNull()
+        expect(container.querySelector("[data-skeleton-shell]")).toBeNull()
+    })
+
     it("si no carga, ofrece reintentar en vez de un error técnico", () => {
         m.state = { data: undefined, isLoading: false, isError: true }
         render(<ProfileRouteProvider><Page /></ProfileRouteProvider>)

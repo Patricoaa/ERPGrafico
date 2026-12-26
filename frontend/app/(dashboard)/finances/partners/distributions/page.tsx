@@ -14,13 +14,7 @@ export const metadata: Metadata = tabConfig ? buildMetadataFromTab(tabConfig) : 
 const mainTab = getFinancesTab("partners")
 const headerConfig = mainTab ? buildHeaderConfigFromTab(mainTab) : { title: "Capital y Socios", description: "", iconName: "users" }
 
-interface PageProps {
-  searchParams: Promise<{ modal?: string }>
-}
-
-export default async function PartnersDistributionsPage({ searchParams }: PageProps) {
-  const { modal } = await searchParams
-
+export default function PartnersDistributionsPage() {
   const navigation = {
     moduleName: "Finanzas",
     moduleHref: "/finances",
@@ -59,7 +53,6 @@ export default async function PartnersDistributionsPage({ searchParams }: PagePr
 
       <PartnersView
         activeTab="distributions"
-        initialFlowOpen={modal === "new"}
         createAction={createAction}
       />
     </>

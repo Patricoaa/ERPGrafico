@@ -17,14 +17,12 @@ import { useAccountingAccounts } from "../hooks/useAccounts"
 import type { JournalEntryInitialData } from '@/types/forms'
 
 interface EntriesClientViewProps {
-    externalOpen?: boolean
-    onExternalOpenChange?: (open: boolean) => void
     createAction?: React.ReactNode
 }
 
 const DEFAULT_PAGE = { pageIndex: 0, pageSize: 20 }
 
-export function EntriesClientView({ externalOpen, onExternalOpenChange, createAction }: EntriesClientViewProps) {
+export function EntriesClientView({ createAction }: EntriesClientViewProps) {
     const query = useCollectionQuery(journalEntryEntity)
     const { search, groupBy, groupKey, params } = query
     const [pageState, setPageState] = useServerPage([params, groupBy], DEFAULT_PAGE)
@@ -48,7 +46,7 @@ export function EntriesClientView({ externalOpen, onExternalOpenChange, createAc
     const { openEntity } = useGlobalModals()
     // ADR-0152: ver un asiento abre su propia pestaña; crear y editar son el panel de la página. Editar es una
     // acción, no un enlace (ADR-0168): estado de la página.
-    const createPanel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
+    const createPanel = useCreatePanelRoute()
     const [editId, setEditId] = React.useState<number | null>(null)
     const { record: editingEntry } = useRecordById<JournalEntry>('/accounting/entries', createPanel.open ? null : editId)
     const closeEditor = () => {

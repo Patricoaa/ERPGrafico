@@ -1,10 +1,5 @@
-import { PageLayoutSkeleton } from "@/components/shared"
+import { RouteLoading } from "@/components/shared"
 
 export default function SettingsCompanyLoading() {
-    return (
-        <PageLayoutSkeleton
-            hasToolbar
-            contentType="form"
-        />
-    )
+    return <RouteLoading />
 }
