@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { Partner, PartnerEquityStake, PartnerOverview, PartnerTransaction } from "@/features/contacts"
 import { PartnerSummaryPanel } from "../PartnerSummaryPanel"
+import { PartnerParticipationView } from "../PartnerParticipationView"
 import { PartnerCapitalPanel } from "../PartnerCapitalPanel"
 import { PartnerCapitalMovementsPanel } from "../PartnerCapitalMovementsPanel"
 import { participationSeries, participationAxisFormat, PartnerParticipationHistory } from "../PartnerParticipationHistory"
@@ -13,12 +14,13 @@ const hooks = vi.hoisted(() => ({
     usePartnerOverview: vi.fn(),
     usePartnerStatement: vi.fn(),
     usePartnerStakes: vi.fn(),
+    usePartners: vi.fn(),
 }))
 // Se simula cada archivo, no el barrel: así el panel recibe el mock sea cual sea el orden de carga.
 vi.mock("../../hooks/usePartnerOverview", () => ({ usePartnerOverview: hooks.usePartnerOverview }))
 vi.mock("../../hooks/usePartnerStatement", () => ({ usePartnerStatement: hooks.usePartnerStatement }))
 vi.mock("../../hooks/usePartnerStakes", () => ({ usePartnerStakes: hooks.usePartnerStakes }))
-vi.mock("@/features/contacts", () => ({ usePartners: () => ({ partners: [] }) }))
+vi.mock("@/features/contacts", () => ({ usePartners: hooks.usePartners }))
 
 // El enlace al documento necesita el router y el proveedor de drawers de la app.
 vi.mock("@/features/documents/components/DocumentRefLink", () => ({ DocumentRefLink: ({ display }: { display: string }) => <span>{display}</span> }))
@@ -63,6 +65,7 @@ beforeEach(() => {
     hooks.usePartnerOverview.mockReturnValue({ data: overview, isLoading: false, isError: false, refetch: vi.fn() })
     hooks.usePartnerStakes.mockReturnValue({ data: [], isLoading: false, isError: false, refetch: vi.fn() })
     hooks.usePartnerStatement.mockReturnValue(statement([]))
+    hooks.usePartners.mockReturnValue({ partners: [], isLoading: false })
 })
 
 describe("PartnerSummaryPanel", () => {
@@ -90,6 +93,38 @@ describe("PartnerSummaryPanel", () => {
         renderIn(<PartnerSummaryPanel partner={partner} onGoToTab={vi.fn()} />)
         await userEvent.click(screen.getByRole("button", { name: "Reintentar" }))
         expect(refetch).toHaveBeenCalled()
+    })
+})
+
+describe("PartnerParticipationView", () => {
+    const shells = () => document.querySelectorAll("[data-skeleton-shell]")
+
+    it("una sola silueta, con la forma final, hasta que llegan sus tres consultas", () => {
+        const waiting = { data: undefined, isLoading: true, isError: false, refetch: vi.fn() }
+        hooks.usePartnerStatement.mockReturnValue(waiting)
+        hooks.usePartnerStakes.mockReturnValue(waiting)
+        hooks.usePartners.mockReturnValue({ partners: [], isLoading: true })
+        const ui = <NuqsTestingAdapter><PartnerParticipationView partnerId={7} /></NuqsTestingAdapter>
+        const { rerender } = render(ui)
+        expect(shells()).toHaveLength(1)
+        expect(screen.getByText("Capital suscrito")).toBeInTheDocument()
+        expect(screen.queryByText(/aún no tiene evolución registrada/)).toBeNull()
+
+        hooks.usePartnerStatement.mockReturnValue(statement([]))
+        rerender(<NuqsTestingAdapter><PartnerParticipationView partnerId={7} /></NuqsTestingAdapter>)
+        expect(shells()).toHaveLength(1)
+
+        hooks.usePartnerStakes.mockReturnValue({ ...waiting, data: [], isLoading: false })
+        hooks.usePartners.mockReturnValue({ partners: [], isLoading: false })
+        rerender(<NuqsTestingAdapter><PartnerParticipationView partnerId={7} /></NuqsTestingAdapter>)
+        expect(shells()).toHaveLength(0)
+    })
+
+    it("si las cifras fallan, ofrece reintentar en vez de quedarse cargando", () => {
+        hooks.usePartnerStatement.mockReturnValue({ data: undefined, isLoading: false, isError: true, refetch: vi.fn() })
+        renderIn(<PartnerParticipationView partnerId={7} />)
+        expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument()
+        expect(shells()).toHaveLength(0)
     })
 })
 

@@ -16,6 +16,11 @@ interface SkeletonShellProps {
  * Usage: pass the real component with empty/placeholder data as children.
  * The component layout IS the skeleton. No drift possible.
  *
+ * While loading, the content is `inert`: placeholder controls take no focus, click or keystroke.
+ *
+ * `isLoading` is for the FIRST load. The children mount again when it ends, which is what forms need to
+ * start from the real data; turning it back on while the user works would drop their focus and local state.
+ *
  * When children is omitted, renders a default skeleton placeholder so the
  * component can be used as a standalone loading indicator.
  *
@@ -35,15 +40,19 @@ export function SkeletonShell({ isLoading, children, className, ariaLabel = 'Car
     if (!isLoading) return children ? <>{children}</> : null
 
     return (
-        <div
-            data-skeleton-shell
-            className={cn(fadeInClass({ duration: 200 }), className)}
-            aria-busy="true"
-            aria-live="polite"
-            aria-label={ariaLabel}
-        >
-            {children ?? <SkeletonShellPlaceholder />}
-        </div>
+        <>
+            {/* Fuera del contenido inerte, que los lectores de pantalla no leen. */}
+            <span role="status" className="sr-only">{ariaLabel}</span>
+            <div
+                data-skeleton-shell
+                className={cn(fadeInClass({ duration: 200 }), className)}
+                aria-busy="true"
+                aria-label={ariaLabel}
+                inert
+            >
+                {children ?? <SkeletonShellPlaceholder />}
+            </div>
+        </>
     )
 }
 

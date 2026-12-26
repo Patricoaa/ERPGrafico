@@ -44,7 +44,7 @@ Un fallo en la primera carga muestra el error con reintento, nunca «sin datos»
 │   └─ Lista de un selector o popover             → CardSkeleton variant="product"|"compact"|"contact-card"
 │
 ├─ Datos ya visibles, el usuario filtra / pagina / mutates (refetch)
-│   └─ SkeletonShell isLoading={isFetching} + datos placeholder tipados
+│   └─ Los datos siguen a la vista: `isRefetching` de la colección, o `placeholderData` en la query. Sin silueta
 │
 ├─ Formulario/modal se abre y necesita datos iniciales asíncronos
 │   └─ SkeletonShell isLoading={isFetchingInitialData}
@@ -74,33 +74,24 @@ export default function Loading() {
 
 ---
 
-## Estrategia 2: SkeletonShell + datos placeholder (refetch)
+## Estrategia 2: SkeletonShell + datos placeholder (primera carga)
 
-Para cuando el DOM ya existe y solo estás esperando datos nuevos. Envuelve el componente real y aplica un shimmer CSS — sin desmontar, sin CLS.
+Envuelve el componente real, con datos placeholder tipados, y aplica un shimmer CSS: la silueta es su propio layout. En una colección no hace falta: lo hace `Collection.View`.
 
 ### Patrón completo
 
 ```tsx
 // 1. Constante tipada co-localizada con el componente
-const ORDERS_SKELETON_ROWS: SaleOrder[] = Array.from({ length: 8 }, (_, i) => ({
-    id: i,
-    number: '——',
-    customer_name: '————————————',
-    total: 0,
-    status: 'draft' as const,
-    // ... resto del tipo con valores neutros
-}))
+const SUMMARY_PLACEHOLDER: OrderSummary = { total: 0, pending: 0, by_month: [{ month: "1", total: 1 }] }
 
-// 2. Componente usa SkeletonShell en lugar de early return
-function OrdersTable({ data, isFetching }: Props) {
-    if (!isFetching && !data.length) return <EmptyState />
+// 2. El componente real, con el placeholder mientras llega la primera respuesta
+function OrderSummaryPanel() {
+    const { data, isLoading, isError, error, refetch } = useOrderSummary()
+    if (!data && isError) return <LoadError error={error} onRetry={refetch} />
 
     return (
-        <SkeletonShell isLoading={isFetching} ariaLabel="Actualizando pedidos">
-            <DataTable
-                columns={columns}
-                data={isFetching ? ORDERS_SKELETON_ROWS : data}
-            />
+        <SkeletonShell isLoading={isLoading} ariaLabel="Cargando resumen de pedidos">
+            <OrderSummary data={data ?? SUMMARY_PLACEHOLDER} />
         </SkeletonShell>
     )
 }
@@ -108,14 +99,14 @@ function OrdersTable({ data, isFetching }: Props) {
 
 ### Por qué los datos placeholder son tipados
 
-Si `SaleOrder` agrega un campo obligatorio, TypeScript fuerza actualizar `ORDERS_SKELETON_ROWS`. El esqueleto nunca puede quedarse desincronizado con el tipo de dominio.
+Si `OrderSummary` agrega un campo obligatorio, TypeScript fuerza actualizar `SUMMARY_PLACEHOLDER`. El esqueleto nunca puede quedarse desincronizado con el tipo de dominio.
 
 ### Antipatrón a evitar
 
 ```tsx
 // MAL — desmonta el componente real y lo reemplaza por una silueta diferente → CLS
-if (isFetching) return <div className="space-y-4"><Skeleton className="h-8 w-full" />…</div>
-return <DataTable ... />
+if (isLoading) return <div className="space-y-4"><Skeleton className="h-8 w-full" />…</div>
+return <OrderSummary ... />
 ```
 
 ---
@@ -241,7 +232,11 @@ return <Form>...</Form>
 
 ### Refuerzo de accesibilidad
 
-Cuando `isLoading=true`, `SkeletonShell` aplica `aria-busy="true"` + `aria-live="polite"` para que lectores de pantalla anuncien que el contenido se está cargando. No requiere manejo adicional.
+Cuando `isLoading=true`, el contenido de `SkeletonShell` es `inert`: ni el foco ni los lectores de pantalla llegan a controles con datos de relleno. La carga se anuncia con un `role="status"` aparte. No requiere manejo adicional.
+
+### `isLoading` es la primera carga
+
+Al terminar, `SkeletonShell` vuelve a montar a sus hijos: así un formulario parte de los datos reales. Por eso `isLoading` no debe volver a ser verdadero mientras la persona trabaja: perdería el foco y el estado local. Una dependencia que se pide a mitad de edición (las variantes del producto recién elegido) la espera su propio campo, deshabilitado.
 
 ---
 
@@ -278,12 +273,12 @@ Nunca importar directamente desde `@/components/ui/skeleton`.
 
 | prop | type | default | notas |
 |------|------|---------|-------|
-| `isLoading` | `boolean` | **obligatorio** | Activa shimmer + `aria-busy` |
+| `isLoading` | `boolean` | **obligatorio** | Primera carga. Activa shimmer, `inert` y `aria-busy` |
 | `children` | `ReactNode` | — | El DOM real a "congelar". Pásalo siempre: sin hijos dibuja barras genéricas, un uso en retirada (ADR-0247) |
 | `className` | `string` | — | Clase del wrapper |
 | `ariaLabel` | `string` | `'Cargando…'` | Label anunciado al activarse |
 
-Cuando `isLoading=false` no renderiza ningún wrapper — devuelve `children` directamente (sin nodo extra en el DOM).
+Cuando `isLoading=false` no renderiza ningún wrapper — devuelve `children` directamente (sin nodo extra en el DOM). Eso implica un remontaje al terminar la carga (ver Estrategia 4).
 
 ---
 
@@ -326,5 +321,5 @@ Esta regla está aplicada por ESLint (`no-restricted-imports` en `eslint.config.
 ## Accesibilidad
 
 - Todos los wrappers compuestos (`DataTable` skeleton rows, `CardSkeleton`, `RouteLoading`) llevan `role="status"` + `aria-label`.
-- `SkeletonShell` usa `aria-busy="true"` + `aria-live="polite"` cuando activo.
+- `SkeletonShell` usa `inert` + `aria-busy="true"` cuando activo, y anuncia `ariaLabel` con un `role="status"` fuera del contenido inerte.
 - `prefers-reduced-motion: reduce` desactiva todas las animaciones shimmer (`animation: none; opacity: 0.5`). Definido en `globals.css`.

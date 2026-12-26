@@ -57,7 +57,7 @@ Con datos en frío, cada región pasa por **una sola silueta** entre abrir la ru
    En stg con datos reales (0.4.365, tres muestras por ruta y modo): **una silueta** en las 18 cargas. En blanco 0,58–0,72 s en carga directa. Las 7 rutas que saltaban entre tabla y tarjetas ya no lo hacen en carga directa.
 2. **Aceptación:** si el piloto cumple el criterio y el fondo neutro no se percibe como un bloqueo, el ADR pasa a `Accepted` y se enmiendan los documentos de la cabecera.
 3. **Extensión:** hecha en `loading.tsx` (salvo `app/pos`, sin medir), páginas con `?modal=`, layout de Tesorería, perfil, cierres, cajas POS y suscripciones. Se borraron 14 `loading.tsx` que solo cubrían redirecciones y la familia `PageLayoutSkeleton`. Quedan los `SkeletonShell` sin hijos (ajustes y paneles), que van con el punto 4.
-4. **`SkeletonShell`:** hoy remonta a sus hijos al terminar la carga y deja enfocables los controles. Se corrige aparte, por su riesgo visual, antes de hacer `children` obligatorio.
+4. **`SkeletonShell`:** su contenido pasa a ser `inert` durante la carga. El remontaje al terminar se conserva: en los usos con carga variable es la primera carga, y los formularios lo necesitan para partir de los datos reales. La única recarga a mitad de edición (variantes en la lista de materiales) se corrigió en su origen. Falta hacer `children` obligatorio.
 5. **Guardas:** `lib/__tests__/route-loading.contract.test.ts` impide siluetas en `loading.tsx` y layouts, y leer `?modal=` en el servidor. Pendiente: ESLint contra skeletons propios en `app/`, `features/` y `components/auth/`.
 
 ## Consecuencias

@@ -44,7 +44,7 @@ Reviewer pastes or ticks before approving. Author self-reviews first.
 - [ ] `page.tsx` is static unless it really needs the request: `?modal=` is read on the client (`useCreatePanelRoute`). The main content of a route is a normal import, not `lazy`/`dynamic`.
 - [ ] A failed first load shows the error with a retry, never "no data".
 - [ ] `Collection.View` owns the data body of a collection (ADR-0209). A `Suspense` fallback for a drawer/panel in a `ClientView` is `null`, never `LoadingFallback`.
-- [ ] Refetch / filter / pagination uses `SkeletonShell` + typed placeholder data — not an early-return skeleton that dismounts the table.
+- [ ] Refetch / filter / pagination keeps the data on screen (`isRefetching`, `placeholderData`). `SkeletonShell` is for the first load: its `isLoading` never turns true again while the user works.
 - [ ] No direct import of `@/components/ui/skeleton` in `features/**` or `app/**` (ESLint enforces this).
 - [ ] New feature skeleton added as `Component.Skeleton` static property co-located in the same file.
 - [ ] Every skeleton container has `role="status"` + `aria-label` (provided automatically by the shared wrappers).
