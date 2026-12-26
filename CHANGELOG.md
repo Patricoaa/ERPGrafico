@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.371](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.370...v0.4.371) (2026-12-26)
+
+
+### 🐛 Bug Fixes
+
+* **analitica:** los modales de analítica usan el tamaño 2xl ([b41844a](https://github.com/Patricoaa/ERPGrafico/commit/b41844a82df1fbcf33ff131eec142f353af6b9f3))
+
 ### [0.4.370](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.369...v0.4.370) (2026-12-26)
 
 
