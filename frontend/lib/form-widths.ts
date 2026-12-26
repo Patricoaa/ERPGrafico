@@ -39,6 +39,7 @@ const MODAL_NEXT_TIER: Record<BaseModalSize, BaseModalSize> = {
   "2xl": "full",
   "3xl": "full",
   full: "full",
+  workspace: "workspace",
 }
 
 export function formDrawerWidth(complexity: FormComplexity, hasSidebar: boolean): string {

@@ -128,7 +128,8 @@ export function BaseModal({
                 size={size}
                 showCloseButton={false}
                 className={cn(
-                    "p-0 flex flex-col max-h-[95vh]",
+                    "p-0 flex flex-col",
+                    size === "workspace" ? "max-h-[calc(100dvh-1rem)]" : "max-h-[95vh]",
                     allowOverflow ? "overflow-visible" : "overflow-hidden",
                     isTransaction && "border-none shadow-overlay",
                     // ADR-0218: los asistentes comparten la superficie de los paneles (riel y cuerpo ya son card).

@@ -61,6 +61,8 @@ const dialogContentVariants = cva(
         "2xl": "sm:max-w-[1400px]",
         "3xl": "sm:max-w-[min(1600px,calc(100vw-2rem))]",
         full: "max-w-[98vw] h-[95vh]",
+        // The whole screen minus a margin, up to 1600px: settings, profile, analytics (ADR-0250).
+        workspace: "w-[calc(100vw-1rem)] max-w-[1600px] h-[calc(100dvh-1rem)] rounded-md",
       },
     },
     defaultVariants: {

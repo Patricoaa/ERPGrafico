@@ -808,11 +808,11 @@ function Analytics({ children, filtered = true }: {
             onOpenChange={ctx.setAnalyticsOpen}
             icon={BarChart3}
             title={`Analítica · ${ctx.label}`}
-            size="2xl"
+            size="workspace"
             hideScrollArea
             contentClassName="overflow-hidden p-5"
         >
-            <div className="flex h-[80vh] min-h-0 flex-col gap-3 overflow-hidden">
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
                 {query ? <AnalyticsDrillDownProvider onDrillDown={onDrillDown}>{children}</AnalyticsDrillDownProvider> : children}
                 {query && filtered && <AnalyticsScope query={query} />}
             </div>
