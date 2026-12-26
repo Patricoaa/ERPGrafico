@@ -365,6 +365,7 @@ y la caché de construcción, y conserva la que corre y la que llega. A mano: `e
 | Cloudflare muestra «Bad gateway 502» y `docker logs cloudflared` dice `tls: first record does not look like a TLS handshake` | La ruta del túnel apunta a `https://localhost:8080` y nginx habla `http` | En Cloudflare: Túnel → Rutas → el servicio debe ser exactamente `http://localhost:8080` |
 | `sg: command not found` al ejecutar `bootstrap-vm.sh` | Ubuntu 26.04 no trae `sg` (corregido en el script) | Actualiza el script, o `exit` y entra de nuevo por SSH para que el grupo `docker` aplique |
 | Las imágenes de productos o el logo no cargan; la URL apunta a `….r2.cloudflarestorage.com/…-public-prod/…` (HTTP 400) | Falta el dominio público del bucket | «Dominio de media pública» (§15): `AWS_S3_PUBLIC_CUSTOM_DOMAIN` |
+| En staging, el logo o las imágenes dan HTTP 400 en `/_next/image?url=…/media/…` («isn't a valid image») | El optimizador de Next pide la imagen sin sesión y Cloudflare Access le responde con el login | La imagen `-stg` debe construirse con `NEXT_IMAGE_UNOPTIMIZED=1` (`images.yml`); es un argumento de build, en `.env.prod` no tiene efecto |
 | `ImproperlyConfigured: SECRET_KEY ...` | Se usó `DJANGO_SECRET_KEY` | La variable se llama `SECRET_KEY`; recrear backend y Celery |
 | 502 de nginx tras recrear el backend | nginx conserva la IP vieja | `docker compose ... restart nginx` (`deploy-staging.sh` ya lo hace) |
 | `setup_demo_data solo se ejecuta en desarrollo` | Protección del comando | `exec -e DEBUG=1 backend ...` (sección 7) |

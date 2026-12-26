@@ -97,7 +97,11 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
-          build-args: ${{ matrix.image == 'frontend' && format('NEXT_PUBLIC_API_URL={0}', matrix.api) || '' }}
+          # Staging sirve /media/ detrás de Cloudflare Access: el optimizador de next/image no tiene sesión y
+          # recibe el login en vez de la imagen (400). Sin optimizar, la pide el navegador con su sesión.
+          build-args: |
+            ${{ matrix.image == 'frontend' && format('NEXT_PUBLIC_API_URL={0}', matrix.api) || '' }}
+            ${{ matrix.suffix == '-stg' && 'NEXT_IMAGE_UNOPTIMIZED=1' || '' }}
           cache-from: type=gha,scope=${{ matrix.image }}${{ matrix.suffix }}-${{ matrix.arch }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}${{ matrix.suffix }}-${{ matrix.arch }}
 

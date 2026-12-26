@@ -44,6 +44,9 @@ ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
 # build de producción; solo un build de pruebas debe pasar `true`.
 ARG NEXT_PUBLIC_DEBUG_TOOLS=false
 ENV NEXT_PUBLIC_DEBUG_TOOLS=${NEXT_PUBLIC_DEBUG_TOOLS}
+# "1" apaga el optimizador de next/image. Next lo fija al construir: definirlo en runtime no sirve.
+ARG NEXT_IMAGE_UNOPTIMIZED=
+ENV NEXT_IMAGE_UNOPTIMIZED=${NEXT_IMAGE_UNOPTIMIZED}
 ENV NEXT_TELEMETRY_DISABLED=1
 ENV NODE_OPTIONS="--max-old-space-size=3584"
 

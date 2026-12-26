@@ -77,7 +77,8 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: true,
   },
   images: {
-    // Solo dev de Oracle (docker-compose.oracle-dev.yml): con Access, el optimizador no tiene sesión.
+    // Dev de Oracle (docker-compose.oracle-dev.yml) y staging (images.yml): con Access, el optimizador no
+    // tiene sesión. En imágenes de Docker es un argumento de build, no una variable de runtime.
     unoptimized: process.env.NEXT_IMAGE_UNOPTIMIZED === "1",
     remotePatterns: [
       {
