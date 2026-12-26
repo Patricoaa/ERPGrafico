@@ -177,6 +177,8 @@ services:
         NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:8080/api}
         # Apagado por defecto; solo un build de pruebas debe pasar `true` (ADR-0192).
         NEXT_PUBLIC_DEBUG_TOOLS: ${NEXT_PUBLIC_DEBUG_TOOLS:-false}
+        # "1" si /media/ está detrás de Cloudflare Access (staging): el optimizador no tiene sesión.
+        NEXT_IMAGE_UNOPTIMIZED: ${NEXT_IMAGE_UNOPTIMIZED:-}
     restart: unless-stopped
     env_file: .env.prod
     environment:
