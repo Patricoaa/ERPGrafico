@@ -91,6 +91,7 @@ export function SectionChecklist({ title, items, critical, expanded, onToggle, o
                 return (
                     <SectionRow
                         key={item.key}
+                        stackControl
                         leading={<StateIcon passed={item.passed} critical={critical} />}
                         title={item.title}
                         meta={item.passed ? "Listo" : "Pendiente"}

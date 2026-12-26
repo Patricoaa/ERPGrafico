@@ -66,7 +66,7 @@ const METHOD_META: Record<string, { label: string; description: string; icon: Re
     DEBIT_CARD: { label: 'T. Débito', description: 'Tarjeta de débito', icon: CreditCard, color: 'text-primary' },
     CARD_TERMINAL: { label: 'Tarjeta', description: 'Con terminal de cobro', icon: CreditCard, color: 'text-primary' },
     TRANSFER: { label: 'Transferencia', description: 'Transferencia bancaria', icon: Building2, color: 'text-primary' },
-    CHECK: { label: 'Cheque', description: 'Cheque bancario', icon: ClipboardList, color: 'text-warning-foreground' },
+    CHECK: { label: 'Cheque', description: 'Cheque bancario', icon: ClipboardList, color: 'text-warning-text' },
     CREDIT_BALANCE: { label: 'Saldo a Favor', description: 'Crédito disponible', icon: Wallet, color: 'text-primary' },
 }
 

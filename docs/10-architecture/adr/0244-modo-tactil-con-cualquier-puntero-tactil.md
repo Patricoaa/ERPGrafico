@@ -23,3 +23,7 @@ El modo táctil sigue al puntero principal: `@media (pointer: coarse)`, sin cond
 - En teléfonos los controles con rol de altura (`h-control-*`) suben a 48 px y el dial a 1,125: las pantallas se ven más amplias y exigen más desplazamiento. Es el costo de que se puedan tocar.
 - Las pruebas de contrato (`density-controls`, `typography`) fijan la nueva condición.
 - Las pantallas que usaban el ancho como proxy de «tablet» deben revisar el diseño a 390 px (tarea P2-7, acciones a 390 px).
+
+## Enmienda 1 (2026-12-26): el piso táctil vale también para el ancho
+
+`size-control-*` solo fijaba `min-height`, así que los botones de icono medían 48 px de alto y 32–43 px de ancho. Ahora fija también `min-width: var(--hit-role-min)`. Medido en stg con el modo táctil forzado: Contactos a 390 px pasa de 54 de 56 controles `size-control-*` por debajo de 44 px a ninguno; en Órdenes de venta, de 4 de 6 a ninguno. El pie de paginación desbordaba 11 px a 390 px y reduce su separación en pantallas angostas. Los botones de texto o icono con solo `h-control-*` (conmutador de vistas, filtros: 36–43 px) no cambian.

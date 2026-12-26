@@ -118,7 +118,7 @@ Todas las páginas del dashboard comparten un único margen exterior propiedad d
 | `--control-h-lg` | 40 px | `h-control-lg` | `Button`/`Input` por defecto, controles de formulario |
 | `--control-h-touch` | 48 px | `h-control-touch` | objetivos táctiles (`Button size="lg"`) |
 
-Los roles se derivan de `--u`, así que escalan con `--k` (comfortable: ×1.125). Cada utilidad fija además `min-height: var(--hit-role-min)` — `0` por defecto, `3rem` con `data-input="touch"` — de modo que en táctil todo control con rol llega a 48 px sin tocar el componente.
+Los roles se derivan de `--u`, así que escalan con `--k` (comfortable: ×1.125). Cada utilidad fija además `min-height: var(--hit-role-min)` — `0` por defecto, `3rem` con `data-input="touch"` — de modo que en táctil todo control con rol llega a 48 px sin tocar el componente. Las `size-control-*` fijan también `min-width: var(--hit-role-min)`: un botón de icono es de 48 × 48 px en táctil aunque declare un ancho menor (`w-7`).
 
 **Guarda de Fitts (GOVERNANCE #17).** Los controles *sin* rol reciben `min-height: var(--hit-min)` (40 px; `0` en `[data-density="compact"]` con puntero fino; 48 px en táctil). Los controles *con* rol quedan exentos por cascada (la utilidad vive en una capa superior a la guarda), sin listar nombres de clase. Desde la Fase 6 (inventario de alturas literales en 0) no quedan exclusiones transitorias. Los `input`/`select` nativos tienen su propio piso: `max(2.5rem, var(--hit-role-min))`.
 

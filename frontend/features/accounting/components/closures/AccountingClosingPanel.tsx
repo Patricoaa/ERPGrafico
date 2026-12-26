@@ -58,13 +58,13 @@ export function AccountingClosingPanel({ year, closing, isBusy, onCreatePeriod, 
                 <h2 className="text-base font-bold">Cierre contable</h2>
                 <StatusBadge variant="quiet" status={state.key} label={state.label} intent={state.intent} />
                 {periodId > 0 && (
-                    <Button className="ml-auto" disabled={!canClose || isBusy || isFetching} onClick={() => setConfirming(true)}>
+                    <Button className="w-full sm:ml-auto sm:w-auto" disabled={!canClose || isBusy || isFetching} onClick={() => setConfirming(true)}>
                         <Lock className="mr-2 h-4 w-4" />
                         Cerrar período contable
                     </Button>
                 )}
                 {!acct && (
-                    <Button className="ml-auto" disabled={isBusy} onClick={onCreatePeriod}>
+                    <Button className="w-full sm:ml-auto sm:w-auto" disabled={isBusy} onClick={onCreatePeriod}>
                         <CalendarPlus className="mr-2 h-4 w-4" />
                         Iniciar período
                     </Button>

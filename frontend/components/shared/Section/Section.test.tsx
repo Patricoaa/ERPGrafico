@@ -69,6 +69,18 @@ describe("Section", () => {
         expect(row.firstElementChild).toHaveClass("flex-wrap", "@md:flex-nowrap")
     })
 
+    it("stackControl deja el indicador en la línea del título", () => {
+        render(<Section><Section.Row stackControl leading={<svg />} title="IVA" actions={<Section.Action text="Ver declaración" onClick={() => {}} />} /></Section>)
+        const text = screen.getByText("IVA").parentElement?.parentElement
+        expect(text).toHaveClass("basis-4/5", "@md:basis-0")
+        expect(text).not.toHaveClass("basis-full")
+    })
+
+    it("las filas del checklist apilan sus acciones cuando no caben (cierres a 390 px)", () => {
+        render(<Section.Checklist title="Obligatorios" critical expanded={new Set()} onToggle={() => {}} onOpenDocument={() => {}} items={[{ key: "tax", title: "Declaración mensual registrada", passed: false, action: { text: "Ver declaración", onClick: () => {} } }]} />)
+        expect(screen.getByRole("listitem")).toHaveClass("@container")
+    })
+
     it("sin stackControl la fila no cambia", () => {
         render(<Section><Section.Row title="Activo" control={<input aria-label="Activo" />} /></Section>)
         const row = screen.getByRole("listitem")

@@ -1,7 +1,7 @@
 "use client"
 
 import type React from 'react';
-import { EmptyState, PieChart, BarChart, SkeletonShell, Metric, MetricStrip, StaleDataBanner, ChartCard } from '@/components/shared'
+import { EmptyState, PieChart, BarChart, SkeletonShell, Metric, MetricStrip, StaleDataBanner, ChartCard, getCssChartColors } from '@/components/shared'
 import { formatCompactMoney, formatMoney, formatPercent, formatQuantity } from "@/lib/money"
 import { useAnalysis } from "../hooks/useAnalysis";
 import { AnalysisErrorView } from "./AnalysisErrorView";
@@ -90,28 +90,31 @@ export const RatiosDashboard: React.FC<RatiosDashboardProps> = ({ date, showComp
     const d = (data || PLACEHOLDER) as AnalysisData;
     const cd = compData as AnalysisData | undefined;
 
+    // La leyenda y las porciones comparten color: el gráfico circular usa la paleta atenuada, no `--chart-N`.
+    const [firstSlice, secondSlice] = getCssChartColors("pie")
+
     // Pie: Debt vs Equity structure
     const structureData = [
-        { name: 'Pasivos', value: Math.max(d.structure.total_liabilities, 0) },
-        { name: 'Patrimonio', value: Math.max(d.structure.total_equity, 0) },
+        { name: 'Pasivos', color: firstSlice, value: Math.max(d.structure.total_liabilities, 0) },
+        { name: 'Patrimonio', color: secondSlice, value: Math.max(d.structure.total_equity, 0) },
     ].filter(x => x.value > 0);
 
     const structureDataComp = cd ? [
-        { name: 'Pasivos', value: Math.max(cd.structure.total_liabilities, 0) },
-        { name: 'Patrimonio', value: Math.max(cd.structure.total_equity, 0) },
+        { name: 'Pasivos', color: firstSlice, value: Math.max(cd.structure.total_liabilities, 0) },
+        { name: 'Patrimonio', color: secondSlice, value: Math.max(cd.structure.total_equity, 0) },
     ].filter(x => x.value > 0) : [];
 
     // Pie: Current vs Non-current assets
     const nonCurrent = Math.max(d.structure.total_assets - d.liquidity.current_assets, 0)
     const assetsDistribution = [
-        { name: 'Corrientes', value: Math.max(d.liquidity.current_assets, 0) },
-        { name: 'No Corrientes', value: nonCurrent },
+        { name: 'Corrientes', color: firstSlice, value: Math.max(d.liquidity.current_assets, 0) },
+        { name: 'No Corrientes', color: secondSlice, value: nonCurrent },
     ].filter(x => x.value > 0);
 
     const nonCurrentComp = cd ? Math.max(cd.structure.total_assets - cd.liquidity.current_assets, 0) : 0;
     const assetsDistributionComp = cd ? [
-        { name: 'Corrientes', value: Math.max(cd.liquidity.current_assets, 0) },
-        { name: 'No Corrientes', value: nonCurrentComp },
+        { name: 'Corrientes', color: firstSlice, value: Math.max(cd.liquidity.current_assets, 0) },
+        { name: 'No Corrientes', color: secondSlice, value: nonCurrentComp },
     ].filter(x => x.value > 0) : [];
 
     // Radar chart: normalized financial health overview (scale 0-100)
@@ -218,7 +221,7 @@ export const RatiosDashboard: React.FC<RatiosDashboardProps> = ({ date, showComp
                     bodyClassName="h-80"
                     title="Salud Financiera General"
                     subtitle="Índice normalizado 0–100 por indicador (un valor negativo se muestra como 0)"
-                    legend={showComparison && cd ? [{ label: "Actual", color: "var(--chart-1)" }, { label: "Anterior", color: "var(--chart-4)" }] : undefined}
+                    legend={showComparison && cd ? [{ label: "Actual", color: "var(--chart-1)" }, { label: "Anterior", color: "var(--chart-2)" }] : undefined}
                 >
                     <div className="h-full">
                         <BarChart
@@ -244,7 +247,7 @@ export const RatiosDashboard: React.FC<RatiosDashboardProps> = ({ date, showComp
                     bodyClassName="h-80"
                     title="Capital de Trabajo"
                     subtitle={`Activos y Pasivos Corrientes — Saldo: ${formatMoney(d.liquidity.current_assets - d.liquidity.current_liabilities)}`}
-                    legend={showComparison && cd ? [{ label: "Actual", color: "var(--chart-1)" }, { label: "Anterior", color: "var(--chart-4)" }] : undefined}
+                    legend={showComparison && cd ? [{ label: "Actual", color: "var(--chart-1)" }, { label: "Anterior", color: "var(--chart-2)" }] : undefined}
                 >
                     <div className="h-full">
                         <BarChart
@@ -253,7 +256,7 @@ export const RatiosDashboard: React.FC<RatiosDashboardProps> = ({ date, showComp
                             indexBy="name"
                             groupMode="grouped"
                             enableLabel={false}
-                            margin={{ top: 10, right: 20, bottom: 20, left: 72 }}
+                            margin={{ top: 10, right: 20, bottom: 28, left: 72 }}
                             axisBottom={{ tickSize: 0, tickPadding: 12 }}
                             axisLeft={{
                                 tickSize: 0,
@@ -280,7 +283,7 @@ export const RatiosDashboard: React.FC<RatiosDashboardProps> = ({ date, showComp
                     bodyClassName="h-80"
                     title="Estructura de Financiamiento"
                     subtitle="Distribución entre Deuda y Patrimonio"
-                    legend={[{ label: "Pasivos", color: "var(--chart-1)" }, { label: "Patrimonio", color: "var(--chart-4)" }]}
+                    legend={[{ label: "Pasivos", color: firstSlice }, { label: "Patrimonio", color: secondSlice }]}
                 >
                     {showComparison && cd ? (
                         <div className="flex h-full gap-2">
@@ -345,7 +348,7 @@ export const RatiosDashboard: React.FC<RatiosDashboardProps> = ({ date, showComp
                     bodyClassName="h-80"
                     title="Composición de Activos"
                     subtitle="Corrientes vs No Corrientes"
-                    legend={[{ label: "Corrientes", color: "var(--chart-1)" }, { label: "No Corrientes", color: "var(--chart-4)" }]}
+                    legend={[{ label: "Corrientes", color: firstSlice }, { label: "No Corrientes", color: secondSlice }]}
                 >
                     {showComparison && cd ? (
                         <div className="flex h-full gap-2">

@@ -22,7 +22,7 @@ describe('control height roles (ADR-0142 D4)', () => {
 
     it(`h-control-${role} and size-control-${role} set the role height and the role floor`, () => {
       expect(new RegExp(`@utility h-control-${role} \\{[^}]*height: var\\(--control-h-${role}\\);[^}]*min-height: var\\(--hit-role-min\\)`).test(css)).toBe(true);
-      expect(new RegExp(`@utility size-control-${role} \\{[^}]*width: var\\(--control-h-${role}\\);[^}]*height: var\\(--control-h-${role}\\);[^}]*min-height: var\\(--hit-role-min\\)`).test(css)).toBe(true);
+      expect(new RegExp(`@utility size-control-${role} \\{[^}]*width: var\\(--control-h-${role}\\);[^}]*height: var\\(--control-h-${role}\\);[^}]*min-height: var\\(--hit-role-min\\);[^}]*min-width: var\\(--hit-role-min\\)`).test(css)).toBe(true);
     });
   }
 

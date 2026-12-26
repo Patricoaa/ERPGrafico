@@ -5,8 +5,21 @@ const query = vi.hoisted(() => ({ current: {} as Record<string, unknown> }))
 vi.mock("../../hooks/useAnalysis", () => ({ useAnalysis: (params?: unknown) => (params ? query.current : {}) }))
 vi.mock("../../hooks/useBIAnalytics", () => ({ useBIAnalytics: (params?: unknown) => (params ? query.current : {}) }))
 
+import { getCssChartColors } from "@/components/shared"
 import { BIAnalyticsDashboard } from "../BIAnalyticsDashboard"
 import { RatiosDashboard } from "../RatiosDashboard"
+
+/** P2: la leyenda decía cian y negro; las porciones salían en cian y magenta atenuados. */
+it("la leyenda de los circulares usa el color de sus porciones", () => {
+    query.current = { isLoading: true, isError: false }
+    const { container } = render(<RatiosDashboard />)
+    const [first, second] = getCssChartColors("pie")
+    const probe = document.createElement("span")
+    const css = (color: string) => { probe.style.backgroundColor = color; return probe.style.backgroundColor }
+    const swatch = (label: string) => [...container.querySelectorAll<HTMLElement>("[style]")].find((el) => el.parentElement?.textContent === label)?.style.backgroundColor
+    expect(swatch("Pasivos")).toBe(css(first))
+    expect(swatch("Patrimonio")).toBe(css(second))
+})
 
 /** ADR-0247: una sola silueta (los gráficos ya montados) y un error que no se disfraza de «sin datos». */
 describe.each([
