@@ -5,7 +5,7 @@ import { BOMRecordDrawer } from "../BOMRecordDrawer"
 const m = vi.hoisted(() => ({ data: undefined as unknown, isError: false, drawer: vi.fn() }))
 
 vi.mock("../../hooks/useBOMs", () => ({ useBOM: (id: number) => ({ data: m.data, isError: m.isError, id }) }))
-vi.mock("@/components/shared", () => ({ SkeletonShell: ({ ariaLabel }: { ariaLabel: string }) => <div aria-label={ariaLabel} /> }))
+vi.mock("@/components/shared", () => ({ RecordLoading: ({ label }: { label: string }) => <div aria-label={`Cargando ${label}`} /> }))
 vi.mock("../BOMDrawer", () => ({
     BOMDrawer: (props: { bomToEdit: { id: number }; product: { id: number; name: string; code: string } }) => {
         m.drawer(props)
@@ -16,7 +16,7 @@ vi.mock("../BOMDrawer", () => ({
 describe("BOMRecordDrawer (ADR-0152)", () => {
     beforeEach(() => { m.data = undefined; m.isError = false; m.drawer.mockReset() })
 
-    it("shows a skeleton while the BOM loads", () => {
+    it("shows a neutral wait while the BOM loads", () => {
         render(<BOMRecordDrawer id={5} open onOpenChange={vi.fn()} />)
         expect(screen.getByLabelText("Cargando lista de materiales")).toBeInTheDocument()
         expect(m.drawer).not.toHaveBeenCalled()

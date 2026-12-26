@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation"
 import { formatCurrency } from "@/lib/money"
 import React, { useState, useEffect, Suspense, lazy, useMemo } from 'react';
-import { SkeletonShell, CancelButton, SubmitButton, BaseModal, GenericWizard, Section, type SectionChecklistItem, type WizardStep } from '@/components/shared';
+import { RouteLoading, CancelButton, SubmitButton, BaseModal, GenericWizard, Section, type SectionChecklistItem, type WizardStep } from '@/components/shared';
 import { Button } from '@/components/ui/button';
 
 
@@ -205,7 +205,7 @@ export function FiscalYearClosingWizard({
                 contentClassName="p-0"
             >
                 <div className="flex-1 min-h-0 overflow-y-auto p-4">
-                    <Suspense fallback={<SkeletonShell isLoading ariaLabel="Cargando..." />}>
+                    <Suspense fallback={<RouteLoading label="Cargando informe" />}>
                         <FinancialStatementsReport activeTab="bs" hideToolbar />
                     </Suspense>
                 </div>
@@ -224,7 +224,7 @@ export function FiscalYearClosingWizard({
                 contentClassName="p-0"
             >
                 <div className="flex-1 min-h-0 overflow-y-auto p-4">
-                    <Suspense fallback={<SkeletonShell isLoading ariaLabel="Cargando..." />}>
+                    <Suspense fallback={<RouteLoading label="Cargando informe" />}>
                         <FinancialStatementsReport activeTab="pl" hideToolbar />
                     </Suspense>
                 </div>

@@ -1,6 +1,6 @@
 "use client"
 
-import { Banner, Drawer, SkeletonShell } from "@/components/shared"
+import { Banner, Drawer, RecordLoading } from "@/components/shared"
 import { formDrawerWidth } from "@/lib/form-widths"
 import { type ProductInitialData } from "@/types/forms"
 import { useProduct } from "../hooks/useProducts"
@@ -30,11 +30,10 @@ export function ProductByIdDrawer({ id, open, onOpenChange, onSuccess }: Product
             />
         )
     }
+    if (!isError) return open ? <RecordLoading label="producto" /> : null
     return (
         <Drawer open={open} onOpenChange={onOpenChange} side="left" title="Producto" defaultSize={formDrawerWidth("master", true)}>
-            {isError
-                ? <Banner tone="destructive" bleed="none" className="mt-6">No se pudo cargar el producto.</Banner>
-                : <SkeletonShell isLoading ariaLabel="Cargando producto" className="h-40 m-6 rounded-md bg-muted" />}
+            <Banner tone="destructive" bleed="none" className="mt-6">No se pudo cargar el producto.</Banner>
         </Drawer>
     )
 }

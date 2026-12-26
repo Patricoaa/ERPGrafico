@@ -49,6 +49,7 @@ export * from './AnalyticsPanel';
 export * from './CardSkeleton';
 export * from './SkeletonShell';
 export * from './RouteLoading';
+export * from './RecordLoading';
 export * from './POSSkeletons';
 export { Skeleton } from '@/components/ui/skeleton';
 export * from './ModuleGrid';
@@ -97,7 +98,6 @@ export * from './Separators';
 export * from './DensityScope';
 
 // Loading States
-export * from './LoadingFallback';
 export * from './StaleDataBanner';
 export * from './SkeletonPresets';
 

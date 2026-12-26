@@ -56,42 +56,42 @@ export default function InventorySettingsView() {
     useUnsavedChangesGuard(status)
     useSettingsSaveStatus({ status, invalidReason, lastSavedAt, retry })
 
-    if (isLoading && !settings) return <SkeletonShell isLoading ariaLabel="Cargando configuración..." />
-
     return (
-        <div className="w-full space-y-6">
-            <Form {...form}>
-                <form>
-                    <Section
-                        title="Método de valoración de inventario"
-                        description="Determine cómo el sistema calcula el costo de sus existencias."
-                    >
-                        <FormField
-                            control={form.control}
-                            name="inventory_valuation_method"
-                            render={({ field, fieldState }) => (
-                                <Section.Row
-                                    title="Método de valoración"
-                                    description="Base de costo utilizada para valorar las existencias."
-                                    control={(
-                                        <div className="w-56">
-                                            <Select value={field.value || "AVERAGE"} onValueChange={field.onChange}>
-                                                <SelectTrigger aria-label="Método de valoración" className="h-control-md w-full bg-transparent">
-                                                    <SelectValue placeholder="Seleccionar método" />
-                                                </SelectTrigger>
-                                                <SelectContent position="popper" align="start" className="w-[var(--radix-select-trigger-width)]">
-                                                    <SelectItem value="AVERAGE">Promedio Ponderado</SelectItem>
-                                                </SelectContent>
-                                            </Select>
-                                            {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
-                                        </div>
-                                    )}
-                                />
-                            )}
-                        />
-                    </Section>
-                </form>
-            </Form>
-        </div>
+        <SkeletonShell isLoading={isLoading && !settings} ariaLabel="Cargando configuración de inventario">
+            <div className="w-full space-y-6">
+                <Form {...form}>
+                    <form>
+                        <Section
+                            title="Método de valoración de inventario"
+                            description="Determine cómo el sistema calcula el costo de sus existencias."
+                        >
+                            <FormField
+                                control={form.control}
+                                name="inventory_valuation_method"
+                                render={({ field, fieldState }) => (
+                                    <Section.Row
+                                        title="Método de valoración"
+                                        description="Base de costo utilizada para valorar las existencias."
+                                        control={(
+                                            <div className="w-56">
+                                                <Select value={field.value || "AVERAGE"} onValueChange={field.onChange}>
+                                                    <SelectTrigger aria-label="Método de valoración" className="h-control-md w-full bg-transparent">
+                                                        <SelectValue placeholder="Seleccionar método" />
+                                                    </SelectTrigger>
+                                                    <SelectContent position="popper" align="start" className="w-[var(--radix-select-trigger-width)]">
+                                                        <SelectItem value="AVERAGE">Promedio Ponderado</SelectItem>
+                                                    </SelectContent>
+                                                </Select>
+                                                {fieldState.error?.message && <p role="alert" className="mt-1 text-2xs text-destructive">{fieldState.error.message}</p>}
+                                            </div>
+                                        )}
+                                    />
+                                )}
+                            />
+                        </Section>
+                    </form>
+                </Form>
+            </div>
+        </SkeletonShell>
     )
 }

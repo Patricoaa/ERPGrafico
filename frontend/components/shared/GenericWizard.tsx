@@ -7,7 +7,7 @@ import { SubmitButton } from "./ActionButtons"
 import { Button } from "@/components/ui/button"
 import { ChevronLeft, ChevronRight, CheckCircle2 } from "lucide-react"
 import { cn } from "@/lib/utils"
-import { LoadingFallback } from "./LoadingFallback"
+import { RouteLoading } from "./RouteLoading"
 import { fadeInClass } from "./fade-in-class"
 
 export interface WizardStep {
@@ -386,7 +386,7 @@ export function GenericWizard({
         )}>
             {isLoading ? (
                 <div className="py-20">
-                    <LoadingFallback message="Cargando datos del asistente..." />
+                    <RouteLoading label="Cargando datos del asistente" />
                 </div>
             ) : (
                 currentStepData?.component

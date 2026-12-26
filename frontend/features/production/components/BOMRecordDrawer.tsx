@@ -1,6 +1,6 @@
 "use client"
 
-import { SkeletonShell } from "@/components/shared"
+import { RecordLoading } from "@/components/shared"
 import { useBOM } from "../hooks/useBOMs"
 import type { BOM, ProductMinimal } from "../types"
 import { BOMDrawer } from "./BOMDrawer"
@@ -20,7 +20,7 @@ export function BOMRecordDrawer({ id, open, onOpenChange, onSuccess }: BOMRecord
     const query = useBOM(id)
     // `getBOM` has no typed response: cast once here instead of a cast per field below.
     const bom = query.data as BOM | undefined
-    if (!bom) return query.isError ? null : <SkeletonShell isLoading ariaLabel="Cargando lista de materiales" />
+    if (!bom) return query.isError ? null : <RecordLoading label="lista de materiales" />
     return (
         <BOMDrawer
             open={open}
