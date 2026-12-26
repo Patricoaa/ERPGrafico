@@ -1,4 +1,5 @@
 import type { ProductSales } from "./sales.types"
+import { formatPercent } from "@/lib/money"
 
 export const SALES_DROP_THRESHOLD = 0.2
 export const SALES_DROP_MIN_PREVIOUS_UNITS = 5
@@ -30,21 +31,21 @@ export function composeSales(data: ProductSales): SalesComposition {
         if (drop >= SALES_DROP_THRESHOLD) {
             findings.push({
                 id: "sales_drop",
-                message: `Las unidades vendidas cayeron ${(drop * 100).toFixed(0)} % frente al período anterior.`,
+                message: `Las unidades vendidas cayeron ${formatPercent((drop * 100), 0)} frente al período anterior.`,
             })
         }
     }
     if (customers.total >= CONCENTRATION_MIN_CUSTOMERS && customers.top3_share_pct >= CONCENTRATION_THRESHOLD) {
         findings.push({
             id: "customer_concentration",
-            message: `Los 3 mejores clientes concentran el ${customers.top3_share_pct.toFixed(0)} % del ingreso de clientes identificados.`,
+            message: `Los 3 mejores clientes concentran el ${formatPercent(customers.top3_share_pct, 0)} del ingreso de clientes identificados.`,
         })
     }
     if (kpis.days_since_last_sale !== null && kpis.days_since_last_sale >= NO_RECENT_SALES_DAYS) {
         findings.push({ id: "no_recent_sales", message: `Hace ${kpis.days_since_last_sale} días que no se vende este producto.` })
     }
     if (kpis.return_rate_pct >= RETURNS_THRESHOLD) {
-        findings.push({ id: "high_returns", message: `Las devoluciones son el ${kpis.return_rate_pct.toFixed(1)} % de las unidades vendidas.` })
+        findings.push({ id: "high_returns", message: `Las devoluciones son el ${formatPercent(kpis.return_rate_pct, 1)} de las unidades vendidas.` })
     }
 
     const sections: SalesComposition["sections"] = []

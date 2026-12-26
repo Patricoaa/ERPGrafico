@@ -2,6 +2,37 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.359](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.358...v0.4.359) (2026-12-26)
+
+
+### 🐛 Bug Fixes
+
+* **avisos:** zona libre sobre el pie de formularios y paneles (P2-14) ([5facece](https://github.com/Patricoaa/ERPGrafico/commit/5facece3d38f790bd354f6e8c475943332f17253))
+* **pos:** favorito de la tarjeta de producto fuera del botón (P2-22) ([27794f7](https://github.com/Patricoaa/ERPGrafico/commit/27794f7e40a8733c9b74d65575bedc6470991e5b))
+
+
+### ✨ Features
+
+* **buscador:** Ctrl K navega a pantallas y acciones (A6) ([7cb4f60](https://github.com/Patricoaa/ERPGrafico/commit/7cb4f6021e0d37d9a384f0b58aabc91d1848f9ba))
+* **hoy:** pantalla «Hoy» por permisos y como inicio (A4, A5, ADR-0246) ([b9bf4ca](https://github.com/Patricoaa/ERPGrafico/commit/b9bf4ca903ae5e128b8acce5da7bedec80e8747e))
+* **pos:** reabrir automáticamente el borrador propio al recargar (P2-21) ([0d7b16a](https://github.com/Patricoaa/ERPGrafico/commit/0d7b16a9691fb3ae9f0066236c17a0af10a46030))
+* **produccion:** vistas «Atrasadas» y «Para hoy» (A3, ADR-0246) ([b650d71](https://github.com/Patricoaa/ERPGrafico/commit/b650d719772fdf698dcd868160186bbc1a9eae9d))
+
+### [0.4.358](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.357...v0.4.358) (2026-12-26)
+
+### [0.4.357](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.356...v0.4.357) (2026-12-26)
+
+
+### 🚀 Maintenance
+
+* **formato:** porcentajes con coma decimal en todo el frontend (P2-6) ([0a11706](https://github.com/Patricoaa/ERPGrafico/commit/0a11706a6ad023877b5bb3a602d7ab814b167d0e))
+
+
+### 🐛 Bug Fixes
+
+* **densidad:** filas de tabla de 32 px (P2-2, ADR-0245) ([534a27a](https://github.com/Patricoaa/ERPGrafico/commit/534a27ac5fbf814790887112030fdb6bc67213d4))
+* **movil:** acciones apiladas y tarjetas por defecto a 390 px (P2-7) ([fd4cac0](https://github.com/Patricoaa/ERPGrafico/commit/fd4cac009745b577fb7999b37237d7a0b8f81544))
+
 ### [0.4.356](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.355...v0.4.356) (2026-12-26)
 
 

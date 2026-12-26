@@ -1,4 +1,5 @@
 import type { ProductProcurement } from "./procurement.types"
+import { formatPercent } from "@/lib/money"
 
 export const LOW_COVERAGE_DAYS = 15
 export const SUPPLIER_CONCENTRATION = 80
@@ -28,7 +29,7 @@ export function composeProcurement(data: ProductProcurement): ProcurementComposi
     }
     const top = data.suppliers[0]
     if (data.suppliers.length >= 2 && top && top.share_pct >= SUPPLIER_CONCENTRATION) {
-        findings.push({ id: "supplier_concentration", message: `${top.name} concentra el ${top.share_pct.toFixed(0)} % del gasto del periodo.` })
+        findings.push({ id: "supplier_concentration", message: `${top.name} concentra el ${formatPercent(top.share_pct, 0)} del gasto del periodo.` })
     }
     if (data.kpis.returned_units > 0) {
         findings.push({ id: "returns", message: `Se devolvieron ${data.kpis.returned_units} unidades a proveedores en el periodo.` })

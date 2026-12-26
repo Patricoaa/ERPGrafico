@@ -1,4 +1,5 @@
 import type { ProductPricing } from "./pricing.types"
+import { formatPercent } from "@/lib/money"
 
 export const COST_RISE_THRESHOLD = 0.05
 export const FOREGONE_THRESHOLD = 0.05
@@ -25,7 +26,7 @@ function findCostRise(data: ProductPricing): PricingFinding | null {
     if (rise < COST_RISE_THRESHOLD) return null
     return {
         id: "cost_up_price_flat",
-        message: `El costo promedio subió ${(rise * 100).toFixed(1)} % en el periodo y el precio de lista no cambió.`,
+        message: `El costo promedio subió ${formatPercent((rise * 100), 1)} en el periodo y el precio de lista no cambió.`,
     }
 }
 
@@ -43,7 +44,7 @@ export function composePricing(data: ProductPricing, _capabilities: { has_varian
     if (net > 0 && foregone / net >= FOREGONE_THRESHOLD) {
         findings.push({
             id: "high_foregone",
-            message: `El ingreso no percibido por vender bajo la lista es el ${((foregone / net) * 100).toFixed(1)} % del ingreso neto.`,
+            message: `El ingreso no percibido por vender bajo la lista es el ${formatPercent(((foregone / net) * 100), 1)} del ingreso neto.`,
         })
     }
 

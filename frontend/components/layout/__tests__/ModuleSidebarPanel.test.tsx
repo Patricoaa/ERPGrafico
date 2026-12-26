@@ -71,10 +71,17 @@ describe("ModuleSidebarPanel", () => {
     })
 
     it("lleva «Inicio» al módulo donde trabaja la persona, no a uno fijo (ADR-0242)", () => {
+        const granted = ["hr.view_dashboard_hr", "hr.add_employee"]
+        mocks.can.mockImplementation((permission) => !!permission && granted.includes(permission))
+        renderPanel()
+        expect(screen.getByRole("link", { name: "Inicio" })).toHaveAttribute("href", "/hr/employees?view=list")
+    })
+
+    it("lleva «Inicio» a «Hoy» a quien tiene bloques de trabajo (ADR-0246)", () => {
         const granted = ["sales.view_dashboard_sales", "sales.add_saleorder"]
         mocks.can.mockImplementation((permission) => !!permission && granted.includes(permission))
         renderPanel()
-        expect(screen.getByRole("link", { name: "Inicio" })).toHaveAttribute("href", "/sales/docs")
+        expect(screen.getByRole("link", { name: "Inicio" })).toHaveAttribute("href", "/hoy")
     })
 
     it("deja Buscar y Bandeja en el riel y pinta el Punto de Venta en el pie, sobre Configuración", () => {

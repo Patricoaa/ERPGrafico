@@ -3,7 +3,7 @@
 import { useMemo, useState, type ReactNode } from "react"
 import { ChartSection, LineChart, Metric, MetricStrip, type MetricDelta } from "@/components/shared"
 import { Collection, useEntityCollection } from "@/components/entity-view"
-import { formatMoney } from "@/lib/money"
+import { formatMoney, formatPercent } from "@/lib/money"
 import { AnalyticsBlockFrame } from "./AnalyticsBlockFrame"
 import { composeSales } from "./composeSales"
 import { periodToDateFrom, periodToGranularity, type PeriodKey } from "./period"
@@ -121,7 +121,7 @@ function SalesBody({ data, metric }: { data: ProductSales; metric: SalesMetric }
                         info="Porcentaje promedio de descuento aplicado respecto al precio de lista"
                     />
                 )}
-                <Metric label="Clientes" value={kpis.customers} context={customers.total > 3 ? `Top 3: ${customers.top3_share_pct.toFixed(0)} %` : undefined} />
+                <Metric label="Clientes" value={kpis.customers} context={customers.total > 3 ? `Top 3: ${formatPercent(customers.top3_share_pct, 0)}` : undefined} />
             </MetricStrip>
             {kpis.last_sale_date && (
                 <p className="text-xs text-muted-foreground">

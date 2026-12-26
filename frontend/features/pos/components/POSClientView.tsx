@@ -48,6 +48,7 @@ import {
     useStockValidation,
     useDrafts,
     useDraftSync,
+    useReopenOwnDraft,
     useDraftAutosave,
     usePosDocumentScan,
     useCanOperateCash,
@@ -281,6 +282,18 @@ export function POSClientView() {
             }
         }
     }, [searchParams, currentSession?.id, loading, loadDraft, setPosMode])
+
+    // Reloading the page reopens the draft this tab had open (P2-21).
+    useReopenOwnDraft({
+        sessionId: currentSession?.id,
+        ready: !loading,
+        currentDraftId,
+        itemsCount: items.length,
+        posMode,
+        hasUrlDraft: !!searchParams.get('draftId'),
+        loadDraft,
+        setPosMode,
+    })
 
     useDraftAutosave({
         session: currentSession,

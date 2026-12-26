@@ -73,7 +73,7 @@ interface CartProps {
     payments?: PaymentDisplayItem[]
 }
 
-const ACTION_BUTTON = "h-control-touch gap-2 rounded-sm text-base font-bold"
+const ACTION_BUTTON = "h-auto min-h-(--control-h-touch) gap-2 whitespace-normal rounded-sm py-2 text-base font-bold"
 const PRIMARY_BUTTON = "h-16 gap-2 rounded-sm text-lg font-black"
 
 export function Cart({

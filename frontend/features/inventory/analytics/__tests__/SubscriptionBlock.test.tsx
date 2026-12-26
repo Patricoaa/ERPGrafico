@@ -87,7 +87,7 @@ describe("SubscriptionBlock", () => {
     it("lists the findings", () => {
         render(<SubscriptionBlock productId={7} period="12m" />)
         const list = screen.getByRole("list", { name: "Hallazgos" })
-        expect(list).toHaveTextContent(/Nube Hosting \(\+20[,.]0 %\)/)
+        expect(list).toHaveTextContent(/Nube Hosting \(\+20,0%\)/)
         expect(list).toHaveTextContent(/monto configurado/)
     })
 

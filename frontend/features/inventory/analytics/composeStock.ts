@@ -1,4 +1,5 @@
 import type { ProductStockAnalysis } from "./stockAnalysis.types"
+import { formatPercent } from "@/lib/money"
 
 export const LOSS_THRESHOLD = 2
 
@@ -27,7 +28,7 @@ export function composeStock(data: ProductStockAnalysis): StockComposition {
         })
     }
     if (data.loss_pct !== null && data.loss_pct >= LOSS_THRESHOLD) {
-        findings.push({ id: "loss", message: `La merma del periodo es el ${data.loss_pct.toFixed(1)} % de las salidas.` })
+        findings.push({ id: "loss", message: `La merma del periodo es el ${formatPercent(data.loss_pct, 1)} de las salidas.` })
     }
     if (today.available < 0) {
         findings.push({ id: "over_reserved", message: `Hay ${Math.abs(today.available)} unidades más comprometidas que en existencia.` })

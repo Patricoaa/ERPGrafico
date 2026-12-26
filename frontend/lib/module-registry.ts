@@ -1,4 +1,5 @@
 import { BookOpen, BookUser, Factory, Package, Receipt, Settings, ShieldCheck, ShoppingCart, TrendingUp, UserCheck, Wallet, type LucideIcon } from "lucide-react"
+import { todayBlocks } from "@/lib/today-blocks"
 import { getEntityIcon, getEntityIconName, getEntityMetadata } from "@/lib/entity-registry"
 
 export interface ModuleConfig {
@@ -31,6 +32,9 @@ export const MODULE_REGISTRY: Record<string, ModuleConfig> = {
   settings:    { id: "settings",    label: "Configuración", icon: Settings,      iconName: "settings",      primaryEntityLabel: null,                                   permission: "core.change_companysettings",              defaultUrl: "/settings", headerTitle: "Configuración Global", headerDescription: "Panel de administración y parámetros transversales del sistema." },
 } as const
 
+/** Pantalla «Hoy» (ADR-0246). */
+export const TODAY_URL = "/hoy"
+
 /**
  * Prioridad para elegir el inicio. El taller va primero: quien opera varios módulos
  * (gerencia, superusuario) empieza en las órdenes de trabajo.
@@ -42,6 +46,8 @@ const HOME_MODULE_ORDER = ["production", "inventory", "sales", "purchasing", "ac
  * consulta, el primero que puede ver. `null` si no tiene acceso a ninguno.
  */
 export function getHomeUrl(can: (permission: string) => boolean): string | null {
+  // ADR-0246: quien tiene bloques de trabajo empieza en «Hoy».
+  if (todayBlocks(can).length > 0) return TODAY_URL
   const visible = HOME_MODULE_ORDER.map((id) => MODULE_REGISTRY[id]).filter(
     (mod) => !mod.permission || can(mod.permission),
   )
