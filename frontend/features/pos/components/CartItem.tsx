@@ -7,7 +7,7 @@ import { BaseModal, SummaryLine, IconButton } from "@/components/shared"
 import { cn } from '@/lib/utils'
 import { formatCurrency } from "@/lib/money"
 import { useTouchMode } from '@/hooks/useTouchMode'
-import { Trash2, Minus, Plus, Percent, ChevronDown } from 'lucide-react'
+import { Trash2, Minus, Plus, Percent, ChevronDown, Layers } from 'lucide-react'
 import type { CartItem as CartItemType, Product, UoM } from '../types'
 import { isOpenPriceItem } from '../utils/effectivePrice'
 import type { UoM as EntityUoM } from '@/types/entities'
@@ -21,6 +21,8 @@ interface CartItemProps {
     onUomChange: (cartItemId: string, uomId: number, uomName: string) => void
     onPriceChange: (cartItemId: string, priceGross: number) => void
     onRemove: (cartItemId: string) => void
+    /** Solo en líneas que son una variante. */
+    onChangeVariant?: (cartItemId: string) => void
     onOpenNumpad: (cartItemId: string, field: 'qty' | 'price' | 'discount', currentValue: number) => void
     showLineDiscount?: boolean
     posMode?: 'SHOPPING' | 'CHECKOUT'
@@ -34,6 +36,7 @@ function CartItemComponent({
     onQuantityChange,
     onUomChange,
     onRemove,
+    onChangeVariant,
     onOpenNumpad,
     showLineDiscount,
     posMode = 'SHOPPING'
@@ -224,6 +227,18 @@ function CartItemComponent({
 
     const actions = (
         <>
+            {posMode === 'SHOPPING' && onChangeVariant && item.parent_template != null && (
+                <IconButton
+                    type="button"
+                    variant="outline"
+                    className="size-control-lg rounded-sm text-muted-foreground hover:text-foreground transition-all hover:scale-100"
+                    onClick={() => onChangeVariant(item.cartItemId)}
+                    title="Cambiar variante"
+                    aria-label={`Cambiar variante de ${item.name}`}
+                >
+                    <Layers className="size-4" aria-hidden />
+                </IconButton>
+            )}
             {showLineDiscount && (
                 <Button
                     type="button"
@@ -305,6 +320,7 @@ export const CartItem = memo(CartItemComponent, (prevProps, nextProps) => {
         prevProps.onUomChange === nextProps.onUomChange &&
         prevProps.onPriceChange === nextProps.onPriceChange &&
         prevProps.onRemove === nextProps.onRemove &&
+        prevProps.onChangeVariant === nextProps.onChangeVariant &&
         prevProps.onOpenNumpad === nextProps.onOpenNumpad &&
         prevProps.showLineDiscount === nextProps.showLineDiscount &&
         prevProps.posMode === nextProps.posMode

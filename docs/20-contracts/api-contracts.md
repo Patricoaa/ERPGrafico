@@ -501,7 +501,7 @@ Nombre de una variante ([ADR-0238](../10-architecture/adr/0238-nombre-y-datos-de
 
 `bulk-clone-bom/` request: `{ "variant_ids": [31, 32], "source_variant": null, "replace": false }`. Sin `variant_ids`, todas las activas; sin `source_variant`, la LdM de la plantilla. Respuesta: `{ "created": [ids], "replaced": [ids], "skipped": [ids] }`. Sin `replace`, una variante con LdM vigente va a `skipped`; con `replace`, la suya queda no vigente y nunca se borra. Permiso `production.add_billofmaterials`, y además `production.change_billofmaterials` con `replace`. Responde `400` si el origen no tiene LdM vigente o si una variante no es fabricable, está archivada o es de otra plantilla.
 
-Al listar las variantes de una plantilla (`?parent_template=`), cada fila trae `own_base` (`{ id, mode, gross }`, o `null` si hereda), además del precio que resulta. Todo el listado trae `has_active_bom` y `variant_display_name`.
+Al listar las variantes de una plantilla (`?parent_template=`), cada fila trae `own_base` (`{ id, mode, gross }`, o `null` si hereda), además del precio que resulta. Todo el listado trae `has_active_bom`, `variant_display_name` y `parent_template` (id de su plantilla, o `null`).
 
 Datos compartidos (`inventory/variant_sharing.py`): categoría, tipo, unidades, `can_be_purchased`, `track_inventory`, `allows_immediate_delivery` y `mfg_*` se editan en la plantilla y llegan a sus variantes al guardarla. En una variante, cambiarlos responde `400` y `category` es opcional. Responde `400` cambiar el tipo de una plantilla con variantes, o su unidad o control de inventario si una variante ya tiene movimientos.
 

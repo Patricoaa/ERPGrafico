@@ -1,5 +1,5 @@
 import type { Product } from '../types'
-import { manufacturableBlockReason } from '@/lib/manufacturing-mode'
+import { manufacturableBlockReason, manufacturingModeOf } from '@/lib/manufacturing-mode'
 import { isStockedGoods } from '@/lib/product-traits'
 
 /**
@@ -37,4 +37,26 @@ export function isPOSProductDisabled(product: Product): boolean {
 
     // Services and goods without stock tracking → always available
     return false
+}
+
+/**
+ * Por qué no se puede elegir una variante en el POS, o `null` si se puede: sin existencias, sin LdM
+ * o con una LdM cuyos insumos no alcanzan (también si los consume el resto del carrito: `limit`).
+ *
+ * Más estricto que `isPOSProductDisabled` con los fabricables de taller: el carrito rechaza los que
+ * no tienen insumos, así que aquí no se ofrecen (enmienda de ADR-0204, 2026-12-26).
+ */
+export function variantBlockReason(variant: Product, limit?: number): string | null {
+    const exhausted = limit !== undefined && limit <= 0
+    if (isStockedGoods(variant)) {
+        return exhausted || (variant.qty_available ?? 0) <= 0 ? 'Sin stock' : null
+    }
+    if (variant.product_type !== 'MANUFACTURABLE') return null
+
+    // Con entrega inmediata no se acumula producto terminado.
+    const finished = variant.track_inventory && manufacturingModeOf(variant) === 'ADVANCED' ? variant.qty_available ?? 0 : 0
+    if (!(variant.has_active_bom ?? variant.has_bom)) return finished > 0 ? null : 'Sin LdM'
+    // `null`: ningún insumo con stock la limita (solo servicios o tercerizados).
+    const lacksComponents = variant.manufacturable_quantity != null && variant.manufacturable_quantity <= 0
+    return exhausted || (lacksComponents && finished <= 0) ? 'Sin insumos' : null
 }

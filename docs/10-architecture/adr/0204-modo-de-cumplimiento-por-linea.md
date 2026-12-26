@@ -85,3 +85,9 @@ Reemplaza el punto 6 de la enmienda de fase 4.
 3. **Se quita la prohibición** de emitir notas de débito por fabricables sin inventario en `SalesService.create_note`.
 4. **El borrador del carrito no reserva contra su propia venta.** El checkout POS lo borra antes de confirmar, en la misma transacción.
 5. **Archivos de diseño.** El asistente de notas los envía como el POS, `line_<n>_design_<m>`, donde `n` es la posición de la línea en `selected_items`; la OT de la línea los adjunta al crearse (#810).
+
+## Enmienda (2026-12-26) — variantes sin disponibilidad en el selector del POS
+
+El selector de variantes del POS no deja elegir una variante que no se puede surtir y dice por qué: «Sin stock» (almacenable sin existencias), «Sin LdM» (fabricable sin LdM vigente) o «Sin insumos» (con LdM, pero sus componentes no alcanzan o los consume el resto del carrito). Un producto de taller con stock terminado se puede elegir igual.
+
+Modifica el punto 4 de la fase 3 solo para las variantes: ofrecer una de taller sin insumos no servía, porque el carrito la rechazaba al agregarla. Los productos sin variantes siguen igual en la grilla. La regla vive en `variantBlockReason` (`features/pos/utils/product-availability.ts`).

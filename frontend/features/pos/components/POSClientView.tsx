@@ -56,7 +56,7 @@ import {
 } from '@/features/pos/hooks'
 import { CheckoutDocumentsList } from './CheckoutDocumentsList'
 import { type CheckoutResponse, type SaleOrderLine, type CheckoutDTEData, type CheckoutPaymentData, type CheckoutDeliveryData, type CheckoutWizardState, SalesCheckoutWizardView, type SalesCheckoutWizardViewHandle } from '@/features/sales'
-import type { Product, WizardState } from '../types'
+import type { CartItem as CartItemType, Product, WizardState } from '../types'
 import type { TransactionData } from '@/types/transactions'
 import { type DraftCart } from './DraftCartsClientView'
 import { formatDraftNumber, resolveDraftStatus, resolveDraftPhase, statusToneBg, statusToneText } from '../utils/draft-status'
@@ -113,8 +113,6 @@ export function POSClientView() {
         items,
         totals,
         loading,
-        bomCache,
-        componentCache,
         uoms,
         currentDraftId,
         setCurrentDraftId,
@@ -142,7 +140,7 @@ export function POSClientView() {
         setWizardState(state as unknown as WizardState)
     }, [setWizardState])
 
-    const { addProductToCart, updateQuantity, removeFromCart, clearCart, canCheckout, confirmSellable, fetchEffectivePrice } = useCart()
+    const { addProductToCart, updateQuantity, changeVariant, removeFromCart, clearCart, canCheckout, confirmSellable, fetchEffectivePrice } = useCart()
     const { limits: stockLimits, calculateMaxQty } = useStockValidation()
     const { rate, multiplier } = useVatRate()
     const taxRate = rate / 100
@@ -208,6 +206,8 @@ export function POSClientView() {
     const [draftsListOpen, setDraftsListOpen] = useState(false)
     const [variantModalOpen, setVariantModalOpen] = useState(false)
     const [selectedProductForVariant, setSelectedProductForVariant] = useState<Product | null>(null)
+    /** Línea cuya variante se cambia; `null` si el selector agrega un producto. */
+    const [variantEditItem, setVariantEditItem] = useState<CartItemType | null>(null)
     const [numpadOpen, setNumpadOpen] = useState(false)
     const [numpadConfig, setNumpadConfig] = useState<{ itemId: string, field: 'qty' | 'price' | 'discount', initialValue: number } | null>(null)
     const [numpadValue, setNumpadValue] = useState("0")
@@ -330,8 +330,17 @@ export function POSClientView() {
             return
         }
         if (product.has_variants) {
-            setSelectedProductForVariant(product); setVariantModalOpen(true)
+            setVariantEditItem(null); setSelectedProductForVariant(product); setVariantModalOpen(true)
         } else addProductToCart(product)
+    }
+
+    const handleChangeVariant = (cartItemId: string) => {
+        const item = items.find(i => i.cartItemId === cartItemId)
+        if (item?.parent_template == null) return
+        // La plantilla puede no estar en la lista cargada (otra categoría): basta su id y lo que comparte con la variante.
+        const template = filteredProducts.find(p => p.id === item.parent_template)
+            ?? { id: item.parent_template, code: '', name: item.name, category: item.category, product_type: item.product_type }
+        setVariantEditItem(item); setSelectedProductForVariant(template); setVariantModalOpen(true)
     }
 
     // Tras esperar al servidor, el carrito pudo cambiar: se agrega con la versión vigente del manejador.
@@ -818,6 +827,7 @@ export function POSClientView() {
                         onItemUomChange={handleItemUomChange}
                         onItemPriceChange={handleItemPriceChange}
                         onItemRemove={removeFromCart}
+                        onItemChangeVariant={handleChangeVariant}
                         onOpenNumpad={handleOpenNumpad}
                         onQuickSale={handleQuickSale}
                         onWithdrawClick={() => { void handleWithdrawClick() }}
@@ -841,7 +851,7 @@ export function POSClientView() {
                 }
             />
 
-            <POSVariantSelectorModal open={variantModalOpen} onOpenChange={setVariantModalOpen} product={selectedProductForVariant} onSelect={v => addProductToCart(v as unknown as Product)} items={items} bomCache={bomCache as unknown as Record<number, Record<string, unknown>>} componentCache={componentCache} calculateMaxQty={calculateMaxQty} categories={categories as unknown as ProductCategory[]} />
+            <POSVariantSelectorModal open={variantModalOpen} onOpenChange={setVariantModalOpen} product={selectedProductForVariant} onSelect={v => { void (variantEditItem ? changeVariant(variantEditItem.cartItemId, v) : addProductToCart(v)) }} editingItem={variantEditItem} calculateMaxQty={calculateMaxQty} categories={categories as unknown as ProductCategory[]} />
             <DraftCartsClientView open={draftsListOpen} onOpenChange={setDraftsListOpen} posSessionId={currentSession?.id || null} currentDraftId={currentDraftId} onLoadDraft={handleLoadDraft} showTrigger={false} syncDrafts={syncDrafts} getLockInfo={getLockInfo} />
             <NumpadModal
                 open={numpadOpen}

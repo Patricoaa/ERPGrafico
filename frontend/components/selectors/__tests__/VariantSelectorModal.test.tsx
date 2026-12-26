@@ -51,7 +51,7 @@ describe("VariantSelectorModal", () => {
                 onOpenChange={() => {}}
                 product={{ id: 2, code: "T2", name: "Volante" }}
                 onSelect={onSelect}
-                isVariantDisabled={(v) => v.id === 22}
+                variantBlockReason={(v) => v.id === 22 ? "Sin stock" : null}
             />,
         )
         expect(screen.getAllByRole("button", { name: /^Elegir/ })).toHaveLength(3)
@@ -65,5 +65,27 @@ describe("VariantSelectorModal", () => {
         render(<VariantSelectorModal open onOpenChange={() => {}} product={{ id: 3, code: "T3", name: "Tarjeta" }} onSelect={() => {}} />)
         expect(screen.getByText("0 fab.").className).toContain("warning")
         expect(screen.getByText("5 fab.").className).toContain("success")
+    })
+
+    it("muestra por qué una variante no se puede elegir y marca la actual", () => {
+        render(
+            <VariantSelectorModal
+                open
+                onOpenChange={() => {}}
+                product={{ id: 3, code: "T3", name: "Tarjeta" }}
+                onSelect={() => {}}
+                currentVariantId={36}
+                variantBlockReason={(v) => (v.manufacturable_quantity ? null : "Sin insumos")}
+            />,
+        )
+        expect(screen.getByRole("button", { name: /Tarjeta 0/ })).toBeDisabled()
+        expect(screen.getByText("Sin insumos")).toBeTruthy()
+        expect(screen.getByRole("button", { name: /Tarjeta 5/ })).toHaveAttribute("aria-current", "true")
+        expect(screen.getByText(/1 de 2 disponibles/)).toBeTruthy()
+    })
+
+    it("sin foto ni icono de categoría usa el del tipo de producto, no uno genérico", () => {
+        render(<VariantSelectorModal open onOpenChange={() => {}} product={{ id: 3, code: "T3", name: "Tarjeta" }} onSelect={() => {}} />)
+        expect(screen.getByRole("button", { name: /Tarjeta 5/ }).querySelector(".lucide-factory")).not.toBeNull()
     })
 })

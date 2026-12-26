@@ -146,7 +146,9 @@ export async function calculateMaxQty(
     const hasBom = product.has_bom || product.has_active_bom
 
     const productDef = products.find(p => p.id === product.id)
-    if (!productDef && product.product_type === 'STORABLE') return Infinity
+    // Una variante no está en el catálogo cargado, pero trae su propia disponibilidad.
+    const knowsStock = productDef || (product.qty_available != null && product.track_inventory !== false)
+    if (!knowsStock && product.product_type === 'STORABLE') return Infinity
 
     const itemUom = product.uom
     const defUom = productDef ? productDef.uom : itemUom

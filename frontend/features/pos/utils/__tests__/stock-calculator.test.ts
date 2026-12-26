@@ -102,3 +102,18 @@ describe("POS stock calculator · equivalent materials (ADR-0237)", () => {
         expect(max).toBe(1) // 4 - 3 already in the cart
     })
 })
+
+describe("POS stock calculator · variants outside the loaded catalog", () => {
+    const none = async () => ({})
+    const variant = (extra: Partial<Product>) => ({ id: 77, product_type: "STORABLE", uom: 1, ...extra }) as Product
+
+    it("limits a variant by its own availability", async () => {
+        expect(await calculateMaxQty(variant({ track_inventory: true, qty_available: 4 }), [], [], uoms, {}, stockOf(0), none)).toBe(4)
+        expect(await calculateMaxQty(variant({ track_inventory: true, qty_available: 4 }), [], [], uoms, {}, stockOf(0), async () => ({ 77: 3 }))).toBe(1)
+    })
+
+    it("does not limit untracked goods or items without the figure", async () => {
+        expect(await calculateMaxQty(variant({ track_inventory: false, qty_available: 0 }), [], [], uoms, {}, stockOf(0), none)).toBe(Infinity)
+        expect(await calculateMaxQty(variant({}), [], [], uoms, {}, stockOf(0), none)).toBe(Infinity)
+    })
+})

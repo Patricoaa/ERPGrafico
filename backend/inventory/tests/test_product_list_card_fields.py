@@ -175,3 +175,16 @@ def test_variant_rows_expose_their_attribute_values_without_n_plus_one(catalog):
     with CaptureQueriesContext(connection) as grown:
         assert len(catalog["client"].get(url).data["results"]) == 6
     assert len(grown) == len(small)
+
+
+@pytest.mark.django_db
+def test_a_listed_variant_says_its_template(catalog):
+    """El carrito del POS lo usa para ofrecer «Cambiar variante»."""
+    template = catalog["make_template"]("Papel bond", ["480", "650"], [catalog["gramaje"]])
+
+    response = catalog["client"].get(
+        LIST_URL, {"parent_template": template.pk, "show_technical_variants": "true"}
+    )
+
+    assert [row["parent_template"] for row in response.data["results"]] == [template.pk] * 2
+    assert rows_by_name(catalog["client"])["Papel bond"]["parent_template"] is None

@@ -384,7 +384,7 @@ Rich catalog picker with card grid, category filter, and search. Lives in `@/com
 | `priceLabel` | `string` | ❌ | caption above the price; default `"Venta c/IVA"` (calculator passes `"Costo"`) |
 | `selectedProductIds` | `Set<number>` | ❌ | CMYK ribbon + check + `aria-pressed` on those cards |
 
-**Related subcomponents:** `VariantSelectorModal` (variant selection via `useVariants` hook), `ProductGrid` (pure virtualized grid — use standalone if you need a custom layout), `ProductCard` (the card itself, see below).
+**Related subcomponents:** `VariantSelectorModal` (variant selection via `useVariants` hook; `variantBlockReason(variant, limit)` disables a variant and shows the reason on it; `currentVariantId` marks the one being replaced; without a photo it shows the category icon, or the product type icon), `ProductGrid` (pure virtualized grid — use standalone if you need a custom layout), `ProductCard` (the card itself, see below).
 
 ### Card anatomy ([ADR-0092](../10-architecture/adr/0092-productgrid-card-anatomy.md), [ADR-0094](../10-architecture/adr/0094-card-anatomy-kit-and-radius.md))
 

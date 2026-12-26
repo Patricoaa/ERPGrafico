@@ -808,6 +808,7 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
             "can_be_sold",
             "can_be_purchased",
             "has_variants",
+            "parent_template",
             "variants_count",
             "variant_axis_label",
             "attribute_values_data",

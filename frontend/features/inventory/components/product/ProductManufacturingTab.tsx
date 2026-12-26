@@ -144,7 +144,7 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                     ))}
                 </Section>
 
-                <div className="space-y-4">
+                {!hasVariants && <div className="space-y-4">
                     <Section title="Lista de materiales (LdM)" icon={Package}>
                         <FormField
                             control={form.control}
@@ -152,7 +152,7 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                             render={({ field }) => (
                                 <Section.Row
                                     title={`Habilitar ${getDomainConceptTitle('ldm')} de fabricación`}
-                                    description={isExpress && !hasVariants ? "Requerida para la entrega inmediata." : "Los materiales que consume cada OT."}
+                                    description={isExpress ? "Requerida para la entrega inmediata." : "Los materiales que consume cada OT."}
                                     control={
                                         <Switch
                                             aria-label={`Habilitar ${getDomainConceptTitle('ldm')} de fabricación`}
@@ -166,11 +166,8 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                         />
                     </Section>
 
-                    {hasBom && !variantBoms && (
+                    {hasBom && (
                     <div className={cn("space-y-4", fadeInClass({ from: "bottom", distance: 4, duration: 600 }))}>
-                        {/* Contextual note for templates with variants */}
-
-
                         {!initialData?.id ? (
                             <div className="surface-panel p-12 flex flex-col items-center justify-center text-center border-2 border-dashed border-border/50">
                                 <Package className="h-10 w-10 text-muted-foreground/30 mb-3" />
@@ -263,13 +260,13 @@ export function ProductManufacturingTab({ form, initialData, disabled = false }:
                         )}
                     </div>
                     )}
-                                            {hasVariants && (
-                            <Section.Note>
-                                Esta LdM es del <strong>producto plantilla</strong> y sirve para copiarla.
-                                Cada variante usa la suya{isExpress ? ", y sin ella no se puede vender" : ""}.
-                            </Section.Note>
-                        )}
-                </div>
+                </div>}
+
+                {hasVariants && !variantBoms && (
+                    <Section title="Lista de materiales (LdM)" icon={Package}>
+                        <Section.Note>Las LdM de las variantes se crean aquí después de guardar el producto.</Section.Note>
+                    </Section>
+                )}
 
                 {variantBoms && initialData?.id && (
                     <VariantBomsSection template={{ id: initialData.id, name: initialData.name ?? "" }} templateProduct={initialData as ProductMinimal} disabled={disabled} />

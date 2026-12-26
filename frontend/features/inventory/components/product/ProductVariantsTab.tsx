@@ -3,7 +3,7 @@
 import type React from "react"
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react"
 import { useController, useFormState, useWatch, type UseFormReturn } from "react-hook-form"
-import { Archive, ArchiveRestore, Check, ExternalLink, Pencil, Plus, Tags, X } from "lucide-react"
+import { Archive, ArchiveRestore, Check, Pencil, Plus, Tags, X } from "lucide-react"
 import { toast } from "sonner"
 import { EditableCollection, type EditableErrors } from "@/components/entity-view"
 import { ActionConfirmModal, Banner, DataCell, FormStack, Section, SkeletonShell } from "@/components/shared"
@@ -26,12 +26,11 @@ import { patchVariantEdit, variantKey } from "./variantPricing"
 interface ProductVariantsTabProps {
     form: UseFormReturn<ProductFormValues>
     initialData?: ProductInitialData | Partial<Product>
-    onEditVariant?: (variant: Product) => void
     onTabChange?: (tab: string) => void
 }
 
 /** Variantes de una plantilla: cuáles existen, qué le falta a cada una, su nombre y sus atributos. */
-export function ProductVariantsTab({ form, initialData, onEditVariant, onTabChange }: ProductVariantsTabProps) {
+export function ProductVariantsTab({ form, initialData, onTabChange }: ProductVariantsTabProps) {
     // Archivadas incluidas: se listan aparte, para restaurarlas.
     const { variants: variantsData, isLoading, refetch: refetchVariants } = useVariants({ productId: initialData?.id, activeOnly: false })
     const allVariants = variantsData as Product[]
@@ -262,7 +261,6 @@ export function ProductVariantsTab({ form, initialData, onEditVariant, onTabChan
                                         <>
                                             <DataCell.Action icon={Pencil} title="Cambiar nombre" onClick={() => startRenaming(v)} />
                                             <DataCell.Action icon={Tags} title="Corregir atributos" onClick={() => setCorrecting(v)} />
-                                            {onEditVariant && <DataCell.Action icon={ExternalLink} title="Abrir ficha" onClick={() => onEditVariant(v)} />}
                                             <DataCell.Action icon={Archive} title="Archivar variante" onClick={(e) => handleDeleteVariant(v, e)} />
                                         </>
                                     )}

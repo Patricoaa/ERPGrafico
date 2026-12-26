@@ -31,17 +31,35 @@ function ModeToggle({ value, onChange, label, templateOpen, disabled }: {
     )
 }
 
+/** Título de un grupo de filas: separa los precios de las variantes de las reglas de precio. */
+export function PriceGroupRow({ title, description, columns }: { title: string; description: string; columns: number }) {
+    return (
+        <TableRow className="bg-muted/50 hover:bg-muted/50">
+            <TableCell colSpan={columns} className="px-3 py-2 text-left">
+                <span className="text-sm font-semibold">{title}</span>
+                <p className="text-xs text-muted-foreground">{description}</p>
+            </TableCell>
+        </TableRow>
+    )
+}
+
 /** Una fila por variante, bajo el precio base: hereda, suma un recargo o tiene precio propio. */
 export function VariantPriceSection({ prices, columns, disabled }: { prices: VariantPrices; columns: number; disabled?: boolean }) {
     const templateOpen = prices.templateBase?.mode !== "FIXED"
     return (
         <>
+            <PriceGroupRow
+                title="Precio de cada variante"
+                description="Lo que cuesta una unidad: el precio base, el base más un recargo, o uno propio."
+                columns={columns}
+            />
             {prices.variants.map((v) => {
                 const base = prices.baseOf(v)
                 const price = prices.priceOf(v)
                 const error = prices.errorOf(v)
                 const label = variantLabel(v)
-                const status = v.can_be_sold === false ? "VARIANT_NOT_FOR_SALE" : price === 0 || (base.mode !== "INHERIT" && !(base.gross > 0) && base.mode === "FIXED") ? "VARIANT_NO_PRICE" : "RULE_ACTIVE"
+                // Una variante no es una regla: sin vigencia, y con estado solo si algo le impide venderse.
+                const status = v.can_be_sold === false ? "VARIANT_NOT_FOR_SALE" : price === 0 || (base.mode === "FIXED" && !(base.gross > 0)) ? "VARIANT_NO_PRICE" : null
                 return (
                     <TableRow key={v.id} data-variant-row={v.id} className="hover:bg-primary/5">
                         <TableCell className="p-2">
@@ -81,8 +99,8 @@ export function VariantPriceSection({ prices, columns, disabled }: { prices: Var
                             )}
                             {error && <p role="alert" className="mt-1 text-xs font-medium text-destructive">{error}</p>}
                         </TableCell>
-                        <TableCell className="p-2 text-center">Siempre</TableCell>
-                        <TableCell className="p-2 text-center"><StatusBadge status={status} /></TableCell>
+                        <TableCell className="p-2" />
+                        <TableCell className="p-2 text-center">{status && <StatusBadge status={status} />}</TableCell>
                         <TableCell className="p-2" />
                     </TableRow>
                 )
