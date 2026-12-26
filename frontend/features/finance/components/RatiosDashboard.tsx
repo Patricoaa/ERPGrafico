@@ -1,8 +1,8 @@
 "use client"
 
 import type React from 'react';
-import { EmptyState, PieChart, BarChart, RadarChart, SkeletonShell, Metric, MetricStrip, StaleDataBanner, ChartCard } from '@/components/shared'
-import { formatMoney, formatPercent, formatQuantity } from "@/lib/money"
+import { EmptyState, PieChart, BarChart, SkeletonShell, Metric, MetricStrip, StaleDataBanner, ChartCard } from '@/components/shared'
+import { formatCompactMoney, formatMoney, formatPercent, formatQuantity } from "@/lib/money"
 import { useAnalysis } from "../hooks/useAnalysis";
 import { type DateRange } from "react-day-picker";
 import { format } from "date-fns";
@@ -213,16 +213,23 @@ export const RatiosDashboard: React.FC<RatiosDashboardProps> = ({ date, showComp
                 <ChartCard
                     bodyClassName="h-80"
                     title="Salud Financiera General"
-                    subtitle="Índice normalizado 0–100 por indicador"
+                    subtitle="Índice normalizado 0–100 por indicador (un valor negativo se muestra como 0)"
                     legend={showComparison && cd ? [{ label: "Actual", color: "var(--chart-1)" }, { label: "Anterior", color: "var(--chart-4)" }] : undefined}
                 >
                     <div className="h-full">
-                        <RadarChart
+                        <BarChart
                             data={radarData}
                             keys={radarKeys}
                             indexBy="indicador"
+                            layout="horizontal"
+                            groupMode="grouped"
+                            enableLabel={false}
                             maxValue={100}
-                            margin={{ top: 10, right: 80, bottom: 32, left: 80 }}
+                            minValue={0}
+                            margin={{ top: 10, right: 20, bottom: 28, left: 110 }}
+                            axisBottom={{ tickSize: 0, tickPadding: 8, tickValues: [0, 25, 50, 75, 100] }}
+                            axisLeft={{ tickSize: 0, tickPadding: 8 }}
+                            tooltipFormat={(v) => `${v} / 100`}
                             legends={[]}
                         />
                     </div>
@@ -247,7 +254,8 @@ export const RatiosDashboard: React.FC<RatiosDashboardProps> = ({ date, showComp
                             axisLeft={{
                                 tickSize: 0,
                                 tickPadding: 12,
-                                format: (v: number) => formatMoney(v),
+                                tickValues: 5,
+                                format: (v: number) => formatCompactMoney(v),
                             }}
                             renderTooltip={({ id, indexValue, value }) => (
                                 <div className="flex flex-col gap-0.5">
