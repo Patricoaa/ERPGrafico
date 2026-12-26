@@ -9,6 +9,8 @@ export interface TreasuryMovementAnalyticsUi {
     onTabChange: (tab: string) => void
     granularity: Granularity
     onGranularityChange: (granularity: Granularity) => void
+    /** Period the figures cover when the filters set no dates ("Últimos 12 meses"). */
+    period?: string
 }
 
 /** Analytics tabs of the treasury movements screen (ADR-0087 oleada C1, extracted from TreasuryMovementsClientView). */
@@ -62,6 +64,7 @@ export function buildTreasuryMovementAnalyticsScreen(analyticsData: TreasuryMove
                                     type: 'chart-card',
                                     config: {
                                         title: 'Evolución del Flujo',
+                                        subtitle: ui.period,
                                         chart: {
                                             type: 'line-chart',
                                             preset: 'card',
@@ -97,6 +100,7 @@ export function buildTreasuryMovementAnalyticsScreen(analyticsData: TreasuryMove
                                     type: 'chart-card',
                                     config: {
                                         title: 'Movimientos por Cuenta',
+                                        subtitle: ui.period,
                                         chart: {
                                             type: 'bar-chart',
                                             preset: 'card',
@@ -133,6 +137,7 @@ export function buildTreasuryMovementAnalyticsScreen(analyticsData: TreasuryMove
                                     type: 'chart-card',
                                     config: {
                                         title: 'Transacciones por Método de Pago',
+                                        subtitle: ui.period,
                                         chart: {
                                             type: 'pie-chart',
                                             preset: 'card',
@@ -167,6 +172,7 @@ export function buildTreasuryMovementAnalyticsScreen(analyticsData: TreasuryMove
                                     type: 'chart-card',
                                     config: {
                                         title: 'Transacciones por Tipo',
+                                        subtitle: ui.period,
                                         chart: {
                                             type: 'pie-chart',
                                             preset: 'card',

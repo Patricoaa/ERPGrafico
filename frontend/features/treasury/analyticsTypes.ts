@@ -95,4 +95,6 @@ export interface TreasuryMovementAnalyticsParams {
     amount_max?: string | number | null
     date_from?: string | null
     date_to?: string | null
+    display_id?: string | null
+    search?: string | null
 }

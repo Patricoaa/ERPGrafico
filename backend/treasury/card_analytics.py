@@ -13,7 +13,6 @@ All methods are read-only; no transactions or mutations.
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import TYPE_CHECKING
 
 from django.db.models import Prefetch, Sum
 
@@ -21,20 +20,63 @@ from .models import (
     CardPurchaseGroup,
     CardPurchaseInstallment,
     CreditCardStatement,
+    TreasuryAccount,
 )
-
-if TYPE_CHECKING:
-    from .models import TreasuryAccount
 
 
 class CardAnalyticsService:
     """Read-only analytics for credit-card management decisions."""
 
+    # ── Statement filters ───────────────────────────────────────
+
+    @staticmethod
+    def _statements(months: int | None, filters: dict | None = None):
+        """
+        The statements the list shows for ``filters``: ``bank``, ``card_account``, ``status``,
+        ``cutoff_from``/``cutoff_to`` and ``search`` (folio or amount). The cut-off dates take
+        precedence over the rolling ``months`` window (``None`` = no window).
+        """
+        from datetime import timedelta
+
+        from django.db.models import CharField, Q, Value
+        from django.db.models.functions import Cast, Concat
+        from django.utils.dateparse import parse_date
+        from django.utils.timezone import now
+
+        from core.prefix_registry import EntityPrefix
+
+        filters = filters or {}
+        cutoff_from = parse_date(filters.get("cutoff_from") or "")
+        cutoff_to = parse_date(filters.get("cutoff_to") or "")
+        qs = CreditCardStatement.objects.all()
+        if bank := filters.get("bank"):
+            qs = qs.filter(card_account__bank_id=bank)
+        if card_account := filters.get("card_account"):
+            qs = qs.filter(card_account_id=card_account)
+        if status := filters.get("status"):
+            qs = qs.filter(status=status)
+        if cutoff_from:
+            qs = qs.filter(cut_off_date__gte=cutoff_from)
+        if cutoff_to:
+            qs = qs.filter(cut_off_date__lte=cutoff_to)
+        if search := filters.get("search"):
+            qs = qs.annotate(
+                folio=Concat(
+                    Value(f"{EntityPrefix.CREDIT_CARD_STMT}-"),
+                    Cast("id", CharField()),
+                    output_field=CharField(),
+                ),
+                billed_text=Cast("billed_amount", CharField()),
+            ).filter(Q(folio__icontains=search) | Q(billed_text__icontains=search))
+        if months and not cutoff_from and not cutoff_to:
+            qs = qs.filter(cut_off_date__gte=(now() - timedelta(days=months * 31)).date())
+        return qs
+
     # ── Financial costs ─────────────────────────────────────────
 
     @staticmethod
     def get_financial_costs_by_month(
-        card_account: TreasuryAccount | None = None,
+        filters: dict | None = None,
         months: int = 12,
     ) -> list[dict]:
         """
@@ -48,16 +90,7 @@ class CardAnalyticsService:
                 'total': str,
             }
         """
-        from datetime import timedelta
-
-        from django.utils.timezone import now
-
-        since = (now() - timedelta(days=months * 31)).date()
-        qs = CreditCardStatement.objects.filter(
-            cut_off_date__gte=since,
-        )
-        if card_account is not None:
-            qs = qs.filter(card_account=card_account)
+        qs = CardAnalyticsService._statements(months, filters)
         qs = qs.exclude(status=CreditCardStatement.Status.CANCELED)
 
         aggregated: dict[str, dict] = {}
@@ -86,13 +119,14 @@ class CardAnalyticsService:
             }
             for k, v in sorted(aggregated.items())
         ]
-        return result[-months:] if months else result
+        by_dates = filters and (filters.get("cutoff_from") or filters.get("cutoff_to"))
+        return result if by_dates or not months else result[-months:]
 
     # ── Payment performance ─────────────────────────────────────
 
     @staticmethod
     def get_payment_performance(
-        card_account: TreasuryAccount | None = None,
+        filters: dict | None = None,
         months: int = 12,
         granularity: str = "month",
     ) -> list[dict]:
@@ -118,16 +152,7 @@ class CardAnalyticsService:
                 'punitory_interest': str | None,
             }
         """
-        from datetime import timedelta
-
-        from django.utils.timezone import now
-
-        since = (now() - timedelta(days=months * 31)).date()
-        qs = CreditCardStatement.objects.filter(
-            cut_off_date__gte=since,
-        )
-        if card_account is not None:
-            qs = qs.filter(card_account=card_account)
+        qs = CardAnalyticsService._statements(months, filters)
         qs = qs.select_related("card_account").order_by("-due_date")
 
         result = []
@@ -197,12 +222,12 @@ class CardAnalyticsService:
 
     @staticmethod
     def get_credit_utilization(
-        card_account: TreasuryAccount | None = None,
+        filters: dict | None = None,
     ) -> list[dict]:
         """
         Current utilization per card: limit, current debt, unbilled,
-        available, utilization %.  If card_account is None, returns
-        data for ALL credit-card accounts.
+        available, utilization %. It is the present state of the card, so only
+        the ``bank`` and ``card_account`` filters apply; without them, every card.
 
         Returns::
 
@@ -216,13 +241,14 @@ class CardAnalyticsService:
                 'utilization_pct': float,
             }
         """
-        from .models import TreasuryAccount
-
         qs = TreasuryAccount.objects.filter(
             account_type=TreasuryAccount.Type.CREDIT_CARD,
         )
-        if card_account is not None:
-            qs = qs.filter(pk=card_account.pk)
+        filters = filters or {}
+        if bank := filters.get("bank"):
+            qs = qs.filter(bank_id=bank)
+        if card_account := filters.get("card_account"):
+            qs = qs.filter(pk=card_account)
 
         result = []
         for acct in qs:
@@ -259,14 +285,15 @@ class CardAnalyticsService:
 
     @staticmethod
     def get_purchase_group_analysis(
-        card_account: TreasuryAccount | None = None,
+        filters: dict | None = None,
         months: int = 12,
         limit: int = 20,
     ) -> list[dict]:
         """
         Recent purchase groups with cost breakdown limited to billed
         installments only.  `total_amount` reflects only installments
-        where `is_billed=True`; interest is prorated proportionally.
+        where `is_billed=True`; interest is prorated proportionally. With a
+        statement filter, only the installments billed in those statements count.
 
         Returns::
 
@@ -286,19 +313,30 @@ class CardAnalyticsService:
 
         from django.utils.timezone import now
 
-        since = (now() - timedelta(days=months * 31)).date()
-        qs = CardPurchaseGroup.objects.select_related("partner").prefetch_related(
-            Prefetch("schedule", queryset=CardPurchaseInstallment.objects.filter(is_billed=True)),
+        filters = filters or {}
+        billed = CardPurchaseInstallment.objects.filter(is_billed=True)
+        by_statement = any(
+            filters.get(key) for key in ("status", "cutoff_from", "cutoff_to", "search")
         )
-        if card_account is not None:
-            qs = qs.filter(card_account=card_account)
-        qs = qs.filter(created_at__date__gte=since)
-        qs = qs.filter(schedule__is_billed=True)
+        if by_statement:
+            billed = billed.filter(
+                billed_in_statement__in=CardAnalyticsService._statements(months, filters)
+            )
+        qs = CardPurchaseGroup.objects.select_related("partner").prefetch_related(
+            Prefetch("schedule", queryset=billed),
+        )
+        if bank := filters.get("bank"):
+            qs = qs.filter(card_account__bank_id=bank)
+        if card_account := filters.get("card_account"):
+            qs = qs.filter(card_account_id=card_account)
+        if not by_statement:
+            qs = qs.filter(created_at__date__gte=(now() - timedelta(days=months * 31)).date())
+        qs = qs.filter(schedule__in=billed)
         qs = qs.order_by("-created_at").distinct()[:limit]
 
         result = []
         for g in qs:
-            billed_inst = [inst for inst in g.schedule.all() if inst.is_billed]
+            billed_inst = list(g.schedule.all())
             billed_principal = sum((inst.principal_amount for inst in billed_inst), Decimal("0"))
             billed_count = len(billed_inst)
             if billed_principal == 0:
@@ -331,9 +369,9 @@ class CardAnalyticsService:
 
     @staticmethod
     def get_consolidated_hub_data(
-        card_account_id: int | None = None,
         months: int = 12,
         granularity: str = "month",
+        filters: dict | None = None,
     ) -> dict:
         """
         Single response aggregating all analytics dimensions for the
@@ -345,31 +383,21 @@ class CardAnalyticsService:
             - purchase_group_analysis: recent groups with costs
             - summary: top-level KPIs (total debt, open count, etc.)
         """
-        card_account = None
-        if card_account_id:
-            from .models import TreasuryAccount
-
-            try:
-                card_account = TreasuryAccount.objects.get(pk=card_account_id)
-            except TreasuryAccount.DoesNotExist as err:
-                from django.core.exceptions import ValidationError
-
-                raise ValidationError("Cuenta de tarjeta no existe.") from err
-
+        filters = filters or {}
         financial_costs = CardAnalyticsService.get_financial_costs_by_month(
-            card_account=card_account,
+            filters=filters,
             months=months,
         )
         payment_performance = CardAnalyticsService.get_payment_performance(
-            card_account=card_account,
+            filters=filters,
             months=months,
             granularity=granularity,
         )
         credit_utilization = CardAnalyticsService.get_credit_utilization(
-            card_account=card_account,
+            filters=filters,
         )
         purchase_group_analysis = CardAnalyticsService.get_purchase_group_analysis(
-            card_account=card_account,
+            filters=filters,
             months=months,
         )
 
@@ -379,11 +407,9 @@ class CardAnalyticsService:
         overdue_count = 0
         total_unbilled = Decimal("0")
 
-        qs = CreditCardStatement.objects.exclude(
+        qs = CardAnalyticsService._statements(None, filters).exclude(
             status=CreditCardStatement.Status.CANCELED,
         )
-        if card_account is not None:
-            qs = qs.filter(card_account=card_account)
 
         for stmt in qs:
             total_debt += stmt.outstanding_balance
@@ -392,6 +418,9 @@ class CardAnalyticsService:
             elif stmt.status == CreditCardStatement.Status.OVERDUE:
                 overdue_count += 1
 
+        card_account = TreasuryAccount.objects.filter(
+            pk=filters.get("card_account") or None
+        ).first()
         if card_account is not None:
             from .card_service import CardService
 
@@ -399,16 +428,9 @@ class CardAnalyticsService:
             total_unbilled = Decimal(str(summary["total"]))
 
         # Total billed amount within the same time window (for composition breakdown).
-        from datetime import timedelta
-
-        from django.utils.timezone import now
-
-        since = (now() - timedelta(days=months * 31)).date()
-        billed_qs = CreditCardStatement.objects.filter(
-            cut_off_date__gte=since,
-        ).exclude(status=CreditCardStatement.Status.CANCELED)
-        if card_account is not None:
-            billed_qs = billed_qs.filter(card_account=card_account)
+        billed_qs = CardAnalyticsService._statements(months, filters).exclude(
+            status=CreditCardStatement.Status.CANCELED
+        )
         total_billed = billed_qs.aggregate(
             total=Sum("billed_amount"),
         )["total"] or Decimal("0")

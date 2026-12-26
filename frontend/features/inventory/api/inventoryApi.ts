@@ -435,6 +435,10 @@ export const inventoryApi = {
         if (params?.is_active !== undefined && params?.is_active !== null && params?.is_active !== '') {
             cleanParams.is_active = String(params.is_active)
         }
+        if (params?.has_variants !== undefined && params?.has_variants !== null && params?.has_variants !== '') {
+            cleanParams.has_variants = String(params.has_variants)
+        }
+        if (params?.price_field) cleanParams.price_field = params.price_field
         const { data } = await api.get<ProductAnalyticsResponse>('inventory/products/analytics/', { params: cleanParams })
         return data
     },

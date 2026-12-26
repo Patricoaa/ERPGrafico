@@ -83,6 +83,7 @@ class ProductAnalyticsService:
         can_be_sold: bool | None = None,
         can_be_purchased: bool | None = None,
         is_active: bool | None = True,
+        has_variants: bool | None = None,
         include_variants: bool = False,
     ):
         """
@@ -106,6 +107,8 @@ class ProductAnalyticsService:
             qs = qs.filter(can_be_purchased=can_be_purchased)
         if is_active is not None:
             qs = qs.filter(is_active=is_active)
+        if has_variants is not None:
+            qs = qs.filter(has_variants=has_variants)
         if not include_variants:
             qs = qs.filter(parent_template__isnull=True)
         return qs
@@ -161,6 +164,7 @@ class ProductAnalyticsService:
         can_be_sold: bool | None = None,
         can_be_purchased: bool | None = None,
         is_active: bool | None = True,
+        has_variants: bool | None = None,
     ) -> list[dict]:
         """Product count by ``product_type``, descending."""
         qs = ProductAnalyticsService._base_queryset(
@@ -170,6 +174,7 @@ class ProductAnalyticsService:
             can_be_sold=can_be_sold,
             can_be_purchased=can_be_purchased,
             is_active=is_active,
+            has_variants=has_variants,
         )
         rows = (
             qs.values("product_type").annotate(value=Count("id")).order_by("-value", "product_type")
@@ -193,6 +198,7 @@ class ProductAnalyticsService:
         can_be_sold: bool | None = None,
         can_be_purchased: bool | None = None,
         is_active: bool | None = True,
+        has_variants: bool | None = None,
     ) -> list[dict]:
         """Product count per sellable × purchasable combo, in canonical order."""
         qs = ProductAnalyticsService._base_queryset(
@@ -202,6 +208,7 @@ class ProductAnalyticsService:
             can_be_sold=can_be_sold,
             can_be_purchased=can_be_purchased,
             is_active=is_active,
+            has_variants=has_variants,
         )
         rows = qs.values("can_be_sold", "can_be_purchased").annotate(value=Count("id"))
         by_combo = {(row["can_be_sold"], row["can_be_purchased"]): row["value"] for row in rows}
@@ -219,6 +226,7 @@ class ProductAnalyticsService:
         can_be_sold: bool | None = None,
         can_be_purchased: bool | None = None,
         is_active: bool | None = True,
+        has_variants: bool | None = None,
     ) -> list[dict]:
         """Top categories by product count, descending."""
         qs = ProductAnalyticsService._base_queryset(
@@ -228,6 +236,7 @@ class ProductAnalyticsService:
             can_be_sold=can_be_sold,
             can_be_purchased=can_be_purchased,
             is_active=is_active,
+            has_variants=has_variants,
         )
         rows = qs.values("category__name").annotate(value=Count("id")).order_by("-value")[:limit]
         return [{"id": row["category__name"], "value": row["value"]} for row in rows]
@@ -241,6 +250,7 @@ class ProductAnalyticsService:
         can_be_sold: bool | None = None,
         can_be_purchased: bool | None = None,
         is_active: bool | None = True,
+        has_variants: bool | None = None,
     ) -> list[dict]:
         """Histogram of ``price_field`` buckets, in canonical bucket order.
 
@@ -253,6 +263,7 @@ class ProductAnalyticsService:
             can_be_sold=can_be_sold,
             can_be_purchased=can_be_purchased,
             is_active=is_active,
+            has_variants=has_variants,
         )
         if price_field == LIST_PRICE_FIELD:
             qs = annotate_list_price(qs).filter(**{f"{LIST_PRICE_FIELD}__isnull": False})
@@ -272,6 +283,7 @@ class ProductAnalyticsService:
         can_be_sold: bool | None = None,
         can_be_purchased: bool | None = None,
         is_active: bool | None = True,
+        has_variants: bool | None = None,
     ) -> list[dict]:
         """Active vs archived product counts (respects the active filter)."""
         qs = ProductAnalyticsService._base_queryset(
@@ -281,6 +293,7 @@ class ProductAnalyticsService:
             can_be_sold=can_be_sold,
             can_be_purchased=can_be_purchased,
             is_active=is_active,
+            has_variants=has_variants,
         )
         rows = qs.values("is_active").annotate(value=Count("id"))
         labels = {True: "activos", False: "archivados"}
@@ -294,6 +307,7 @@ class ProductAnalyticsService:
         can_be_sold: bool | None = None,
         can_be_purchased: bool | None = None,
         is_active: bool | None = True,
+        has_variants: bool | None = None,
     ) -> dict:
         """Top-level stock KPIs over trackable products."""
         base = ProductAnalyticsService._base_queryset(
@@ -303,6 +317,7 @@ class ProductAnalyticsService:
             can_be_sold=can_be_sold,
             can_be_purchased=can_be_purchased,
             is_active=is_active,
+            has_variants=has_variants,
         )
         total_products = base.count()
         stocked = ProductAnalyticsService._stock_queryset(base)
@@ -328,6 +343,7 @@ class ProductAnalyticsService:
         can_be_sold: bool | None = None,
         can_be_purchased: bool | None = None,
         is_active: bool | None = True,
+        has_variants: bool | None = None,
         price_field: str = "sale",
     ) -> dict:
         """
@@ -370,6 +386,7 @@ class ProductAnalyticsService:
                 can_be_sold=_bools(can_be_sold),
                 can_be_purchased=_bools(can_be_purchased),
                 is_active=is_active_parsed,
+                has_variants=_bools(has_variants),
             ),
             "availability_distribution": ProductAnalyticsService.get_availability_distribution(
                 search=search,
@@ -378,6 +395,7 @@ class ProductAnalyticsService:
                 can_be_sold=_bools(can_be_sold),
                 can_be_purchased=_bools(can_be_purchased),
                 is_active=is_active_parsed,
+                has_variants=_bools(has_variants),
             ),
             "catalog_category_distribution": ProductAnalyticsService.get_catalog_category_distribution(
                 search=search,
@@ -386,6 +404,7 @@ class ProductAnalyticsService:
                 can_be_sold=_bools(can_be_sold),
                 can_be_purchased=_bools(can_be_purchased),
                 is_active=is_active_parsed,
+                has_variants=_bools(has_variants),
             ),
             "price_range_distribution": ProductAnalyticsService.get_price_range_distribution(
                 price_field=price_field,
@@ -395,6 +414,7 @@ class ProductAnalyticsService:
                 can_be_sold=_bools(can_be_sold),
                 can_be_purchased=_bools(can_be_purchased),
                 is_active=is_active_parsed,
+                has_variants=_bools(has_variants),
             ),
             "status_distribution": ProductAnalyticsService.get_status_distribution(
                 search=search,
@@ -403,6 +423,7 @@ class ProductAnalyticsService:
                 can_be_sold=_bools(can_be_sold),
                 can_be_purchased=_bools(can_be_purchased),
                 is_active=is_active_parsed,
+                has_variants=_bools(has_variants),
             ),
             "summary": ProductAnalyticsService.get_stock_summary(
                 search=search,
@@ -411,5 +432,6 @@ class ProductAnalyticsService:
                 can_be_sold=_bools(can_be_sold),
                 can_be_purchased=_bools(can_be_purchased),
                 is_active=is_active_parsed,
+                has_variants=_bools(has_variants),
             ),
         }

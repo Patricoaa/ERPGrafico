@@ -78,3 +78,13 @@ export interface TcHubAnalyticsResponse {
     purchase_group_analysis: PurchaseGroupAnalysisRow[]
     summary: TcSummaryKpis
 }
+
+/** The statement list's filters the analytics endpoint applies. */
+export interface CardAnalyticsFilters {
+    bank?: string
+    card_account?: string
+    status?: string
+    cutoff_from?: string
+    cutoff_to?: string
+    search?: string
+}

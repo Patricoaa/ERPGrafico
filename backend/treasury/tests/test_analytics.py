@@ -14,7 +14,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounting.models import Account, AccountType
-from treasury.models import Bank, TreasuryAccount, TreasuryMovement
+from treasury.models import Bank, PaymentMethod, TreasuryAccount, TreasuryMovement
 
 User = get_user_model()
 
@@ -44,8 +44,12 @@ def env(db):
         return TreasuryAccount.objects.create(**kwargs)
 
     caja = _account("Caja General", "1.1.01.001")
-    cuenta = _account("Cuenta Banco A", "1.1.02.001", bank=bank_a, account_type=TreasuryAccount.Type.CHECKING)
-    cuenta_b = _account("Cuenta Banco B", "1.1.02.002", bank=bank_b, account_type=TreasuryAccount.Type.CHECKING)
+    cuenta = _account(
+        "Cuenta Banco A", "1.1.02.001", bank=bank_a, account_type=TreasuryAccount.Type.CHECKING
+    )
+    cuenta_b = _account(
+        "Cuenta Banco B", "1.1.02.002", bank=bank_b, account_type=TreasuryAccount.Type.CHECKING
+    )
 
     return {"user": user, "caja": caja, "cuenta": cuenta, "cuenta_b": cuenta_b, "bank_a": bank_a}
 
@@ -68,15 +72,15 @@ class TestDirectionClassification:
         _movimiento(env, TreasuryMovement.Type.INBOUND, "1000", to_account=env["caja"])
         _movimiento(env, TreasuryMovement.Type.OUTBOUND, "400", from_account=env["caja"])
         _movimiento(
-            env, TreasuryMovement.Type.TRANSFER, "300", from_account=env["caja"], to_account=env["cuenta"]
+            env,
+            TreasuryMovement.Type.TRANSFER,
+            "300",
+            from_account=env["caja"],
+            to_account=env["cuenta"],
         )
         _movimiento(env, TreasuryMovement.Type.ADJUSTMENT, "200", from_account=env["caja"])
-        _movimiento(
-            env, TreasuryMovement.Type.CREDIT_LINE_DRAW, "500", from_account=env["cuenta"]
-        )
-        _movimiento(
-            env, TreasuryMovement.Type.CREDIT_LINE_REPAY, "700", to_account=env["cuenta"]
-        )
+        _movimiento(env, TreasuryMovement.Type.CREDIT_LINE_DRAW, "500", from_account=env["cuenta"])
+        _movimiento(env, TreasuryMovement.Type.CREDIT_LINE_REPAY, "700", to_account=env["cuenta"])
 
         from treasury.analytics import TreasuryMovementAnalyticsService
 
@@ -92,7 +96,10 @@ class TestDirectionClassification:
 
     def test_cancelled_excluidos(self, env):
         _movimiento(
-            env, TreasuryMovement.Type.INBOUND, "1000", to_account=env["caja"],
+            env,
+            TreasuryMovement.Type.INBOUND,
+            "1000",
+            to_account=env["caja"],
             status=TreasuryMovement.MovementStatus.CANCELLED,
         )
 
@@ -133,7 +140,12 @@ class TestConsolidated:
         assert data["flow_trend"]
         row = data["flow_trend"][0]
         assert set(row.keys()) == {
-            "period", "count", "ingresos", "egresos", "ajustes", "transferencias",
+            "period",
+            "count",
+            "ingresos",
+            "egresos",
+            "ajustes",
+            "transferencias",
         }
         assert row["ingresos"] == "1000"
         assert row["count"] == 1
@@ -156,7 +168,10 @@ class TestConsolidated:
 
     def test_distribuciones_usan_choices(self, env):
         _movimiento(
-            env, TreasuryMovement.Type.INBOUND, "1000", to_account=env["caja"],
+            env,
+            TreasuryMovement.Type.INBOUND,
+            "1000",
+            to_account=env["caja"],
             payment_method=TreasuryMovement.Method.CASH,
         )
 
@@ -215,18 +230,26 @@ class TestFilters:
         assert data["summary"]["ingresos_amount"] == "1000"
 
     def test_payment_method_filter(self, env):
-        _movimiento(
-            env, TreasuryMovement.Type.INBOUND, "1000", to_account=env["caja"],
-            payment_method=TreasuryMovement.Method.CASH,
+        # Como en la lista: manda el tipo del medio de pago configurado, no la columna antigua.
+        transferencia, debito = (
+            PaymentMethod.objects.create(
+                name=t.label, method_type=t, treasury_account=env["cuenta"]
+            )
+            for t in (PaymentMethod.Type.TRANSFER, PaymentMethod.Type.DEBIT_CARD)
         )
-        _movimiento(
-            env, TreasuryMovement.Type.INBOUND, "2000", to_account=env["caja"],
-            payment_method=TreasuryMovement.Method.TRANSFER,
-        )
+        for amount, method in (("1000", transferencia), ("2000", debito)):
+            _movimiento(
+                env,
+                TreasuryMovement.Type.INBOUND,
+                amount,
+                to_account=env["caja"],
+                payment_method=TreasuryMovement.Method.CASH,
+                payment_method_new=method,
+            )
 
         from treasury.analytics import TreasuryMovementAnalyticsService
 
-        data = TreasuryMovementAnalyticsService.get_consolidated(payment_method=TreasuryMovement.Method.CASH)
+        data = TreasuryMovementAnalyticsService.get_consolidated(payment_method="TRANSFER")
         assert data["summary"]["total_movements"] == 1
         assert data["summary"]["ingresos_amount"] == "1000"
 
@@ -236,7 +259,9 @@ class TestFilters:
 
         from treasury.analytics import TreasuryMovementAnalyticsService
 
-        data = TreasuryMovementAnalyticsService.get_consolidated(movement_type=TreasuryMovement.Type.OUTBOUND)
+        data = TreasuryMovementAnalyticsService.get_consolidated(
+            movement_type=TreasuryMovement.Type.OUTBOUND
+        )
         assert data["summary"]["total_movements"] == 1
         assert data["summary"]["egresos_amount"] == "2000"
 
@@ -246,7 +271,9 @@ class TestFilters:
 
         from treasury.analytics import TreasuryMovementAnalyticsService
 
-        data = TreasuryMovementAnalyticsService.get_consolidated(amount_min="1500", amount_max="2500")
+        data = TreasuryMovementAnalyticsService.get_consolidated(
+            amount_min="1500", amount_max="2500"
+        )
         assert data["summary"]["total_movements"] == 1
         assert data["summary"]["ingresos_amount"] == "2000"
 
@@ -265,7 +292,9 @@ class TestFilters:
         assert data["summary"]["ingresos_amount"] == "2000"
 
     def test_months_window(self, env):
-        _movimiento(env, TreasuryMovement.Type.INBOUND, "1000", to_account=env["caja"], days_ago=400)
+        _movimiento(
+            env, TreasuryMovement.Type.INBOUND, "1000", to_account=env["caja"], days_ago=400
+        )
 
         from treasury.analytics import TreasuryMovementAnalyticsService
 
@@ -317,6 +346,23 @@ class TestEndpoint:
         assert response.status_code == 200
         data = response.json()
         assert data["summary"]["total_movements"] == 1
+        assert data["summary"]["ingresos_amount"] == "1000"
+
+    @pytest.mark.parametrize("query", ["search=arriendo", "display_id=MOV-{id}", "bank={bank}"])
+    def test_analytics_endpoint_measures_what_the_list_shows(self, auth_client, env, query):
+        target = _movimiento(
+            env,
+            TreasuryMovement.Type.INBOUND,
+            "1000",
+            to_account=env["cuenta"],
+            reference="Arriendo",
+        )
+        _movimiento(env, TreasuryMovement.Type.INBOUND, "2000", to_account=env["cuenta_b"])
+        query = query.format(id=target.id, bank=env["bank_a"].id)
+
+        listed = auth_client.get(f"/api/treasury/movements/?{query}").json()
+        data = auth_client.get(f"/api/treasury/movements/analytics/?{query}").json()
+        assert listed["count"] == data["summary"]["total_movements"] == 1
         assert data["summary"]["ingresos_amount"] == "1000"
 
     def test_analytics_endpoint_requires_auth(self, env):

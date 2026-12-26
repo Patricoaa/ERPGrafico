@@ -19,11 +19,12 @@ El modal de analítica abría con una franja destacada: «Analizando con la vist
 1. **Sin filtros ni búsqueda, no se muestra nada.** Agrupar u ordenar no cambia las cifras y no cuenta como filtro.
 2. **Con filtros, una línea discreta al pie del modal,** bajo el contenido y sin fondo ni borde: «Vista: X» mientras el estado coincide con la vista, o «Filtrado por:», más los chips de solo lectura.
 3. **«Analizar sin filtros» se mantiene** en esa línea. Al usarlo dice «Sin filtros» y ofrece «Usar los filtros de la lista».
+4. **Lo que se anuncia se cumple.** Las cifras aplican los mismos filtros que la lista. Un panel que siempre mide todo declara `<Collection.Analytics filtered={false}>` y no muestra la línea; hoy, Socios.
 
 ## Consecuencias
 
 - Las métricas y los gráficos quedan primero. Quien filtró la lista tiene que mirar el pie para confirmar el alcance.
-- Algunos paneles aún no aplican todos los filtros de la lista o ignoran `scope`; esta decisión no lo corrige.
+- Lo que no depende de la lista no se filtra: el cupo de una tarjeta es su estado actual y solo cambia con banco y tarjeta.
 
 ## Alternativas descartadas
 

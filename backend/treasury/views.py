@@ -1918,10 +1918,10 @@ class CreditCardStatementViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHi
     def analytics(self, request):
         from .card_analytics import CardAnalyticsService
 
-        acc_id = request.query_params.get("card_account")
-        months = int(request.query_params.get("months", "12"))
-        gran = request.query_params.get("granularity", "month")
-        return Response(CardAnalyticsService.get_consolidated_hub_data(acc_id, months, gran))
+        filters = request.query_params.dict()
+        months = int(filters.pop("months", "12"))
+        gran = filters.pop("granularity", "month")
+        return Response(CardAnalyticsService.get_consolidated_hub_data(months, gran, filters))
 
     @action(detail=True, methods=["get"], url_path="charges")
     def charges(self, request, pk=None):

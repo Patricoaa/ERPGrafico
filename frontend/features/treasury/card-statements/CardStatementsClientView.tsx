@@ -20,6 +20,9 @@ import { PayStatementModal } from './PayStatementModal'
 import { statementActions, type StatementActionsCtx } from './statementActions'
 import type { CreditCardStatement } from './types'
 import { useStatementsAnalyticsData } from '../hooks/useStatementsAnalyticsData'
+import type { CardAnalyticsFilters } from './analyticsTypes'
+
+const ANALYTICS_MONTHS = 24
 
 interface CardStatementsClientViewProps {
     /** Banco específico. Si se omite, agrega las tarjetas de todos los bancos. */
@@ -60,10 +63,15 @@ export function CardStatementsClientView({ bankId }: CardStatementsClientViewPro
     if (effectiveBankId) params.bank = String(effectiveBankId)
     if (cardAccountId) params.card_account = String(cardAccountId)
 
-    const analyticsCardId: number | null | undefined = bankId
-        ? (cardAccountId ?? undefined)
-        : cardAccountId
-    const hubData = useStatementsAnalyticsData(analyticsCardId, 24, granularity)
+    // ADR-0158 §5.7: the analytics follow the list's filters unless the scope is "all" (of this page's bank).
+    const { status, cutoff_from, cutoff_to, search: searchText } = search.filters
+    if (status) params.status = status
+    const analyticsFilters: CardAnalyticsFilters = analyticsUi.scope === "all"
+        ? (bankId ? { bank: String(bankId) } : {})
+        : { ...params, cutoff_from, cutoff_to, search: searchText }
+    // Without dates the figures cover a rolling window, not every statement: the charts say so.
+    const period = analyticsFilters.cutoff_from || analyticsFilters.cutoff_to ? undefined : `Últimos ${ANALYTICS_MONTHS} meses`
+    const hubData = useStatementsAnalyticsData(analyticsFilters, ANALYTICS_MONTHS, granularity, analyticsUi.open)
 
     const { data: statements = [], isLoading, isError } = useCardStatements(
         Object.keys(params).length > 0 ? params : undefined,
@@ -145,6 +153,7 @@ export function CardStatementsClientView({ bankId }: CardStatementsClientViewPro
                                                     type: 'chart-card',
                                                     config: {
                                                         title: 'Evolución de Pagos',
+                                                        subtitle: period,
                                                         chart: {
                                                             type: 'line-chart',
                                                             preset: 'card',
@@ -195,6 +204,7 @@ export function CardStatementsClientView({ bankId }: CardStatementsClientViewPro
                                                     type: 'chart-card',
                                                     config: {
                                                         title: 'Costos Financieros por Período',
+                                                        subtitle: period,
                                                         chart: {
                                                             type: 'bar-chart',
                                                             preset: 'card',
@@ -225,6 +235,7 @@ export function CardStatementsClientView({ bankId }: CardStatementsClientViewPro
                                                     type: 'chart-card',
                                                     config: {
                                                         title: 'Costo Efectivo por Compra',
+                                                        subtitle: period,
                                                         chart: {
                                                             type: 'bar-chart',
                                                             preset: 'card',
@@ -261,6 +272,7 @@ export function CardStatementsClientView({ bankId }: CardStatementsClientViewPro
                                                     type: 'chart-card',
                                                     config: {
                                                         title: 'Capital vs Intereses',
+                                                        subtitle: period,
                                                         chart: {
                                                             type: 'pie-chart',
                                                             preset: 'card',
@@ -290,6 +302,7 @@ export function CardStatementsClientView({ bankId }: CardStatementsClientViewPro
                                                     type: 'chart-card',
                                                     config: {
                                                         title: 'Top Compras por Monto',
+                                                        subtitle: period,
                                                         chart: {
                                                             type: 'bar-chart',
                                                             preset: 'card',
