@@ -91,7 +91,7 @@ describe("OverviewBlock", () => {
         const onSelectTab = vi.fn()
         render_(onSelectTab)
         const group = screen.getByRole("region", { name: "Hallazgos de Costos" })
-        expect(group).toHaveTextContent(/subió 12[,.]0 %/)
+        expect(group).toHaveTextContent(/subió 12,0%/)
         fireEvent.click(screen.getAllByRole("button", { name: "Ver en Costos" })[0])
         expect(onSelectTab).toHaveBeenCalledWith("costs")
     })

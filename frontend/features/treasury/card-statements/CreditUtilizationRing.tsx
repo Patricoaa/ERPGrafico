@@ -1,6 +1,7 @@
 "use client"
 
 import { cn } from '@/lib/utils'
+import { formatPercent } from "@/lib/money"
 
 interface CreditUtilizationRingProps {
     limit: number
@@ -39,7 +40,7 @@ export function CreditUtilizationRing({
                     />
                 )}
                 <text x="50" y="46" textAnchor="middle" className="fill-foreground text-lg font-bold" fontSize="18">
-                    {usedPct.toFixed(0)}%
+                    {formatPercent(usedPct, 0)}
                 </text>
                 <text x="50" y="60" textAnchor="middle" className="fill-muted-foreground" fontSize="7">
                     usado

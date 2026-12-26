@@ -3,6 +3,7 @@
 import { Chip } from "@/components/shared"
 import { Input } from "@/components/ui/input"
 import { defineEntity, registerValueKind, formatMoneyValue, type ValueRenderProps } from "@/components/entity-view"
+import { formatPercent } from "@/lib/money"
 
 export type PartnerEntryRow = {
     contact_id: number
@@ -51,7 +52,7 @@ function PartnerEntryPercentageCell({ value: row }: ValueRenderProps<"partnerEnt
     const percentage = row._totalCapital > 0 ? (row.amount / row._totalCapital) * 100 : 0
     return (
         <Chip size="sm" intent="primary" className="font-bold justify-center w-full">
-            {percentage.toFixed(2)}%
+            {formatPercent(percentage, 2)}
         </Chip>
     )
 }
@@ -72,7 +73,7 @@ function registerPartnerEntryValueKinds(): void {
     })
     registerValueKind("partnerEntryPercentage", {
         format: (r) => r._totalCapital > 0
-            ? `${((r.amount / r._totalCapital) * 100).toFixed(2)}%`
+            ? `${formatPercent(((r.amount / r._totalCapital) * 100), 2)}`
             : "0%",
         render: PartnerEntryPercentageCell,
     })

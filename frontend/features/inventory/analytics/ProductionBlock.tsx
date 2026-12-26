@@ -15,6 +15,7 @@ import {
     inputByProductEntity, inputByProductViews, inputUsedInEntity, inputUsedInViews, madeMaterialsEntity,
     madeMaterialsViews, madeOrdersEntity, madeOrdersViews, type MadeOrderRow,
 } from "../entity-view/productionAnalysis.entity"
+import { formatPercent } from "@/lib/money"
 
 const INCREASES: Array<{ value: IncreasePct; label: string }> = [
     { value: 5, label: "5 %" }, { value: 10, label: "10 %" }, { value: 20, label: "20 %" },
@@ -154,7 +155,7 @@ function ProductionBody({ data }: { data: ProductProductionAnalysis }) {
                             value={round2(made.kpis.units)}
                             delta={made.kpis.previous && made.kpis.previous.units > 0 ? { current: made.kpis.units, previous: made.kpis.previous.units } : undefined}
                         />
-                        <Metric label="Rectificadas" value={made.kpis.rectified} context={`${made.kpis.rectification_rate.toFixed(1)} % de las órdenes`} />
+                        <Metric label="Rectificadas" value={made.kpis.rectified} context={`${formatPercent(made.kpis.rectification_rate, 1)} de las órdenes`} />
                     </MetricStrip>
                     {madeSections.length === 0 && <p className="text-sm italic text-muted-foreground">Sin producción en el periodo</p>}
                     {madeSections.map(renderSection)}

@@ -16,6 +16,7 @@ import { LoanPayInstallmentModal } from './LoanPayInstallmentModal'
 import { LoanInstallmentReadonlyModal } from './LoanInstallmentReadonlyModal'
 import { PrepayLoanModal } from './PrepayLoanModal'
 import type { BankLoan, LoanInstallment } from './types'
+import { formatPercent } from "@/lib/money"
 
 interface Props {
     loanId: number | null
@@ -182,7 +183,7 @@ export function LoanViewDrawer({ loanId, open, onOpenChange, onDisburse }: Props
             content: (
                 <FieldGrid rows={[
                     ['Moneda', loan.currency === 'CLP' ? 'Pesos Chilenos (CLP)' : 'Unidad de Fomento (UF)'],
-                    ['Tasa de Interés', `${parseFloat(loan.interest_rate).toFixed(2)}%`],
+                    ['Tasa de Interés', `${formatPercent(parseFloat(loan.interest_rate), 2)}`],
                     ['Base de Tasa', loan.rate_basis_display],
                     ['Sistema de Amortización', loan.amortization_system_display],
                     ['Plazo', `${loan.term_months} meses`],
@@ -197,7 +198,7 @@ export function LoanViewDrawer({ loanId, open, onOpenChange, onDisburse }: Props
                 <FieldGrid rows={[
                     ['Comisión de Apertura', formatLoanMoney(loan.opening_fee, loan.currency)],
                     ['Impuesto de Timbres', formatLoanMoney(loan.stamp_tax, loan.currency)],
-                    ['Tasa de Mora', `${parseFloat(loan.penalty_rate).toFixed(2)}% mensual`],
+                    ['Tasa de Mora', `${formatPercent(parseFloat(loan.penalty_rate), 2)} mensual`],
                     ['Fecha de Inicio', loan.start_date ? formatPlainDate(loan.start_date) : '—'],
                     ['Primer Vencimiento', loan.first_due_date ? formatPlainDate(loan.first_due_date) : '—'],
                     ['Próximo Vencimiento', loan.next_due_date ? formatPlainDate(loan.next_due_date) : '—'],

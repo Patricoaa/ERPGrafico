@@ -4,7 +4,7 @@ import { useState, useMemo } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { CreditCard, Receipt, Gauge, TrendingUp, ShoppingCart } from 'lucide-react'
 import type { Granularity } from '@/components/shared'
-import { formatMoney } from '@/lib/money'
+import { formatMoney, formatPercent } from '@/lib/money'
 import {
     AnalyticsPanelContent,
     Metric, MetricStrip,
@@ -339,7 +339,7 @@ export function CardStatementsClientView({ bankId }: CardStatementsClientViewPro
                                                                         <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
                                                                             <div className="h-full rounded-full bg-warning transition-all" style={{ width: `${Math.min(cu.utilization_pct, 100)}%` }} />
                                                                         </div>
-                                                                        <span className="text-xs font-bold text-muted-foreground">{cu.utilization_pct.toFixed(1)}% usado</span>
+                                                                        <span className="text-xs font-bold text-muted-foreground">{formatPercent(cu.utilization_pct, 1)} usado</span>
                                                                     </div>
                                                                 </div>
                                                             ))}

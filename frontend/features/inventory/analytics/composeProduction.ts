@@ -1,4 +1,5 @@
 import type { ProductProductionAnalysis } from "./productionAnalysis.types"
+import { formatPercent } from "@/lib/money"
 
 export const RECTIFICATION_THRESHOLD = 10
 export const RECTIFICATION_MIN_ORDERS = 3
@@ -25,13 +26,13 @@ export function composeProduction(data: ProductProductionAnalysis): ProductionCo
     if (made) {
         const { orders, rectification_rate: rate } = made.kpis
         if (orders >= RECTIFICATION_MIN_ORDERS && rate >= RECTIFICATION_THRESHOLD) {
-            findings.push({ id: "rectification", message: `El ${rate.toFixed(0)} % de las órdenes del periodo se rectificó.` })
+            findings.push({ id: "rectification", message: `El ${formatPercent(rate, 0)} de las órdenes del periodo se rectificó.` })
         }
         const over = made.materials.filter((m) => m.deviation_pct !== null && m.deviation_pct >= OVERCONSUMPTION_THRESHOLD)
         if (over.length > 0) {
             findings.push({
                 id: "overconsumption",
-                message: `Se consumió más de lo planificado: ${over.map((m) => `${m.name} (+${(m.deviation_pct ?? 0).toFixed(0)} %)`).join(", ")}.`,
+                message: `Se consumió más de lo planificado: ${over.map((m) => `${m.name} (+${formatPercent((m.deviation_pct ?? 0), 0)})`).join(", ")}.`,
             })
         }
         if (made.series.points.length > 0) sections.push("made_chart")

@@ -3,10 +3,10 @@
 import { useMemo } from "react"
 import { ChartSection } from "@/components/shared"
 import { getChartPalette } from "@/lib/chart-colors"
-import { formatMoney, formatQuantity } from "@/lib/money"
+import { formatMoney, formatQuantity, formatPercent } from "@/lib/money"
 import type { CostsBomLine, CostsRealMaterial } from "./costs.types"
 
-const percent = (value: number) => `${value.toFixed(1)} %`
+const percent = (value: number) => `${formatPercent(value, 1)}`
 
 /** Below this share a segment is too narrow to carry its label (it keeps the tooltip). */
 const MIN_LABEL_SHARE = 9

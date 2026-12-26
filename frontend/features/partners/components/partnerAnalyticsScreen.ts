@@ -1,5 +1,5 @@
 import type { AnalyticsPanelContentProps, Granularity } from "@/components/shared"
-import { formatCurrency } from "@/lib/money"
+import { formatCurrency, formatPercent } from "@/lib/money"
 import { PieChart as PieChartIcon, Wallet, Gauge, TrendingUp } from "lucide-react"
 import type { PartnerAnalyticsData } from "../hooks/usePartnerAnalyticsData"
 import type { PartnerEvolutionData } from "../hooks/usePartnerEvolutionData"
@@ -118,7 +118,7 @@ export function buildPartnerAnalyticsScreen(analyticsData: PartnerAnalyticsData,
                                             enableArcLinkLabels: false,
                                             arcLabel: (d: { id: string; value: number }) => {
                                                 const total = analyticsData.equityDistribution.reduce((s, item) => s + item.value, 0)
-                                                return total > 0 ? `${((d.value / total) * 100).toFixed(1)}%` : "0%"
+                                                return total > 0 ? `${formatPercent(((d.value / total) * 100), 1)}` : "0%"
                                             },
                                         },
                                     },
