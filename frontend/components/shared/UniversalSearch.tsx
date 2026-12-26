@@ -10,6 +10,8 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useDebounce } from "@/hooks/useDebounce"
 import { useUniversalSearch } from "@/hooks/useUniversalSearch"
 import type { SearchResult } from "@/hooks/searchApi"
+import type { SearchDestination } from "@/lib/search-destinations"
+import { useRouter } from "next/navigation"
 import { useNavigator } from "@/hooks/useNavigator"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { cn } from "@/lib/utils"
@@ -23,9 +25,16 @@ interface UniversalSearchProps {
     onOpenChange?: (open: boolean) => void
     /** Se llama al abrir un resultado (el shell cierra el panel activo del riel). */
     onResultOpen?: () => void
+    /** Pantallas y acciones que coinciden con lo escrito (Ctrl K navega, ADR-0246). Las arma el shell con los permisos. */
+    findDestinations?: (query: string) => SearchDestination[]
 }
 
-export function UniversalSearch({ renderTrigger, open: openProp, onOpenChange, onResultOpen }: UniversalSearchProps = {}) {
+/** Una fila de la lista: un destino (pantalla o acción) o un registro. */
+type SearchRow =
+    | { type: "destination"; key: string; destination: SearchDestination }
+    | { type: "record"; key: string; result: SearchResult }
+
+export function UniversalSearch({ renderTrigger, open: openProp, onOpenChange, onResultOpen, findDestinations }: UniversalSearchProps = {}) {
     const [openState, setOpenState] = useState(false)
     const open = openProp ?? openState
     const setOpen = (next: boolean) => {
@@ -43,6 +52,7 @@ export function UniversalSearch({ renderTrigger, open: openProp, onOpenChange, o
     const debouncedQuery = useDebounce(query, 200)
     const { results, isLoading } = useUniversalSearch(debouncedQuery)
     const { open: openDocument } = useNavigator()
+    const router = useRouter()
     const inputRef = useRef<HTMLInputElement>(null)
 
     // keyboard shortcuts
@@ -96,9 +106,18 @@ export function UniversalSearch({ renderTrigger, open: openProp, onOpenChange, o
         return results.filter((r) => r.label === selectedType)
     }, [results, selectedType])
 
+    // Destinos primero (con el filtro de tipo activo ya no aplican: ese filtro es de registros).
+    const rows = useMemo<SearchRow[]>(() => {
+        const destinations = selectedType || !findDestinations ? [] : findDestinations(query)
+        return [
+            ...destinations.map((destination): SearchRow => ({ type: "destination", key: `destination-${destination.id}`, destination })),
+            ...filteredResults.map((result): SearchRow => ({ type: "record", key: `${result.label}-${result.id}`, result })),
+        ]
+    }, [findDestinations, query, selectedType, filteredResults])
+
     useEffect(() => {
         requestAnimationFrame(() => setActiveIndex(0))
-    }, [filteredResults, selectedType])
+    }, [rows])
 
     // El resultado se abre como pestaña de registro (ADR-0152), sin abandonar la página.
     function openResult(result: SearchResult) {
@@ -107,15 +126,26 @@ export function UniversalSearch({ renderTrigger, open: openProp, onOpenChange, o
         openDocument({ label: result.label, id: result.id, display: result.display })
     }
 
+    function openDestination(destination: SearchDestination) {
+        setOpen(false)
+        onResultOpen?.()
+        router.push(destination.href)
+    }
+
+    function openRow(row: SearchRow) {
+        if (row.type === "destination") openDestination(row.destination)
+        else openResult(row.result)
+    }
+
     function handleKeyDown(e: React.KeyboardEvent) {
         if (e.key === "ArrowDown") {
             e.preventDefault()
-            setActiveIndex((i) => Math.min(i + 1, filteredResults.length - 1))
+            setActiveIndex((i) => Math.min(i + 1, rows.length - 1))
         } else if (e.key === "ArrowUp") {
             e.preventDefault()
             setActiveIndex((i) => Math.max(i - 1, 0))
-        } else if (e.key === "Enter" && filteredResults[activeIndex]) {
-            openResult(filteredResults[activeIndex])
+        } else if (e.key === "Enter" && rows[activeIndex]) {
+            openRow(rows[activeIndex])
         } else if (e.key === "Escape") {
             if (query) {
                 setQuery("")
@@ -157,9 +187,9 @@ export function UniversalSearch({ renderTrigger, open: openProp, onOpenChange, o
                         <input
                             ref={inputRef}
                             role="combobox"
-                            aria-expanded={filteredResults.length > 0}
+                            aria-expanded={rows.length > 0}
                             aria-controls="search-results"
-                            aria-activedescendant={filteredResults[activeIndex] ? `search-result-${activeIndex}` : undefined}
+                            aria-activedescendant={rows[activeIndex] ? `search-result-${activeIndex}` : undefined}
                             value={query}
                             onChange={(e) => setQuery(e.target.value)}
                             onKeyDown={handleKeyDown}
@@ -206,7 +236,7 @@ export function UniversalSearch({ renderTrigger, open: openProp, onOpenChange, o
                                 </li>
                             ))}
 
-                            {!isLoading && filteredResults.length === 0 && (
+                            {!isLoading && rows.length === 0 && (
                                 <li className="flex flex-col items-center justify-center gap-1 px-6 py-16 text-center">
                                     {debouncedQuery.length >= 2 ? (
                                         <>
@@ -221,31 +251,35 @@ export function UniversalSearch({ renderTrigger, open: openProp, onOpenChange, o
                                 </li>
                             )}
 
-                            {!isLoading && filteredResults.map((result, index) => (
-                                <li
-                                    key={`${result.label}-${result.id}`}
-                                    id={`search-result-${index}`}
-                                    role="option"
-                                    aria-selected={index === activeIndex}
-                                    onMouseEnter={() => setActiveIndex(index)}
-                                    onClick={() => openResult(result)}
-                                    className={cn(
-                                        "flex h-12 cursor-pointer items-center gap-3 rounded-sm px-3",
-                                        index === activeIndex && "bg-accent text-accent-foreground",
-                                    )}
-                                >
-                                    <DynamicIcon name={result.icon} className="size-4 shrink-0 text-muted-foreground" />
-                                    <div className="flex min-w-0 flex-1 flex-col">
-                                        <span className="truncate text-sm font-medium text-foreground">{result.display}</span>
-                                        {(result.subtitle || result.extra_info) && (
-                                            <span className="truncate text-xs text-muted-foreground">
-                                                {[result.subtitle, result.extra_info].filter(Boolean).join(" · ")}
-                                            </span>
+                            {!isLoading && rows.map((row, index) => {
+                                const destination = row.type === "destination" ? row.destination : null
+                                const result = row.type === "record" ? row.result : null
+                                return (
+                                    <li
+                                        key={row.key}
+                                        id={`search-result-${index}`}
+                                        role="option"
+                                        aria-selected={index === activeIndex}
+                                        onMouseEnter={() => setActiveIndex(index)}
+                                        onClick={() => openRow(row)}
+                                        className={cn(
+                                            "flex h-12 cursor-pointer items-center gap-3 rounded-sm px-3",
+                                            index === activeIndex && "bg-accent text-accent-foreground",
                                         )}
-                                    </div>
-                                    <span className="hidden shrink-0 text-xs text-muted-foreground sm:block">{result.title}</span>
-                                </li>
-                            ))}
+                                    >
+                                        <DynamicIcon name={destination?.icon ?? result?.icon ?? "search"} className="size-4 shrink-0 text-muted-foreground" />
+                                        <div className="flex min-w-0 flex-1 flex-col">
+                                            <span className="truncate text-sm font-medium text-foreground">{destination?.title ?? result?.display}</span>
+                                            {result && (result.subtitle || result.extra_info) && (
+                                                <span className="truncate text-xs text-muted-foreground">
+                                                    {[result.subtitle, result.extra_info].filter(Boolean).join(" · ")}
+                                                </span>
+                                            )}
+                                        </div>
+                                        <span className="hidden shrink-0 text-xs text-muted-foreground sm:block">{destination?.kind ?? result?.title}</span>
+                                    </li>
+                                )
+                            })}
                         </ul>
                     </ScrollArea>
 
@@ -256,8 +290,8 @@ export function UniversalSearch({ renderTrigger, open: openProp, onOpenChange, o
                             <span className="flex items-center gap-1.5"><kbd className="rounded-sm bg-muted px-1 font-sans">↵</kbd>Abrir</span>
                             <span className="flex items-center gap-1.5"><kbd className="rounded-sm bg-muted px-1 font-sans">Esc</kbd>Cerrar</span>
                         </div>
-                        {filteredResults.length > 0 && (
-                            <span>{filteredResults.length} resultados</span>
+                        {rows.length > 0 && (
+                            <span>{rows.length} resultados</span>
                         )}
                     </div>
                 </DialogContent>

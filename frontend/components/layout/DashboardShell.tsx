@@ -1,7 +1,7 @@
 "use client"
 
 import { Button } from "@/components/ui/button"
-import { useState } from "react"
+import { useCallback, useState } from "react"
 import dynamic from "next/dynamic"
 import { usePathname } from "next/navigation"
 import { Toaster } from "@/components/ui/sonner"
@@ -18,6 +18,8 @@ import { WorkspaceTools } from "./WorkspaceTools"
 import { useToolPanels } from "./useToolPanels"
 import { useRailCollapsed } from "./useRailCollapsed"
 import { Menu } from "lucide-react"
+import { useAuth } from "@/contexts/AuthContext"
+import { searchDestinations } from "@/lib/search-destinations"
 
 // Lazy load: solo se compilan al abrirse, no en la carga inicial de cada página
 const TaskInboxModal = dynamic(
@@ -60,6 +62,8 @@ function DashboardShellInner({ children, pendingTasksCount = 0 }: DashboardShell
         isCalculatorOpen, openCalculator, closeCalculator, hasOpenedCalculator,
         isInboxOpen, openInbox, closeInbox,
     } = useToolPanels()
+    const { can } = useAuth()
+    const findDestinations = useCallback((query: string) => searchDestinations(can, query), [can])
     const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
     const [railCollapsed, toggleRail] = useRailCollapsed()
     const [isProfileSettingsOpen, setIsProfileSettingsOpen] = useState(false)
@@ -206,7 +210,7 @@ function DashboardShellInner({ children, pendingTasksCount = 0 }: DashboardShell
             </div>
 
             {/* Único buscador universal: lo abren las herramientas de la barra y Ctrl+K */}
-            <UniversalSearch open={isSearchOpen} onOpenChange={setSearchOpen} renderTrigger={() => null} />
+            <UniversalSearch open={isSearchOpen} onOpenChange={setSearchOpen} renderTrigger={() => null} findDestinations={findDestinations} />
 
             {/* Bandeja de entrada: modal md, como el buscador universal */}
             <TaskInboxModal open={isInboxOpen} onOpenChange={(open) => { if (!open) closeInbox() }} />
