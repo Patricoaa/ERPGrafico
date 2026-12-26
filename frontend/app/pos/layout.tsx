@@ -17,7 +17,8 @@ export default function POSLayout({
                             {children}
                         </POSShell>
                     </main>
-                    <Toaster position="top-left" />
+                    {/* Abajo a la izquierda: arriba tapaba el nombre de la caja y a la derecha, los botones de cobro. */}
+                    <Toaster position="bottom-left" />
                 </div>
             </ErrorBoundary>
         </AuthGuard>

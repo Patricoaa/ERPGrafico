@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, renderHook } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import type { ReactNode } from "react"
+import { toast } from "sonner"
 import { useDraftSync } from "../useDraftSync"
 
 const releaseOperator = vi.fn(async (_purpose: string) => {})
@@ -60,6 +61,17 @@ describe("useDraftSync · aviso de bloqueo perdido", () => {
         expect(result.current.activeLockDraftId).toBeNull()
         expect(releaseOperator).toHaveBeenCalledWith("DRAFT")
         expect(FakeSocket.instances).toHaveLength(1)
+    })
+
+    it.each([[false, 1], [true, 0]])("con el cobro en curso o sin confirmar (%s) avisa %i veces", async (lockLossExpected, times) => {
+        const warning = vi.spyOn(toast, "warning").mockImplementation(() => "")
+        const { result } = renderHook(() => useDraftSync({ posSessionId: 5, lockLossExpected }), { wrapper })
+        await act(async () => { await result.current.acquireLock(7) })
+        await act(async () => {
+            FakeSocket.instances[0].onmessage?.({ data: JSON.stringify({ event: "LOCK_LOST", draft_id: 7 }) })
+        })
+        expect(warning).toHaveBeenCalledTimes(times)
+        expect(result.current.activeLockDraftId).toBeNull()
     })
 })
 

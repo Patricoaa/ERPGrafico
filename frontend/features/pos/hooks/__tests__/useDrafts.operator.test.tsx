@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest"
 import { act, renderHook } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import type { ReactNode } from "react"
+import { toast } from "sonner"
 import { useDrafts } from "../useDrafts"
 
 const ensureOperator = vi.fn<(purpose: string, target?: { type: string; id: number }) => Promise<boolean>>()
@@ -125,5 +126,35 @@ describe("useDrafts + operador de caja", () => {
         await act(async () => { await result.current.loadDraft(9) })
         expect(createDraft).toHaveBeenCalledTimes(1)
         expect(getDraft).toHaveBeenCalledTimes(1)
+    })
+})
+
+describe("useDrafts · avisos", () => {
+    beforeEach(() => {
+        currentDraftId = null
+        ensureOperator.mockResolvedValue(true)
+        getDrafts.mockResolvedValue([])
+        createDraft.mockResolvedValue({ id: 42 })
+        updateDraft.mockReset().mockResolvedValue({})
+    })
+
+    it.each([["crear", null], ["actualizar", 42]])("el autoguardado al %s no avisa: ya lo dice «Guardado»", async (_n, id) => {
+        const success = vi.spyOn(toast, "success").mockImplementation(() => "")
+        currentDraftId = id
+        const { result } = renderHook(() => useDrafts(), { wrapper })
+        await act(async () => { await result.current.saveDraft(undefined, true) })
+        expect(success).not.toHaveBeenCalled()
+        success.mockRestore()
+    })
+
+    it("un guardado fallido avisa una sola vez", async () => {
+        const error = vi.spyOn(toast, "error").mockImplementation(() => "")
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        currentDraftId = 42
+        updateDraft.mockRejectedValue(new Error("falló"))
+        const { result } = renderHook(() => useDrafts(), { wrapper })
+        await act(async () => { await result.current.saveDraft() })
+        expect(error).toHaveBeenCalledTimes(1)
+        vi.restoreAllMocks()
     })
 })

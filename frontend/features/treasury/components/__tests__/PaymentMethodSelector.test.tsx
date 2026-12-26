@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { vi, describe, it, expect } from "vitest"
 
 import { PaymentMethodSelector, type PaymentData } from "../PaymentMethodSelector"
@@ -65,5 +65,16 @@ describe("PaymentMethodSelector — vuelto en efectivo", () => {
     it("no muestra vuelto con otro método aunque haya efectivo guardado", () => {
         renderSelector({ ...base, method: "TRANSFER", amount: 10000, tendered: 20000 })
         expect(screen.queryByText("Vuelto")).not.toBeInTheDocument()
+    })
+
+    it("en el teclado la fila del vuelto está desde el inicio, para que las teclas no se muevan", () => {
+        renderSelector({ ...base, method: "CASH", amount: 0 })
+        fireEvent.click(screen.getByText("Efectivo"))
+        const dialog = screen.getByRole("dialog")
+        const change = within(dialog).getByRole("status")
+        expect(change).toHaveTextContent("Vuelto$0")
+        fireEvent.click(within(dialog).getByRole("button", { name: "+$1.000" }))
+        expect(within(dialog).getByRole("status")).toBe(change)
+        expect(change).toHaveTextContent("Vuelto$1.000")
     })
 })
