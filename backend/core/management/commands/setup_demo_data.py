@@ -29,6 +29,7 @@ from contacts.partner_models import (
     PartnerTransaction,
 )
 from core import demo_purge
+from core.demo_keep_settings import KeptSettings
 from core.models import (
     CompanySettings,
     User,
@@ -107,6 +108,14 @@ class Command(BaseCommand):
             help="Delete all data, uploaded files, cache and queued tasks before seeding",
         )
         parser.add_argument(
+            "--keep-settings",
+            action="store_true",
+            help=(
+                "With --purge: keep company data and logo, document settings, and the Nextcloud, "
+                "SII, SimpleAPI and payment terminal credentials"
+            ),
+        )
+        parser.add_argument(
             "--no-demo-flows",
             action="store_true",
             help="Skip demo loans and the closing of past periods",
@@ -163,7 +172,11 @@ class Command(BaseCommand):
         if not django_settings.DEBUG:
             raise CommandError("setup_demo_data solo se ejecuta en desarrollo (DEBUG activo).")
 
+        if options["keep_settings"] and not options["purge"]:
+            raise CommandError("--keep-settings solo se usa junto con --purge.")
+
         seed_start = time.time()
+        kept: KeptSettings | None = None
 
         # NOTE: No @transaction.atomic on the outer handle().
         # The purge phase runs each model deletion in its own savepoint via _safe_delete().
@@ -172,8 +185,20 @@ class Command(BaseCommand):
         # deletions with "current transaction is aborted".
         if options["purge"]:
             found_files = demo_purge.find_files()
+            if options["keep_settings"]:
+                kept = KeptSettings.capture()
+                found_files = kept.without_kept_files(found_files)
+                self.stdout.write("  Se conserva la configuración de empresa e integraciones.")
             self._confirm_purge(options["no_input"], found_files)
-            self._purge_data()
+            with transaction.atomic():
+                self._purge_data()
+                if kept:
+                    kept.restore_settings()
+            if kept and kept.gateways:
+                self.stdout.write(
+                    "  Las credenciales de terminales de cobro se restauran al final de la carga; "
+                    "si la carga falla, hay que volver a ingresarlas."
+                )
             self._purge_outside_database(found_files)
 
         # Wrap the seeding phase in its own atomic block so we get full rollback
@@ -283,7 +308,7 @@ class Command(BaseCommand):
             section_start = time.time()
             self.stdout.write(f"\n{'─' * 50}")
             self.stdout.write("  Company Settings...")
-            self._initialize_company_settings()
+            self._initialize_company_settings(keep_company=bool(kept and kept.company))
             self.stdout.write(f"  ({time.time() - section_start:.1f}s)")
 
             section_start = time.time()
@@ -332,6 +357,14 @@ class Command(BaseCommand):
 
             call_command("sync_permissions", verbosity=0)
             self.stdout.write(f"  ({time.time() - section_start:.1f}s)")
+
+            if kept:
+                for name in kept.restore_gateways():
+                    self.stdout.write(
+                        self.style.WARNING(
+                            f"  ! Credencial sin proveedor donde restaurarla: {name}"
+                        )
+                    )
 
         elapsed = time.time() - seed_start
         self.stdout.write(f"\n{'═' * 50}")
@@ -2513,7 +2546,7 @@ class Command(BaseCommand):
         else:
             self.stdout.write("  ✓ Préstamo DEMO-LOAN-002 ya existe, saltando.")
 
-    def _initialize_company_settings(self):
+    def _create_demo_company(self):
         """
         Creates or updates the singleton CompanySettings and links it to
         the internal company contact.
@@ -2545,6 +2578,16 @@ class Command(BaseCommand):
             },
         )
         self.stdout.write("  ✓ Initialized/Updated company settings singleton")
+
+    def _initialize_company_settings(self, keep_company: bool = False):
+        """
+        Seeds the demo company (unless --keep-settings already restored the real one)
+        and the global reconciliation settings.
+        """
+        if keep_company:
+            self.stdout.write("  ✓ Kept existing company settings")
+        else:
+            self._create_demo_company()
 
         # Initialize Reconciliation Settings with 100% weight to amount
         ReconciliationSettings.objects.update_or_create(
