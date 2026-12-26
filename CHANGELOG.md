@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.379](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.378...v0.4.379) (2026-12-26)
+
+
+### 🐛 Bug Fixes
+
+* **listas:** el mensaje de fallo dice la causa real ([f2c064b](https://github.com/Patricoaa/ERPGrafico/commit/f2c064bd07d60248322122340c57c552597a71ab)), closes [#873](https://github.com/Patricoaa/ERPGrafico/issues/873)
+* **pos:** el socket de borradores reconecta con el token vigente ([1941055](https://github.com/Patricoaa/ERPGrafico/commit/19410550f358fab0ff5d31331091f0064d33de3c)), closes [#873](https://github.com/Patricoaa/ERPGrafico/issues/873)
+* **sesión:** un fallo pasajero del servidor ya no cierra la sesión ([e07b7cf](https://github.com/Patricoaa/ERPGrafico/commit/e07b7cf70286ae2b424ea9e527cd3ee3e78f71a5)), closes [#873](https://github.com/Patricoaa/ERPGrafico/issues/873)
+
 ### [0.4.378](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.377...v0.4.378) (2026-12-26)
 
 
