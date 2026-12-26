@@ -3,19 +3,20 @@
 import { useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useAuth } from "@/contexts/AuthContext"
+import { ConnectionErrorScreen } from "./ConnectionErrorScreen"
 
 /**
  * AuthGuard protects private routes by redirecting unauthenticated users to the login page.
  */
 export default function AuthGuard({ children }: { children: React.ReactNode }) {
     const router = useRouter()
-    const { isAuthenticated, isLoading } = useAuth()
+    const { isAuthenticated, isLoading, connectionError, retrySession } = useAuth()
 
     useEffect(() => {
-        if (!isLoading && !isAuthenticated) {
+        if (!isLoading && !isAuthenticated && !connectionError) {
             router.push("/login")
         }
-    }, [isLoading, isAuthenticated, router])
+    }, [isLoading, isAuthenticated, connectionError, router])
 
     if (isLoading) {
         return (
@@ -24,6 +25,10 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
                 <span className="sr-only">Cargando sesión</span>
             </div>
         )
+    }
+
+    if (!isAuthenticated && connectionError && retrySession) {
+        return <ConnectionErrorScreen onRetry={retrySession} />
     }
 
     if (!isAuthenticated) {

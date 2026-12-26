@@ -22,6 +22,12 @@ export const AUTH_FORBIDDEN_EVENT = 'auth:forbidden' as const;
 /** Request flag that stops the 401 refresh from retrying the same request twice. */
 type RetriableRequestConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
+/** `token/refresh/` responde 401 a un token vencido o revocado y 400 a uno vacío. */
+function isCredentialRejection(error: unknown): boolean {
+    const status = axios.isAxiosError(error) ? error.response?.status : undefined;
+    return status === 401 || status === 400;
+}
+
 let isRefreshing = false;
 let failedQueue: Array<{ resolve: (token: string) => void; reject: (error: unknown) => void }> = [];
 
@@ -106,6 +112,9 @@ api.interceptors.response.use(
                 }
             } catch (refreshError) {
                 processQueue(refreshError, null);
+                // Solo un rechazo del servidor invalida las credenciales. Un 429, un 5xx o un corte de red al
+                // renovar es pasajero: se conserva la sesión y se informa ese fallo, no el 401 original.
+                if (!isCredentialRejection(refreshError)) return Promise.reject(refreshError);
                 if (isBrowser) {
                     try {
                         removeClientTokens();
