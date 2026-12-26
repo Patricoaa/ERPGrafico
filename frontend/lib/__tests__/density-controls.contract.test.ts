@@ -81,9 +81,9 @@ describe('cn() understands height roles (tailwind-merge extension)', () => {
 });
 
 describe('touch variant and device-driven input axis (ADR-0142 D5)', () => {
-  const TABLET = /@media \(pointer: coarse\) and \(min-width: 64rem\)/;
+  const TABLET = /@media \(pointer: coarse\)/;
 
-  it('@custom-variant touch = data-input="touch" OR tablet-class coarse pointer not forced to mouse', () => {
+  it('@custom-variant touch = data-input="touch" OR any coarse pointer not forced to mouse (ADR-0244)', () => {
     const m = css.match(/@custom-variant touch \{[\s\S]*?\n\}/);
     expect(m, 'touch variant').not.toBeNull();
     const block = (m as RegExpMatchArray)[0];
@@ -93,8 +93,8 @@ describe('touch variant and device-driven input axis (ADR-0142 D5)', () => {
   });
 
   it('the dial follows the same condition by default (no attribute) and under "auto"; "mouse" resets it', () => {
-    const m = css.match(/@media \(pointer: coarse\) and \(min-width: 64rem\) \{\s*:root:not\(\[data-input="mouse"\]\),\s*\[data-input="auto"\] \{[^}]*\}/);
-    expect(m, 'tablet-class dial rule').not.toBeNull();
+    const m = css.match(/@media \(pointer: coarse\) \{\s*:root:not\(\[data-input="mouse"\]\),\s*\[data-input="auto"\] \{[^}]*\}/);
+    expect(m, 'coarse-pointer dial rule').not.toBeNull();
     const rule = (m as RegExpMatchArray)[0];
     expect(/--k-input:\s*1\.125/.test(rule) && /--hit-min:\s*3rem/.test(rule) && /--hit-role-min:\s*3rem/.test(rule)).toBe(true);
     expect(/\[data-input="mouse"\]\s*\{\s*--k-input:\s*1;\s*--hit-min:\s*2\.5rem;\s*--hit-role-min:\s*0px/.test(css)).toBe(true);
