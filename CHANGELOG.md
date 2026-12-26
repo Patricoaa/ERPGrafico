@@ -2,6 +2,64 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.353](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.352...v0.4.353) (2026-12-26)
+
+
+### ✨ Features
+
+* **auth:** si la sesión vence, se pide la clave en un diálogo sin salir de la pantalla (P1-16) ([3aeffc6](https://github.com/Patricoaa/ERPGrafico/commit/3aeffc6409b89b97811264f03bffdf29bfa937cb))
+
+
+### 🐛 Bug Fixes
+
+* **a11y:** enlace sin botón dentro y landmark main en el contenido (P2-10, P2-11) ([2dd1c18](https://github.com/Patricoaa/ERPGrafico/commit/2dd1c1816157bf423dea5f43738cd2a9a3340067))
+* **a11y:** las opciones de los selectores se anuncian y se operan con teclado (P2-22) ([40d28f9](https://github.com/Patricoaa/ERPGrafico/commit/40d28f908d218bf095de73da8bf877269f4a3684))
+* **ajustes:** ancho acotado, títulos por ruta y resaltado solo de excepciones (P2-13, P2-8) ([256820b](https://github.com/Patricoaa/ERPGrafico/commit/256820b1ff0e4e4893e8243b97f2b65fe081193e))
+* **ajustes:** el layout conserva el wrapper flex que exige ADR-0183 ([0d8b27e](https://github.com/Patricoaa/ERPGrafico/commit/0d8b27e86d7d09f366e2bbb95434e32bb0754f5e))
+* **avisos:** la pila de toasts queda corta y colapsada (P2-14) ([d0cf8b8](https://github.com/Patricoaa/ERPGrafico/commit/d0cf8b8ca04bc6feac8b79a9b98728a1bda2a97b))
+* **bandeja:** la insignia suma el total real y no la primera página (P2-20) ([3def298](https://github.com/Patricoaa/ERPGrafico/commit/3def298fde713fba8546b91c261bda5e2cc53cdf))
+* **bandeja:** rechazar pide un motivo y en las OT la acción principal es Revisar OT (P1-2) ([19d9682](https://github.com/Patricoaa/ERPGrafico/commit/19d9682d380f0b9a24cbb37b8b8735295e8d82d2))
+* **buscador:** el estado se muestra legible, no como código (P2-4) ([628d474](https://github.com/Patricoaa/ERPGrafico/commit/628d47469068de2de8212be5a43788b5d43aea7e))
+* **contabilidad:** el libro mayor de una cuenta carga con el año en curso (P2-17) ([cf42528](https://github.com/Patricoaa/ERPGrafico/commit/cf4252880ee71cdabfaba4716af2cafce9978afb))
+* **contactos:** la lista pagina en el servidor y muestra el total real (P1-17) ([c538e69](https://github.com/Patricoaa/ERPGrafico/commit/c538e698ecba1eaa1f2d8a9343bdd02ea0226d4b))
+* **contraste:** el texto secundario usa el token sin opacidad y un ratchet impide más (P2-12) ([2c7b82a](https://github.com/Patricoaa/ERPGrafico/commit/2c7b82a576fea271eed42960ab6fccafde52648b))
+* **errores:** el mensaje depende del tipo de fallo y el cobro avisa si no sabe si se registró (P2-15, P2-16) ([aa0d85c](https://github.com/Patricoaa/ERPGrafico/commit/aa0d85c894bf372b64f6c006a699cd7dd8ac6ae5))
+* **f29:** muestra las notas que explican el IVA y quita la tasa de retención fija (P2-18) ([f4806cc](https://github.com/Patricoaa/ERPGrafico/commit/f4806cc22b01e79fa6c824b2d74e2b8012367bf9))
+* **formato:** signo delante, coma decimal y 24 h en el módulo de dinero (P2-6) ([248ec8a](https://github.com/Patricoaa/ERPGrafico/commit/248ec8a1d7258b8cda2bae25b2f29e7e5abd8898))
+* **gráficos:** los textos y trazos usan var(--token), no hsl(var(--token)) (P1-8) ([ed6c5aa](https://github.com/Patricoaa/ERPGrafico/commit/ed6c5aa9be44662aeae69fb6edf60698bf62f618))
+* **herramientas:** pruebas e2e con rutas reales y seed_benchmark_data funcional (P2-23) ([90e0c87](https://github.com/Patricoaa/ERPGrafico/commit/90e0c874710cf832f0c3c969985e7de09550b0f3))
+* **herramientas:** usuarios de demostración con permisos y CORS del POS (P2-23) ([59ff751](https://github.com/Patricoaa/ERPGrafico/commit/59ff75147bdcfb9dc8c9c9ed238ba123b3deb447))
+* **órdenes:** una orden con factura en borrador dice «Falta emitir factura» (P1-6) ([78d1a30](https://github.com/Patricoaa/ERPGrafico/commit/78d1a30f1241dace88b19923c0527819a666432c))
+* **perfil:** las rutas /profile/* montan su proveedor y abren (P1-1) ([a5676e7](https://github.com/Patricoaa/ERPGrafico/commit/a5676e78210e01f781278ff6dc0f01eb34e171ae))
+* **pestañas:** el texto usa foreground y la tinta CMYK queda en la barra (P1-5, ADR-0243) ([e76f4c1](https://github.com/Patricoaa/ERPGrafico/commit/e76f4c1c7c17d9c911bdf75eff41e31eef77388b))
+* **pos:** el cierre de caja parte sin conteo y avisa de borradores pendientes (P1-14) ([486eab8](https://github.com/Patricoaa/ERPGrafico/commit/486eab834dc03732d2b275b8939abd332f94cd28))
+* **pos:** la misma persona recupera su propio bloqueo de borrador al recargar (P2-21) ([1586e4d](https://github.com/Patricoaa/ERPGrafico/commit/1586e4deda528920234793c0e2b349b6482f8d8a))
+* **préstamos:** un solo saldo insoluto y sin verde en la deuda (P1-7) ([32c3468](https://github.com/Patricoaa/ERPGrafico/commit/32c34687c22bdc14581a75100a74301387895083))
+* **producción:** un título y un vocabulario para la OT en todas las vistas (P1-9) ([8e3e5df](https://github.com/Patricoaa/ERPGrafico/commit/8e3e5df99580c6576936d18b09d667aea77f8000))
+* **riel:** un solo menú de módulo abierto a la vez y sin robar el foco (P1-4) ([d221ca5](https://github.com/Patricoaa/ERPGrafico/commit/d221ca5302b683a02470b635e57f24a4a5d05a0e))
+* **tema:** el texto sobre el verde de éxito es legible en oscuro (P1-10) ([3af9f3c](https://github.com/Patricoaa/ERPGrafico/commit/3af9f3cc151b1cd71d892100da4f2200427e2312))
+* **vistas:** documentos, contactos y movimientos nacen en tabla (P2-3) ([386399b](https://github.com/Patricoaa/ERPGrafico/commit/386399b7c529bf0d29d743a4b4e6cf93bed67003))
+
+
+### 🧪 Testing
+
+* **contabilidad:** tipa el mock del libro para ESLint ([98abda0](https://github.com/Patricoaa/ERPGrafico/commit/98abda0b79912801b72989a4a11c29fe7fb1d384))
+* **contactos:** tipa el mock de la API para ESLint ([07e982f](https://github.com/Patricoaa/ERPGrafico/commit/07e982f00ef51f2d345a7e5c4b64453ba64aa15d))
+* **formato:** ratchet de porcentajes con coma decimal (P2-6) ([fbec0f5](https://github.com/Patricoaa/ERPGrafico/commit/fbec0f5ae71e4fd7115d865d2f2642f7ab4355aa))
+* **hr:** el aviso de error del historial puede traer título y botón ([2292205](https://github.com/Patricoaa/ERPGrafico/commit/22922050780a713e658478398919d2f778851764))
+* **vistas:** el canario de páginas en tarjetas cuenta las cinco declaradas ([9916ef6](https://github.com/Patricoaa/ERPGrafico/commit/9916ef6e1fefbfb4317581228a68ce340013b964))
+
+
+### 💅 Styling
+
+* **buscador:** docstring dentro del límite ([7e38cd0](https://github.com/Patricoaa/ERPGrafico/commit/7e38cd0ac293d528986f9dc9ffd577fc365cf1fe))
+* **demo:** imports ordenados (ruff I001) ([272f711](https://github.com/Patricoaa/ERPGrafico/commit/272f711342bbb01e0575edb42e5c7db2933ee1b6))
+* **herramientas:** líneas dentro del límite de Ruff ([ed87448](https://github.com/Patricoaa/ERPGrafico/commit/ed8744827fe48825221666a722f6945e5618d3d2))
+* **pos:** comentario dentro del límite ([ec6d1e5](https://github.com/Patricoaa/ERPGrafico/commit/ec6d1e5d2361a467df4aa45ff48e0b69f15d2c3f))
+* **préstamos:** docstring dentro del límite ([c78016a](https://github.com/Patricoaa/ERPGrafico/commit/c78016a8415f0bc59006326af6fd7239edc2c016))
+* **préstamos:** fixture importada sin avisos de Ruff ([b994ee4](https://github.com/Patricoaa/ERPGrafico/commit/b994ee4a6256662ed4d7b6928bd49bf2271a44ec))
+* **settings:** comentario dentro del límite de Ruff ([ec66eb0](https://github.com/Patricoaa/ERPGrafico/commit/ec66eb0df5334243bc2ce99985b5768c8a089a6f))
+
 ### [0.4.352](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.351...v0.4.352) (2026-12-25)
 
 
