@@ -4,6 +4,7 @@
 cargadas (`inventory.pricing_inputs`). Lo usan la línea de venta, el listado de productos y el
 endpoint `effective-sale-price`, así que lo que se muestra y lo que se cobra salen del mismo cálculo.
 """
+
 from __future__ import annotations
 
 from collections.abc import Iterable
@@ -21,7 +22,7 @@ _PESO = Decimal("1")
 _LOWER_BOUND_OPERATORS = {"GE", "GT", "EQ", "BT"}
 
 # Alcance de una regla: menor es más específico.
-_SCOPE_PRODUCT, _SCOPE_TEMPLATE, _SCOPE_CATEGORY = 0, 1, 2
+_SCOPE_PRODUCT, _SCOPE_SELECTED, _SCOPE_TEMPLATE, _SCOPE_CATEGORY = 0, 1, 2, 3
 
 
 class IncompatibleUoM(ValueError):
@@ -81,6 +82,11 @@ def _line_base(ctx: PricingContext, uom: UoMRef) -> Decimal:
 
 def _scope(ctx: PricingContext, rule: PricingRule) -> int | None:
     if rule.product_id is not None:
+        if rule.selected_variants_only:
+            # ADR-0248: el cargador solo entrega las que incluyen a esta variante. Vale también con
+            # precio propio, y no para la plantilla misma.
+            is_own_template = ctx.template_id is not None and rule.product_id == ctx.template_id
+            return _SCOPE_SELECTED if is_own_template else None
         if rule.product_id == ctx.product_id:
             return _SCOPE_PRODUCT
         if ctx.inherits_template_rules and rule.product_id == ctx.template_id:
@@ -108,7 +114,9 @@ def _quantity_matches(rule: PricingRule, quantity: Decimal) -> bool:
     return False
 
 
-def _is_candidate(rule: PricingRule, ctx: PricingContext, quantity: Decimal, uom: UoMRef, on_date: date) -> bool:
+def _is_candidate(
+    rule: PricingRule, ctx: PricingContext, quantity: Decimal, uom: UoMRef, on_date: date
+) -> bool:
     if not rule.active or rule.layer == "BASE":
         return False
     if rule.start_date is not None and rule.start_date > on_date:
@@ -137,8 +145,14 @@ def _fixed_total(rule: PricingRule, vat_multiplier: Decimal | None) -> Decimal |
     return None
 
 
-def _apply(rule: PricingRule, scope: int, ctx: PricingContext, quantity: Decimal, base: Decimal,
-           vat_multiplier: Decimal | None) -> Decimal | None:
+def _apply(
+    rule: PricingRule,
+    scope: int,
+    ctx: PricingContext,
+    quantity: Decimal,
+    base: Decimal,
+    vat_multiplier: Decimal | None,
+) -> Decimal | None:
     if rule.rule_type == "DISCOUNT_PERCENTAGE":
         if rule.discount_percentage is None:
             return None
@@ -179,7 +193,8 @@ def resolve_price(
         (
             (_sort_key(scope, rule), scope, rule)
             for rule in rules
-            if (scope := _scope(ctx, rule)) is not None and _is_candidate(rule, ctx, quantity, uom, on_date)
+            if (scope := _scope(ctx, rule)) is not None
+            and _is_candidate(rule, ctx, quantity, uom, on_date)
         ),
         key=lambda item: item[0],
     )

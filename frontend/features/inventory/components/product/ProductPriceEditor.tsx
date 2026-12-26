@@ -12,12 +12,14 @@ import { TableBody, TableCell, TableRow } from "@/components/ui/table"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { ActionConfirmModal, FormLineItemsTable, IconButton, MoneyDisplay, StatusBadge } from "@/components/shared"
 import { Input } from "@/components/ui/input"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useVatRate } from "@/hooks/useVatRate"
 import { cn } from "@/lib/utils"
 import { netFromGross } from "@/lib/vat"
 import type { PricingAdjustmentRead } from "@/types/entities"
 import { PricingRuleFieldsSection, type PricingRuleUoM } from "../pricing/PricingRuleFieldsSection"
 import type { PricingAdjustmentFormValues, ProductFormValues } from "./schema"
+import { RuleScopeSection } from "./RuleScopeSection"
 import { useVariantPrices, variantLabel, type VariantPrices } from "./useVariantPrices"
 import { PriceGroupRow, VariantPriceBar, VariantPriceSection } from "./VariantPriceRows"
 
@@ -156,15 +158,20 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
         const row: PricingAdjustmentFormValues = {
             name: "", uom: productUomId, operator: "GE", min_quantity: "1", max_quantity: null,
             rule_type: "FIXED", fixed_price_gross: null, discount_percentage: null,
-            start_date: null, end_date: null, priority: 0, active: true,
+            start_date: null, end_date: null, priority: 0, active: true, variants: null,
         }
         append(row)
     }
 
     const isOpenPrice = mode === "OPEN"
-    /** A qué variantes vale una regla de la plantilla: a las que tienen precio propio, no. */
-    const scopeOf = (): string | null => {
+    /** A qué variantes vale una regla de la plantilla: las elegidas, o todas menos las de precio propio. */
+    const scopeOf = (rule: { variants?: number[] | null }): string | null => {
         if (!prices || prices.variants.length === 0) return null
+        if (rule.variants) {
+            const names = prices.variants.filter((v) => rule.variants?.includes(v.id)).map(variantLabel)
+            if (names.length === 0) return "Sin variantes elegidas"
+            return `Solo para ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` y ${names.length - 3} más` : ""}`
+        }
         if (prices.ownPriced.length === 0) return "Vale para todas las variantes"
         return `No vale para ${prices.ownPriced.map(variantLabel).join(", ")}: precio propio`
     }
@@ -172,6 +179,7 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
     return (
         <div className="space-y-6">
             <FormLineItemsTable
+                frame="none"
                 icon={Tags}
                 title="Precio de venta"
                 subtitle={isOpenPrice ? "Abierto" : fields.length ? `${fields.length} ${fields.length === 1 ? "regla" : "reglas"}` : undefined}
@@ -182,9 +190,8 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
             >
                 <TableBody>
                     <TableRow className="bg-primary/[0.03] hover:bg-primary/[0.03]">
-                        <TableCell className="p-2" />
-                        <TableCell className="p-2 text-left">
-                            <span className="font-medium">Precio base</span>
+                        <TableCell colSpan={2} className="px-3 py-2 text-left">
+                            <span className="text-sm font-semibold">Precio base</span>
                             <p className="text-xs text-muted-foreground">
                                 {uomName(productUomId) ? `${uomName(productUomId)} · toda cantidad` : "Toda cantidad"}
                             </p>
@@ -202,25 +209,29 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
                             {isOpenPrice ? (
                                 <span className="text-sm text-muted-foreground">Se pide en la venta</span>
                             ) : (
-                                <div className="ml-auto flex w-36 flex-col items-end gap-1">
-                                    <Input
-                                        aria-label="Precio base bruto"
-                                        aria-invalid={!!baseError}
-                                        type="number"
-                                        step="1"
-                                        className="h-control-sm text-right"
-                                        value={gross ? String(gross) : ""}
-                                        onBlur={baseField.onBlur}
-                                        onChange={(e) => {
-                                            const value = Math.round(Number(e.target.value) || 0)
-                                            lastGross.current = value
-                                            baseField.onChange({ ...baseId, mode: "FIXED", gross: value })
-                                        }}
-                                    />
-                                    <span className="text-xs text-muted-foreground">
-                                        Neto <MoneyDisplay amount={net} inline /> · IVA {rate}% <MoneyDisplay amount={gross - net} inline />
-                                    </span>
-                                </div>
+                                <Tooltip>
+                                    <TooltipTrigger asChild>
+                                        <Input
+                                            aria-label="Precio base bruto"
+                                            aria-invalid={!!baseError}
+                                            type="number"
+                                            step="1"
+                                            className="ml-auto h-control-sm w-36 text-right"
+                                            value={gross ? String(gross) : ""}
+                                            onBlur={baseField.onBlur}
+                                            onChange={(e) => {
+                                                const value = Math.round(Number(e.target.value) || 0)
+                                                lastGross.current = value
+                                                baseField.onChange({ ...baseId, mode: "FIXED", gross: value })
+                                            }}
+                                        />
+                                    </TooltipTrigger>
+                                    {gross > 0 && (
+                                        <TooltipContent>
+                                            Neto <MoneyDisplay amount={net} inline /> · IVA {rate}% <MoneyDisplay amount={gross - net} inline />
+                                        </TooltipContent>
+                                    )}
+                                </Tooltip>
                             )}
                         </TableCell>
                         <TableCell className="p-2 text-center">Siempre</TableCell>
@@ -229,7 +240,7 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
                     </TableRow>
                     {(baseError || sectionError) && (
                         <TableRow className="hover:bg-transparent">
-                            <TableCell colSpan={PRICE_COLUMNS.length} className="px-2 pb-2 pt-0">
+                            <TableCell colSpan={PRICE_COLUMNS.length} className="px-3 pb-2 pt-0">
                                 <p role="alert" className="text-sm font-medium text-destructive">{sectionError ?? baseError}</p>
                             </TableCell>
                         </TableRow>
@@ -248,7 +259,7 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
                             {prices && (
                                 <PriceGroupRow
                                     title="Reglas de precio"
-                                    description="Cambian el precio según cantidad o fechas. Las usan las variantes con «Hereda» o «Recargo»; las de precio propio, no."
+                                    description="Cambian el precio según cantidad o fechas. Las usan las variantes con «Hereda» o «Recargo»; una de precio propio, solo si la regla la elige en «Solo estas»."
                                     columns={PRICE_COLUMNS.length}
                                 />
                             )}
@@ -267,7 +278,7 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
                                             </TableCell>
                                             <TableCell className="p-2 text-left">
                                                 {label}
-                                                {scopeOf() && <p className="text-xs text-muted-foreground">{scopeOf()}</p>}
+                                                {scopeOf(rule) && <p className="text-xs text-muted-foreground">{scopeOf(rule)}</p>}
                                             </TableCell>
                                             <TableCell className="p-2 text-left">{conditionLabel(rule, uomName(rule.uom))}</TableCell>
                                             <TableCell className="p-2 text-right"><RuleValue rule={rule} /></TableCell>
@@ -286,6 +297,9 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
                                         {isOpen && (
                                             <TableRow className="hover:bg-transparent">
                                                 <TableCell colSpan={PRICE_COLUMNS.length} className="bg-muted/30 p-4">
+                                                    {prices && prices.variants.length > 0 && (
+                                                        <RuleScopeSection control={control} index={i} variants={prices.variants} disabled={disabled} />
+                                                    )}
                                                     <PricingRuleFieldsSection
                                                         control={control}
                                                         prefix={`pricing.adjustments.${i}`}
@@ -315,7 +329,7 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
             {!isOpenPrice && inherited.length > 0 && (
                 <section className="space-y-2">
                     <h3 className="text-sm font-semibold">Heredadas</h3>
-                    <ul className="divide-y divide-border rounded-md border border-border">
+                    <ul className="divide-y divide-border border-y border-border">
                         {inherited.map((rule) => (
                             <li key={`${rule.scope}-${rule.id}`} className="flex items-center gap-4 px-3 py-2 text-sm text-muted-foreground">
                                 <span className="w-24 shrink-0 text-xs uppercase tracking-wide">

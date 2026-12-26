@@ -121,4 +121,18 @@ describe("variantes en «Precio de venta» (#851)", () => {
         expect(row("Tarjeta (Couché)")).not.toHaveTextContent("Activa")
         expect(row("Mayorista")).toHaveTextContent("Activa")
     })
+
+    it("una regla puede valer solo para algunas variantes, también con precio propio", async () => {
+        const result = show()
+        await userEvent.click(within(row("Mayorista")).getByRole("button", { name: "Editar Mayorista" }))
+        await userEvent.click(screen.getByRole("radio", { name: "Solo estas" }))
+        expect(result.current.form.getValues("pricing.adjustments.0.variants")).toEqual([])
+        expect(row("Mayorista")).toHaveTextContent("Sin variantes elegidas")
+
+        act(() => result.current.form.setValue("pricing.adjustments.0.variants", [12]))
+        await vi.waitFor(() => expect(row("Mayorista")).toHaveTextContent("Solo para Tarjeta (Bond)"))
+
+        await userEvent.click(screen.getByRole("radio", { name: "Todas las que heredan" }))
+        expect(result.current.form.getValues("pricing.adjustments.0.variants")).toBeNull()
+    })
 })

@@ -4,6 +4,7 @@ Un número de queries constante para cualquier cantidad de productos (ADR-0118):
 faltantes y reglas (BASE y ajustes en la misma query).
 El cálculo vive en `pricing_engine`.
 """
+
 from __future__ import annotations
 
 from collections import defaultdict
@@ -44,8 +45,11 @@ def _templates(products: Sequence[Product]) -> dict[int, Product]:
     known = {p.id: p for p in products if p.id in ids}
     # Plantillas ya en caché (select_related/prefetch): no se vuelven a pedir.
     known.update(
-        {p.parent_template_id: p.parent_template for p in products
-         if p.parent_template_id and Product.parent_template.is_cached(p)}
+        {
+            p.parent_template_id: p.parent_template
+            for p in products
+            if p.parent_template_id and Product.parent_template.is_cached(p)
+        }
     )
     missing = ids - known.keys()
     if missing:
@@ -53,13 +57,18 @@ def _templates(products: Sequence[Product]) -> dict[int, Product]:
     return known
 
 
-def _template_base(template: Product, bases: dict[int, PricingRule]) -> tuple[str | None, Decimal | None]:
+def _template_base(
+    template: Product, bases: dict[int, PricingRule]
+) -> tuple[str | None, Decimal | None]:
     """(modo, bruto) de la base de una plantilla; (None, None) si no tiene."""
     rule = bases.get(template.id)
     # Sin BASE, o una BASE SURCHARGE en una plantilla (I5 lo impide): no hay base que heredar.
     if rule is None or rule.base_mode == PricingRule.BaseMode.SURCHARGE:
         return None, None
-    return rule.base_mode, rule.fixed_price_gross if rule.base_mode == PricingRule.BaseMode.FIXED else None
+    return (
+        rule.base_mode,
+        rule.fixed_price_gross if rule.base_mode == PricingRule.BaseMode.FIXED else None,
+    )
 
 
 def _context(p: Product, template: Product | None, bases: dict[int, PricingRule]) -> PricingContext:
@@ -122,14 +131,34 @@ def load_pricing_inputs(
         elif rule.category_id:
             by_category[rule.category_id].append(rule)
 
+    selected = [r.pk for rows in by_product.values() for r in rows if r.selected_variants_only]
+    # Solo consulta si hay reglas «Solo estas»: (regla, variante) de las variantes pedidas.
+    targets = (
+        set(
+            PricingRule.variants.through.objects.filter(
+                pricingrule_id__in=selected, product_id__in=[p.id for p in products]
+            ).values_list("pricingrule_id", "product_id")
+        )
+        if selected
+        else set()
+    )
+
     result = {}
     for p in products:
         template = templates.get(p.parent_template_id) if p.parent_template_id else None
         ctx = _context(p, template, bases)
         candidates = list(by_product.get(p.id, []))
         candidates += by_category.get(p.category_id, []) if p.category_id else []
-        if ctx.inherits_template_rules:
-            candidates += by_product.get(template.id, [])
+        if template is not None:
+            candidates += [
+                rule
+                for rule in by_product.get(template.id, [])
+                if (
+                    (rule.pk, p.id) in targets
+                    if rule.selected_variants_only
+                    else ctx.inherits_template_rules
+                )
+            ]
         result[p.id] = (ctx, candidates)
     return result
 
@@ -167,7 +196,9 @@ def _base_subqueries(prefix: str = "") -> tuple[Subquery, Subquery]:
             tpl_gross=Max(Case(When(tpl, then=F("fixed_price_gross")), output_field=_PRICE)),
         )
     )
-    template_gross = Case(When(tpl_mode=_FIXED, then=F("tpl_gross")), default=None, output_field=_PRICE)
+    template_gross = Case(
+        When(tpl_mode=_FIXED, then=F("tpl_gross")), default=None, output_field=_PRICE
+    )
     mode = rows.annotate(
         mode=Case(
             When(own_mode=_OPEN, then=Value(_OPEN)),
@@ -224,7 +255,9 @@ def list_price_gross_expression(prefix: str = ""):
 
 
 def _adjustments() -> QuerySet[PricingRule]:
-    return PricingRule.objects.filter(layer=PricingRule.Layer.ADJUSTMENT).order_by("-priority", "id")
+    return PricingRule.objects.filter(layer=PricingRule.Layer.ADJUSTMENT).order_by(
+        "-priority", "id"
+    )
 
 
 def pricing_read_prefetches() -> list[Prefetch]:
@@ -235,8 +268,10 @@ def pricing_read_prefetches() -> list[Prefetch]:
     - `category.pricing_adjustments_read` y `parent_template.pricing_adjustments_read`: ajustes
       activos heredables.
     """
-    own = PricingRule.objects.select_related("product", "category", "uom").order_by(
-        "layer", "-priority", "id"
+    own = (
+        PricingRule.objects.select_related("product", "category", "uom")
+        .order_by("layer", "-priority", "id")
+        .prefetch_related("variants")
     )
     return [
         Prefetch("pricing_rules", queryset=own, to_attr="pricing_rules_read"),
@@ -247,7 +282,7 @@ def pricing_read_prefetches() -> list[Prefetch]:
         ),
         Prefetch(
             "parent_template__pricing_rules",
-            queryset=_adjustments().filter(active=True),
+            queryset=_adjustments().filter(active=True).prefetch_related("variants"),
             to_attr="pricing_adjustments_read",
         ),
     ]

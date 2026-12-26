@@ -71,6 +71,8 @@ export const isStringInput = <T,>(input: EditableInput<T>): boolean =>
 export type Eligibility = { ok: true } | { ok: false; reason: string }
 
 export interface EditableSpec<T, Id extends string, Inputs extends Record<string, EditableInput<T>>> {
+    /** Outline of the table. `none` = bare, like an embedded `Collection`. Default `card`. */
+    frame?: "card" | "none"
     rowKey: (row: T) => string | number
     /** Read-only context columns, by entity field id. */
     context: readonly Id[]

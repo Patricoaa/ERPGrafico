@@ -697,3 +697,101 @@ def test_inactive_fixed_zero_adjustment_can_be_saved(api, make):
         },
     )
     assert r.status_code == 200, r.json()
+
+
+# --- Reglas para algunas variantes (ADR-0248) -------------------------------------------------
+
+
+@pytest.fixture
+def blue(make, template):
+    return make(name="Polera Azul", parent_template=template)
+
+
+def _line_price(product, quantity=10):
+    from django.utils import timezone
+
+    from inventory.pricing_engine import resolve_price
+    from inventory.pricing_inputs import load_pricing_inputs, uom_ref
+
+    today = timezone.localdate()
+    ctx, rules = load_pricing_inputs([product], today)[product.id]
+    return resolve_price(ctx, rules, Decimal(quantity), uom_ref(product.uom), today).price_gross
+
+
+def _save_rules(api, template, *rules):
+    return _patch(api, template, {"pricing": {"adjustments": list(rules)}})
+
+
+def test_rule_for_selected_variants_prices_only_them(api, uom, template, variant, blue):
+    r = _save_rules(api, template, _adj_payload(uom, 10, variants=[variant.id]))
+    assert r.status_code == 200, r.content
+    assert r.json()["pricing"]["adjustments"][0]["variants"] == [variant.id]
+    assert (_line_price(variant), _line_price(blue)) == (900, 1190)
+
+    # También con precio propio, y la ficha de la variante la muestra como heredada.
+    _base(variant, gross="2380")
+    assert _line_price(variant) == 900
+    names = {
+        p.id: [
+            a["name"] for a in api.get(f"{URL}{p.id}/").json()["pricing"]["inherited_adjustments"]
+        ]
+        for p in (variant, blue)
+    }
+    assert names == {variant.id: ["Escalón 10"], blue.id: []}
+
+
+def test_absent_variants_keeps_them_and_null_makes_the_rule_general(
+    api, uom, template, variant, blue
+):
+    r = _save_rules(api, template, _adj_payload(uom, 10, variants=[variant.id]))
+    rule_id = r.json()["pricing"]["adjustments"][0]["id"]
+    _save_rules(api, template, {"id": rule_id, "name": "Otro nombre"})
+    assert _line_price(blue) == 1190
+    _save_rules(api, template, {"id": rule_id, "variants": None})
+    assert (_line_price(variant), _line_price(blue)) == (900, 900)
+
+
+def test_rule_without_remaining_variants_applies_to_none(api, uom, template, variant, blue):
+    _save_rules(api, template, _adj_payload(uom, 10, variants=[variant.id]))
+    PricingRule.objects.get(product=template, layer=ADJ).variants.clear()
+    assert (_line_price(variant), _line_price(blue)) == (1190, 1190)
+
+
+@pytest.mark.parametrize("bad", [[], "x", ["1"], [True]])
+def test_invalid_variants_is_400(api, uom, template, variant, bad):
+    r = _save_rules(api, template, _adj_payload(uom, 10, variants=bad))
+    assert r.status_code == 400
+    assert "pricing.adjustments.0.variants" in _details(r)
+
+
+def test_foreign_variant_is_400(api, make, uom, template):
+    r = _save_rules(api, template, _adj_payload(uom, 10, variants=[make(name="Otro").id]))
+    assert r.status_code == 400
+    assert "pricing.adjustments.0.variants" in _details(r)
+
+
+def test_selected_rules_overlap_only_if_they_share_a_variant(api, uom, template, variant, blue):
+    general = _adj_payload(uom, 10)
+    red = _adj_payload(uom, 10, variants=[variant.id])
+    assert _save_rules(api, template, general, red).status_code == 200
+    ok = _save_rules(api, template, red, _adj_payload(uom, 10, variants=[blue.id]))
+    assert ok.status_code == 200, ok.content
+    clash = _save_rules(api, template, red, _adj_payload(uom, 10, variants=[variant.id, blue.id]))
+    assert clash.status_code == 400
+
+
+def test_loading_prices_does_not_grow_with_variants(
+    api, make, uom, template, variant, blue, django_assert_num_queries
+):
+    from django.utils import timezone
+
+    from inventory.pricing_inputs import load_pricing_inputs
+
+    _save_rules(api, template, _adj_payload(uom, 10, variants=[variant.id, blue.id]))
+    more = [make(name=f"Polera {i}", parent_template=template) for i in range(5)]
+    for products in ([variant], [variant, blue, *more]):
+        products = list(
+            Product.objects.filter(pk__in=[p.pk for p in products]).select_related("uom")
+        )
+        with django_assert_num_queries(3):  # plantillas, reglas y variantes elegidas
+            load_pricing_inputs(products, timezone.localdate())

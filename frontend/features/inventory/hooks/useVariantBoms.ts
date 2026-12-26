@@ -41,11 +41,16 @@ export function useVariantBoms(templateId: number) {
         onSuccess: () => { settled(); toast.success('LdM establecida como vigente') },
         onError: (error) => showApiError(error, 'No se pudo cambiar la LdM vigente'),
     })
+    const archive = useMutation({
+        mutationFn: (id: number) => api.patch(`/production/boms/${id}/`, { active: false }),
+        onSuccess: () => { settled(); toast.success('LdM archivada') },
+        onError: (error) => showApiError(error, 'No se pudo archivar la LdM'),
+    })
     const remove = useMutation({
         mutationFn: (id: number) => api.delete(`/production/boms/${id}/`),
         onSuccess: () => { settled(); toast.success('LdM eliminada') },
         onError: (error) => showApiError(error, 'No se pudo eliminar la LdM'),
     })
 
-    return { bomOf, versionsOf, isLoading, isError, refresh, activate: activate.mutateAsync, remove: remove.mutateAsync }
+    return { bomOf, versionsOf, isLoading, isError, refresh, activate: activate.mutateAsync, archive: archive.mutateAsync, remove: remove.mutateAsync }
 }

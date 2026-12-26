@@ -1,4 +1,5 @@
 """resolve_price: motor puro de precios (ADR-0163). Sin BD: reglas sin guardar y contexto armado a mano."""
+
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -18,15 +19,27 @@ BASE_UOM = UoMRef(1, 100, Decimal("1"))
 PACK_UOM = UoMRef(2, 100, Decimal("10"))
 KG_UOM = UoMRef(3, 200, Decimal("1"))
 BASE_RULE = PricingRule(
-    id=100, layer="BASE", base_mode="FIXED", product_id=1, uom_id=1, operator="GE",
-    min_quantity=Decimal("0"), fixed_price_gross=Decimal("1000"),
+    id=100,
+    layer="BASE",
+    base_mode="FIXED",
+    product_id=1,
+    uom_id=1,
+    operator="GE",
+    min_quantity=Decimal("0"),
+    fixed_price_gross=Decimal("1000"),
 )
 
 
 def _ctx(**kw):
     defaults = dict(
-        product_id=1, category_id=10, template_id=None, base_uom=BASE_UOM,
-        base_mode="FIXED", base_gross=Decimal("1000"), base_rule=BASE_RULE, surcharge_gross=Decimal("0"),
+        product_id=1,
+        category_id=10,
+        template_id=None,
+        base_uom=BASE_UOM,
+        base_mode="FIXED",
+        base_gross=Decimal("1000"),
+        base_rule=BASE_RULE,
+        surcharge_gross=Decimal("0"),
         inherits_template_rules=False,
     )
     defaults.update(kw)
@@ -35,8 +48,14 @@ def _ctx(**kw):
 
 def _rule(id, **kw):
     defaults = dict(
-        product_id=1, category_id=None, uom_id=1, operator="GE", min_quantity=Decimal("1"),
-        rule_type="FIXED", priority=0, active=True,
+        product_id=1,
+        category_id=None,
+        uom_id=1,
+        operator="GE",
+        min_quantity=Decimal("1"),
+        rule_type="FIXED",
+        priority=0,
+        active=True,
     )
     defaults.update(kw)
     return PricingRule(id=id, **defaults)
@@ -70,14 +89,23 @@ def test_missing_base_raises():
 
 def test_base_rules_are_never_adjustments():
     other = PricingRule(
-        id=7, layer="BASE", base_mode="FIXED", product_id=1, uom_id=1, operator="GE",
-        min_quantity=Decimal("0"), fixed_price_gross=Decimal("500"), active=True,
+        id=7,
+        layer="BASE",
+        base_mode="FIXED",
+        product_id=1,
+        uom_id=1,
+        operator="GE",
+        min_quantity=Decimal("0"),
+        fixed_price_gross=Decimal("500"),
+        active=True,
     )
     assert _resolve(_ctx(), [other]).price_gross == 1000
 
 
 def test_fixed_rule_applies():
-    r = _resolve(_ctx(), [_rule(1, fixed_price_gross=Decimal("800"), min_quantity=Decimal("10"))], qty="10")
+    r = _resolve(
+        _ctx(), [_rule(1, fixed_price_gross=Decimal("800"), min_quantity=Decimal("10"))], qty="10"
+    )
     assert r.price_gross == 800
     assert r.rule.id == 1
     assert r.source == "RULE"
@@ -90,7 +118,9 @@ def test_package_fixed_divides_by_quantity():
 
 
 def test_package_fixed_quantity_zero_returns_total():
-    rule = _rule(1, rule_type="PACKAGE_FIXED", fixed_price_gross=Decimal("6000"), min_quantity=Decimal("0"))
+    rule = _rule(
+        1, rule_type="PACKAGE_FIXED", fixed_price_gross=Decimal("6000"), min_quantity=Decimal("0")
+    )
     assert _resolve(_ctx(), [rule], qty="0").price_gross == 6000
 
 
@@ -100,7 +130,14 @@ def test_discount_applies_on_line_base():
 
 
 def test_fixed_from_net_only_uses_vat():
-    r = resolve_price(_ctx(), [_rule(1, fixed_price=Decimal("1000"))], Decimal("1"), BASE_UOM, TODAY, Decimal("1.19"))
+    r = resolve_price(
+        _ctx(),
+        [_rule(1, fixed_price=Decimal("1000"))],
+        Decimal("1"),
+        BASE_UOM,
+        TODAY,
+        Decimal("1.19"),
+    )
     assert r.price_gross == 1190
 
 
@@ -115,7 +152,10 @@ def test_narrower_step_wins_on_tie():
         _rule(1, min_quantity=Decimal("5"), fixed_price_gross=Decimal("900")),
         _rule(2, min_quantity=Decimal("10"), fixed_price_gross=Decimal("800")),
     ]
-    assert (_resolve(_ctx(), rules, qty="12").rule.id, _resolve(_ctx(), rules, qty="12").price_gross) == (2, 800)
+    assert (
+        _resolve(_ctx(), rules, qty="12").rule.id,
+        _resolve(_ctx(), rules, qty="12").price_gross,
+    ) == (2, 800)
     assert _resolve(_ctx(), rules, qty="7").price_gross == 900
 
 
@@ -148,7 +188,10 @@ def test_template_rules_only_when_inherits():
 
 def test_surcharge_added_to_template_fixed():
     ctx = _ctx(template_id=99, inherits_template_rules=True, surcharge_gross=Decimal("200"))
-    assert _resolve(ctx, [_rule(1, product_id=99, fixed_price_gross=Decimal("800"))]).price_gross == 1000
+    assert (
+        _resolve(ctx, [_rule(1, product_id=99, fixed_price_gross=Decimal("800"))]).price_gross
+        == 1000
+    )
 
 
 def test_rule_uom_must_match_line_uom():
@@ -195,7 +238,10 @@ def test_ties_resolved_by_start_date_then_id():
         _rule(3, fixed_price_gross=Decimal("500")),
     ]
     assert _resolve(_ctx(), dated).rule.id == 1
-    undated = [_rule(4, fixed_price_gross=Decimal("700")), _rule(5, fixed_price_gross=Decimal("600"))]
+    undated = [
+        _rule(4, fixed_price_gross=Decimal("700")),
+        _rule(5, fixed_price_gross=Decimal("600")),
+    ]
     assert _resolve(_ctx(), undated).rule.id == 5
 
 
@@ -205,7 +251,13 @@ def test_no_base_uom_returns_base():
 
 
 def test_between_without_max_is_lower_bound():
-    rule = _rule(1, operator="BT", min_quantity=Decimal("5"), max_quantity=None, fixed_price_gross=Decimal("800"))
+    rule = _rule(
+        1,
+        operator="BT",
+        min_quantity=Decimal("5"),
+        max_quantity=None,
+        fixed_price_gross=Decimal("800"),
+    )
     assert _resolve(_ctx(), [rule], qty="50").price_gross == 800
     assert _resolve(_ctx(), [rule], qty="4").price_gross == 1000
 
@@ -221,3 +273,39 @@ def test_fixed_zero_is_ignored():
     rule = _rule(1, rule_type="FIXED", fixed_price_gross=Decimal("0"))
     r = _resolve(_ctx(), [rule])
     assert (r.price_gross, r.source) == (1000, "BASE")
+
+
+# ── Reglas para algunas variantes (ADR-0248) ─────────────────────────────
+
+
+def _selected(id, **kw):
+    return _rule(id, product_id=9, selected_variants_only=True, **kw)
+
+
+def test_selected_rule_beats_a_general_one_with_more_priority():
+    ctx = _ctx(template_id=9, inherits_template_rules=True)
+    general = _rule(1, product_id=9, priority=5, fixed_price_gross=Decimal("700"))
+    r = _resolve(ctx, [general, _selected(2, fixed_price_gross=Decimal("800"))])
+    assert (r.price_gross, r.rule.id) == (800, 2)
+
+
+def test_selected_rule_applies_to_a_variant_with_its_own_price():
+    r = _resolve(_ctx(template_id=9), [_selected(1, fixed_price_gross=Decimal("800"))])
+    assert r.price_gross == 800
+
+
+def test_selected_fixed_price_does_not_add_the_surcharge():
+    ctx = _ctx(
+        template_id=9,
+        inherits_template_rules=True,
+        base_gross=Decimal("1300"),
+        surcharge_gross=Decimal("300"),
+    )
+    assert _resolve(ctx, [_selected(1, fixed_price_gross=Decimal("800"))]).price_gross == 800
+    discount = _selected(2, rule_type="DISCOUNT_PERCENTAGE", discount_percentage=Decimal("10"))
+    assert _resolve(ctx, [discount]).price_gross == 1170
+
+
+def test_selected_rule_never_prices_the_template_itself():
+    ctx = _ctx(product_id=9)
+    assert _resolve(ctx, [_selected(1, fixed_price_gross=Decimal("800"))]).source == "BASE"

@@ -154,10 +154,15 @@ def _pricing_block(obj: Product, context: dict) -> dict:
     inherits_template = is_variant and (
         base is None or base.base_mode == PricingRule.BaseMode.SURCHARGE
     )
-    if inherits_template and obj.parent_template is not None:
+    if is_variant and obj.parent_template is not None:
         inherited += [
             _inherited(r, "template")
             for r in getattr(obj.parent_template, "pricing_adjustments_read", [])
+            if (
+                any(v.pk == obj.pk for v in r.variants.all())
+                if r.selected_variants_only
+                else inherits_template
+            )
         ]
     adjustments = [r for r in rules if r.layer == PricingRule.Layer.ADJUSTMENT]
     return {
@@ -226,10 +231,15 @@ class PricingRuleSerializer(serializers.ModelSerializer):
     product_internal_code = serializers.CharField(source="product.internal_code", read_only=True)
     rule_type_display = serializers.CharField(source="get_rule_type_display", read_only=True)
     operator_display = serializers.CharField(source="get_operator_display", read_only=True)
+    # ADR-0248: ids si vale solo para algunas variantes, `null` si es general.
+    variants = serializers.SerializerMethodField()
+
+    def get_variants(self, obj):
+        return [v.pk for v in obj.variants.all()] if obj.selected_variants_only else None
 
     class Meta:
         model = PricingRule
-        fields = "__all__"
+        exclude = ["selected_variants_only"]
 
     def validate(self, data):
         # ADR-0163: las BASE solo se escriben vía Product.pricing (ni crear ni editar por aquí).

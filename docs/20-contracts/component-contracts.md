@@ -178,6 +178,7 @@ Shell genérico para tablas de líneas editables (wizards, notas C/D). Provee en
 | `footer` | `ReactNode` | ❌ | — |
 | `title` | `string` | ❌ | — |
 | `icon` | `ElementType` | ❌ | — |
+| `frame` | `'card' \| 'none'` | ❌ | `'card'` |
 
 > **vs `DataTable variant="minimal"`:** `FormLineItemsTable` es para edición; `minimal` es para display.
 

@@ -138,7 +138,7 @@ export function EditableCollection<T, F extends FieldMap<T>, I extends Record<st
                     )}
                 </div>
             )}
-            <div className="surface-panel overflow-auto">
+            <div className={cn("overflow-auto", def.frame !== "none" && "surface-panel")}>
                 <table className="w-full text-sm" aria-label={label}>
                     <thead className="bg-card">
                         <tr className="border-b">

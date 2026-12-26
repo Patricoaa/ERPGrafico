@@ -141,6 +141,22 @@ def _apply_base(product: Product, base: dict, prefix: str) -> None:
 # ---------------------------------------------------------------------------------------------
 
 
+def _selected_variants(product: Product, value, path: str) -> list[int] | None:
+    """`variants` de una regla (ADR-0248): ids de variantes de la plantilla; ``None`` = todas."""
+    if value is None:
+        return None
+    if not isinstance(value, list) or any(
+        isinstance(pk, bool) or not isinstance(pk, int) for pk in value
+    ):
+        raise _error(path, "Formato de variantes inválido.")
+    if not value:
+        raise _error(path, "Elija al menos una variante.")
+    ids = set(value)
+    if product.variants.filter(pk__in=ids).count() != len(ids):
+        raise _error(path, "Hay variantes que no son de este producto.")
+    return sorted(ids)
+
+
 def _apply_adjustments(product: Product, items, prefix: str) -> None:
     from .services import net_write_to_gross
 
@@ -162,7 +178,7 @@ def _apply_adjustments(product: Product, items, prefix: str) -> None:
             instance = existing.get(rule_id)
             if instance is None:
                 raise _error(f"{item_path}.id", "La regla de precio no pertenece a este producto.")
-        data = {k: v for k, v in item.items() if k != "id"}
+        data = {k: v for k, v in item.items() if k not in ("id", "variants")}
         ser = _AdjustmentInputSerializer(instance=instance, data=data, partial=instance is not None)
         if not ser.is_valid():
             raise serializers.ValidationError(_flatten(ser.errors, item_path))
@@ -179,7 +195,12 @@ def _apply_adjustments(product: Product, items, prefix: str) -> None:
         if rule.uom_id is None:
             rule.uom_id = product.uom_id
         validate_adjustment_price(rule, error_path=f"{item_path}.fixed_price_gross")
+        if "variants" in item:
+            targets = _selected_variants(product, item["variants"], f"{item_path}.variants")
+            rule.selected_variants_only = targets is not None
         rule.save()
+        if "variants" in item:
+            rule.variants.set(targets or [])
         saved.append((i, rule))
 
     kept = {rule.pk for _, rule in saved}
@@ -217,7 +238,7 @@ def validate_adjustment_overlap(rule: PricingRule, *, error_path: str) -> None:
     if not rule.active or rule.layer != PricingRule.Layer.ADJUSTMENT:
         return
     if rule.product_id is not None:
-        scope = Q(product_id=rule.product_id)
+        scope = Q(product_id=rule.product_id, selected_variants_only=rule.selected_variants_only)
     elif rule.category_id is not None:
         scope = Q(category_id=rule.category_id, product__isnull=True)
     else:
@@ -242,6 +263,8 @@ def validate_adjustment_overlap(rule: PricingRule, *, error_path: str) -> None:
         qs = qs.filter(Q(end_date__isnull=True) | Q(end_date__gte=rule.start_date))
     if rule.pk is not None:
         qs = qs.exclude(pk=rule.pk)
+    if rule.selected_variants_only:  # sin variantes en común no compiten
+        qs = qs.filter(variants__in=rule.variants.all()).distinct()
     other = qs.order_by("pk").first()
     if other is not None:
         raise _error(

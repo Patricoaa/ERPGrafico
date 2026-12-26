@@ -1,9 +1,9 @@
 "use client"
 
 import { lazy, Suspense, useMemo, useState } from "react"
-import { Copy, ListChecks, Pencil, Plus } from "lucide-react"
+import { Archive, Copy, ListChecks, Pencil, Plus, Trash2 } from "lucide-react"
 import { Collection, useEntityCollection } from "@/components/entity-view"
-import { ActionConfirmModal, Banner, DataCell, FormStack, Section, SkeletonShell } from "@/components/shared"
+import { Banner, DataCell, FormStack, Section, SkeletonShell } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import type { ProductMinimal } from "@/features/production"
 import { useVariants } from "@/hooks/useVariants"
@@ -12,6 +12,7 @@ import { variantBomEntity, variantBomViews, type VariantBomRow } from "../../ent
 import { useCopyBom } from "../../hooks/useCopyBom"
 import { useVariantBoms } from "../../hooks/useVariantBoms"
 import type { BOM } from "@/features/production"
+import { BomRemovalModal, type BomRemoval } from "./BomRemovalModal"
 import { BomVersionsPanel } from "./BomVersionsPanel"
 import { CopyBomPanel } from "./CopyBomPanel"
 
@@ -29,14 +30,14 @@ interface VariantBomsSectionProps {
 
 /**
  * Lista de materiales de la plantilla y de cada variante en una sola tabla (#851): el modelo de la
- * plantilla primero, después cada variante con sus versiones. Crear, editar, elegir la vigente o copiar
- * una LdM a las elegidas. No espera a «Guardar»: cada cambio se guarda al hacerlo.
+ * plantilla primero, después cada variante con sus versiones. Crear, editar, archivar, eliminar, elegir la
+ * vigente o copiar una LdM a las elegidas. No espera a «Guardar»: cada cambio se guarda al hacerlo.
  */
 export function VariantBomsSection({ template, templateProduct, disabled }: VariantBomsSectionProps) {
     const { variants: listed, isLoading } = useVariants({ productId: template.id })
-    const { bomOf, versionsOf, isLoading: loadingBoms, isError, refresh, activate, remove } = useVariantBoms(template.id)
+    const { bomOf, versionsOf, isLoading: loadingBoms, isError, refresh, activate, archive, remove } = useVariantBoms(template.id)
     const { copyBom } = useCopyBom(template.id)
-    const [deleting, setDeleting] = useState<BOM | null>(null)
+    const [removal, setRemoval] = useState<BomRemoval | null>(null)
     const [selected, setSelected] = useState<Record<string, boolean>>({})
     const [editing, setEditing] = useState<VariantBomRow | null>(null)
 
@@ -87,7 +88,7 @@ export function VariantBomsSection({ template, templateProduct, disabled }: Vari
                                 versions={r.versions}
                                 onActivate={(bom) => { if (bom.id != null && !bom.active) void activate(bom.id) }}
                                 onEdit={(bom) => open(r, bom)}
-                                onDelete={setDeleting}
+                                onDelete={(bom) => setRemoval({ action: "delete", bom })}
                                 onCreate={() => open(r)}
                             />
                         )}
@@ -101,6 +102,12 @@ export function VariantBomsSection({ template, templateProduct, disabled }: Vari
                             title={`${r.bom ? "Editar" : "Crear"} LdM de ${r.name}`}
                             onClick={(e) => { e.stopPropagation(); open(r, r.bom) }}
                         />
+                        {r.bom && (
+                            <>
+                                <DataCell.Action icon={Archive} title={`Archivar LdM de ${r.name}`} onClick={(e) => { e.stopPropagation(); if (r.bom) setRemoval({ action: "archive", bom: r.bom }) }} />
+                                <DataCell.Action icon={Trash2} title={`Eliminar LdM de ${r.name}`} onClick={(e) => { e.stopPropagation(); if (r.bom) setRemoval({ action: "delete", bom: r.bom }) }} />
+                            </>
+                        )}
                     </DataCell.ActionGroup>
                 )}
                 label="LdM vigente de cada variante"
@@ -114,15 +121,7 @@ export function VariantBomsSection({ template, templateProduct, disabled }: Vari
             {targets.length > 0 && !disabled && (
                 <CopyBomPanel template={template} templateHasBom={bomOf.has(template.id)} variants={variantRows} targets={targets} onCopied={() => setSelected({})} />
             )}
-            <ActionConfirmModal
-                open={deleting !== null}
-                onOpenChange={(isOpen) => { if (!isOpen) setDeleting(null) }}
-                onConfirm={async () => { if (deleting?.id != null) { await remove(deleting.id) } }}
-                title="Eliminar LdM"
-                description="¿Eliminar esta versión de la LdM? Esta acción no se puede deshacer."
-                variant="destructive"
-                confirmText="Eliminar"
-            />
+            <BomRemovalModal removal={removal} onClose={() => setRemoval(null)} onArchive={archive} onDelete={remove} />
             {editing && editedProduct && (
                 <Suspense fallback={null}>
                     <BOMDrawer

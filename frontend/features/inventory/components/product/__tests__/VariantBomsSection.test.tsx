@@ -3,13 +3,14 @@ import userEvent from "@testing-library/user-event"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-const { get, patch, copyBom, drawer } = vi.hoisted(() => ({
+const { get, patch, del, copyBom, drawer } = vi.hoisted(() => ({
     patch: vi.fn(),
+    del: vi.fn(),
     get: vi.fn<(url: string, config?: { params?: Record<string, unknown> }) => Promise<{ data: unknown }>>(),
     copyBom: vi.fn(),
     drawer: vi.fn(),
 }))
-vi.mock("@/lib/api", () => ({ default: { get, patch } }))
+vi.mock("@/lib/api", () => ({ default: { get, patch, delete: del } }))
 vi.mock("@/features/realtime", () => ({ useRealtime: () => ({ markLocalMutation: vi.fn() }) }))
 vi.mock("../../../hooks/useCopyBom", () => ({ useCopyBom: () => ({ copyBom, isCopying: false }) }))
 vi.mock("@/features/production", () => ({
@@ -36,6 +37,7 @@ describe("VariantBomsSection (#851)", () => {
     beforeEach(() => {
         copyBom.mockReset()
         patch.mockReset().mockResolvedValue({ data: {} })
+        del.mockReset().mockResolvedValue({ data: {} })
         drawer.mockReset()
         get.mockReset()
         get.mockImplementation((url) => Promise.resolve({ data: { results: url.includes("boms")
@@ -69,6 +71,20 @@ describe("VariantBomsSection (#851)", () => {
         expect(screen.getByRole("radio", { name: "Vigente: LdM couché" })).toBeChecked()
         await userEvent.click(screen.getByRole("radio", { name: "Vigente: LdM anterior" }))
         await waitFor(() => expect(patch).toHaveBeenCalledWith("/production/boms/92/", { active: true }))
+    }, 15000)
+
+    it("archiva o elimina la LdM vigente desde la fila, con confirmación", async () => {
+        show()
+        await userEvent.click(await screen.findByRole("button", { name: "Archivar LdM de Tarjeta (Couché)" }, { timeout: 5000 }))
+        expect(patch).not.toHaveBeenCalled()
+        await userEvent.click(await screen.findByRole("button", { name: "Archivar" }))
+        await waitFor(() => expect(patch).toHaveBeenCalledWith("/production/boms/91/", { active: false }))
+
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+        await userEvent.click(screen.getByRole("button", { name: "Eliminar LdM de Tarjeta (Couché)" }))
+        await userEvent.click(await screen.findByRole("button", { name: "Eliminar" }))
+        await waitFor(() => expect(del).toHaveBeenCalledWith("/production/boms/91/"))
+        expect(screen.queryByRole("button", { name: "Archivar LdM de Tarjeta (Bond)" })).toBeNull()
     }, 15000)
 
     it("copia el modelo a una variante sin LdM desde su fila", async () => {
