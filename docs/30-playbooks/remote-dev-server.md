@@ -280,6 +280,8 @@ Fuera de eso el endpoint responde 404, la pestaña no aparece y el middleware es
 3. Reiniciar `backend` y `celery-worker`.
 4. La UI no necesita configuración extra en dev o e2e. Solo un build de producción de pruebas requiere `NEXT_PUBLIC_DEBUG_TOOLS=true` en el build (o `--build-arg NEXT_PUBLIC_DEBUG_TOOLS=true` en Docker). No basta reiniciar: `NEXT_PUBLIC_*` se inlinea.
 
+**En staging** (`~/erp`): la imagen `-stg` ya se construye con `NEXT_PUBLIC_DEBUG_TOOLS=true` (`images.yml`); la `-prod`, no. Falta poner `DEBUG=1`, `DEBUG_CLOCK_ENABLED=1` y `SECURE_COOKIES=1` en `.env.prod` y recrear `backend`, `celery-worker` y `celery-beat` ([deploy-oracle-vm.md](deploy-oracle-vm.md) §9). Al terminar, restablecer el reloj, quitar `DEBUG_CLOCK_ENABLED` y volver a `DEBUG=0`. Nunca en producción.
+
 **Usar**
 
 ```bash
