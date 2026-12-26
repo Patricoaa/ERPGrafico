@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.369](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.368...v0.4.369) (2026-12-26)
+
+
+### 💅 Styling
+
+* línea larga y orden del índice de ADR ([899ddd9](https://github.com/Patricoaa/ERPGrafico/commit/899ddd9ff3dc67df815d1aa71291546df933d9f7))
+
+
+### ✨ Features
+
+* **precios:** reglas de precio para algunas variantes (ADR-0248) ([0316bca](https://github.com/Patricoaa/ERPGrafico/commit/0316bca742659635445aca15a68572b34f6f1cc4))
+* **productos:** archivar y eliminar LdM, tablas sin marco e IVA del precio base en un tooltip ([cffb8d4](https://github.com/Patricoaa/ERPGrafico/commit/cffb8d4d7ddc6e14a2a6ba9148a40894a0217171))
+
 ### [0.4.368](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.367...v0.4.368) (2026-12-26)
 
 
