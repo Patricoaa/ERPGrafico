@@ -114,6 +114,8 @@ export function SettingsHeader() {
             case 'workflow':
                 if (subActiveValue === 'tasks') return { title: "Tareas Automáticas", description: "Configuración de responsables y disparadores de tareas.", iconName: "list-todo" }
                 if (subActiveValue === 'notifications') return { title: "Notificaciones", description: "Reglas de envío de alertas y correos del sistema.", iconName: "bell" }
+                if (subActiveValue === 'approvals') return { title: "Aprobaciones", description: "Quién aprueba cada tipo de documento, por persona o grupo.", iconName: "check-circle-2" }
+                if (subActiveValue === 'policies') return { title: "Políticas", description: "Reglas de negocio que el sistema aplica a los documentos.", iconName: "shield-check" }
                 return { 
                     title: "Flujos de Trabajo", 
                     description: "Automatización de procesos y reglas de negocio transversales.", 
@@ -121,6 +123,7 @@ export function SettingsHeader() {
                 }
             case 'integrations':
                 if (subActiveValue === 'tuu') return { title: "TUU", description: "API keys por proveedor y sincronización de ventas.", iconName: "credit-card" }
+                if (subActiveValue === 'nextcloud') return { title: "Nextcloud", description: "Conexión con el almacenamiento de archivos y documentos.", iconName: "cloud" }
                 return { title: "SimpleAPI", description: "Credenciales SII, importación del RCV y API keys.", iconName: "plug" }
             default:
                 return { 

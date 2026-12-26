@@ -1,6 +1,6 @@
 "use client"
 
-import { showApiError, getErrorMessage } from "@/lib/errors"
+import { showApiError, getErrorMessage, errorKind } from "@/lib/errors"
 import { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle, lazy, Suspense, useEffectEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Step1_Customer } from "./Step1_Customer"
@@ -656,7 +656,10 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
                 idempotencyKeyRef.current = generateUuidV4()
             }
             console.error("Checkout error:", error)
-            const rawError = getErrorMessage(error) || "Error al procesar la venta"
+            // Sin respuesta del servidor no sabemos si la venta quedó registrada (P2-16).
+            const rawError = errorKind(error) === "network"
+                ? "No sabemos si la venta quedó registrada: se cortó la conexión. Puede reintentar, no se duplicará; si prefiere, revise antes en Ventas."
+                : getErrorMessage(error) || "Error al procesar la venta"
             const errorMessage = String(rawError)
 
             if (errorMessage.includes("Intento de aumento de crédito") ||

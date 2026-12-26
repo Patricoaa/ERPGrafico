@@ -28,7 +28,7 @@ export function FinishedStep({ order, onPrintCopy, isDuplicating }: FinishedStep
       <div className="relative">
         <div className="absolute inset-0 bg-success/20 blur-2xl rounded-full scale-150 animate-pulse" />
         <div className="relative bg-success p-6 rounded-full shadow-elevated shadow-success/20">
-          <CheckCircle2 className="h-16 w-16 text-success-foreground" />
+          <CheckCircle2 className="h-16 w-16 text-success-text" />
         </div>
       </div>
       <div className="space-y-2 max-w-sm">

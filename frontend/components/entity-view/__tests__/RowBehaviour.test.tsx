@@ -43,6 +43,17 @@ function Harness({ options, children }: { options?: CollectionOptions<Id, Line>;
 const rowOf = (name: string) => screen.getByText(name).closest("tr") as HTMLTableRowElement
 
 describe("row behaviour (ADR-0159)", () => {
+    it("drops the attention tone when every row asks for it (P2-8)", () => {
+        render(<Harness options={{ rowTone: () => "attention" }} />)
+        expect(rowOf("Uno")).not.toHaveAttribute("data-tone")
+        expect(rowOf("Tres")).not.toHaveAttribute("data-tone")
+    })
+
+    it("keeps the muted tone even if every row has it", () => {
+        render(<Harness options={{ rowTone: () => "muted" }} />)
+        expect(rowOf("Uno")).toHaveAttribute("data-tone", "muted")
+    })
+
     it("tints rows by semantic tone", () => {
         render(<Harness options={{ rowTone: (r) => (r.flag === "suggested" ? "attention" : r.flag === "excluded" ? "muted" : null) }} />)
         expect(rowOf("Uno")).toHaveAttribute("data-tone", "attention")

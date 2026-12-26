@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import type { POSSession } from "@/types/pos"
 import { SessionCloseView } from "../SessionCloseView"
 
+const getDrafts = vi.fn<(params: Record<string, unknown>) => Promise<unknown[]>>()
 const closeSession = vi.fn<(id: number, payload: Record<string, unknown>) => Promise<unknown>>()
 
 vi.mock("../../api/posApi", () => ({
@@ -17,6 +18,7 @@ vi.mock("../../api/posApi", () => ({
                 { id: 9, name: "Banco", account_type: "CHECKING", current_balance: 1 },
             ],
         }),
+        getDrafts: (params: Record<string, unknown>) => getDrafts(params),
         closeSession: (id: number, payload: Record<string, unknown>) => closeSession(id, payload),
     },
 }))
@@ -43,6 +45,8 @@ function renderClose(onSuccess = vi.fn()) {
 
 describe("SessionCloseView", () => {
     beforeEach(() => {
+        getDrafts.mockReset()
+        getDrafts.mockResolvedValue([])
         closeSession.mockReset()
         closeSession.mockResolvedValue({ audit: { difference: "0" } })
     })
@@ -50,7 +54,7 @@ describe("SessionCloseView", () => {
     it("con el conteo exacto y sin retiro, cierra sin pedir motivo", async () => {
         const onSuccess = renderClose()
         await screen.findByText("Efectivo contado")
-        await waitFor(() => expect(screen.getAllByText("$20.000").length).toBeGreaterThan(0))
+        fireEvent.click(await screen.findByRole("button", { name: /Exacto: \$20\.000/ }))
         fireEvent.click(screen.getByRole("button", { name: /Siguiente/ }))
         // Efectivo: tocar "Dejar en la caja" avanza a confirmar
         fireEvent.click(await screen.findByRole("radio", { name: /Dejar en la caja/ }))
@@ -63,7 +67,7 @@ describe("SessionCloseView", () => {
     it("el traspaso elige monto y destino entre cajas y bancos, sin la caja propia", async () => {
         renderClose()
         await screen.findByText("Efectivo contado")
-        await waitFor(() => expect(screen.getAllByText("$20.000").length).toBeGreaterThan(0))
+        fireEvent.click(await screen.findByRole("button", { name: /Exacto: \$20\.000/ }))
         fireEvent.click(screen.getByRole("button", { name: /Siguiente/ }))
         fireEvent.click(await screen.findByRole("radio", { name: /Traspasar/ }))
         await screen.findByText("Monto a traspasar")
@@ -80,7 +84,7 @@ describe("SessionCloseView", () => {
     it("el retiro pide motivo (solo los configurados) y no pide cuenta de destino", async () => {
         renderClose()
         await screen.findByText("Efectivo contado")
-        await waitFor(() => expect(screen.getAllByText("$20.000").length).toBeGreaterThan(0))
+        fireEvent.click(await screen.findByRole("button", { name: /Exacto: \$20\.000/ }))
         fireEvent.click(screen.getByRole("button", { name: /Siguiente/ }))
         fireEvent.click(await screen.findByRole("radio", { name: /^Retirar/ }))
         await screen.findByRole("radiogroup", { name: "Motivo del retiro" })
@@ -99,5 +103,22 @@ describe("SessionCloseView", () => {
         expect(closeSession.mock.calls[0]![1]).toMatchObject({
             withdrawal_amount: 5000, withdrawal_kind: "PARTNER_WITHDRAWAL", withdrawal_partner_id: 22, cash_destination_id: null,
         })
+    })
+
+    /** P1-14: el conteo parte vacío y no se puede avanzar sin contar. */
+    it("empieza sin contar y exige un conteo antes de avanzar", async () => {
+        renderClose()
+        await screen.findByText("Efectivo contado")
+        expect(screen.getByText("Sin contar")).toBeTruthy()
+        expect(screen.getByRole("button", { name: /Siguiente/ })).toBeDisabled()
+        fireEvent.click(screen.getByRole("button", { name: "5" }))
+        expect(screen.getByRole("button", { name: /Siguiente/ })).toBeEnabled()
+    })
+
+    it("avisa de los borradores pendientes de la sesión", async () => {
+        getDrafts.mockResolvedValue([{ id: 1 }, { id: 2 }])
+        renderClose()
+        expect(await screen.findByText("Hay 2 borradores pendientes")).toBeTruthy()
+        expect(getDrafts).toHaveBeenCalledWith({ pos_session_id: 4 })
     })
 })

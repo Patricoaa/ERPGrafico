@@ -8,7 +8,8 @@ import { toast } from "sonner";
 import { AUTH_UNAUTHORIZED_EVENT, AUTH_FORBIDDEN_EVENT } from "@/lib/api";
 import { authApi } from "@/hooks/authApi";
 import { useTheme } from "next-themes";
-import { setClientToken, removeClientTokens, getClientToken } from "@/lib/client-token";
+import { setClientToken, setClientRefreshToken, removeClientTokens, getClientToken } from "@/lib/client-token";
+import { SessionExpiredModal } from "@/components/auth/SessionExpiredModal";
 import type { AppGroup } from "@/types/entities";
 
 interface User {
@@ -40,6 +41,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
+    // Sesión vencida con una pantalla abierta: se pide la clave en un diálogo, sin navegar (P1-16).
+    const [sessionExpired, setSessionExpired] = useState(false);
     const router = useRouter();
 
     const { setTheme } = useTheme();
@@ -48,6 +51,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // with useCallback(fn, [theme]), causing its reference to change on every theme
     // transition. Without the ref, fetchUser would re-create -> effect re-runs ->
     // re-reads stale server theme -> setTheme -> infinite light/dark oscillation.
+    const userRef = useRef<User | null>(null);
+    useEffect(() => { userRef.current = user; }, [user]);
+
     const setThemeRef = useRef(setTheme);
     useEffect(() => { setThemeRef.current = setTheme; }, [setTheme]);
 
@@ -99,7 +105,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // its non-React scope and our React state.
     useEffect(() => {
         const handleUnauthorized = () => {
-            toast.error("Tu sesión ha expirado. Inicia sesión nuevamente.");
+            if (userRef.current) {
+                setSessionExpired(true);
+                return;
+            }
             setUser(null);
             setIsAuthenticated(false);
             router.push("/login");
@@ -125,7 +134,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await fetchUser();
     };
 
+    const restoreSession = (tokens: { access: string; refresh?: string }) => {
+        setClientToken(tokens.access);
+        if (tokens.refresh) setClientRefreshToken(tokens.refresh);
+        setSessionExpired(false);
+        toast.success("Sesión restablecida. Puedes repetir la acción que quedó pendiente.");
+    };
+
     const logout = () => {
+        setSessionExpired(false);
         // Clear backend HttpOnly cookie
         authApi.logout().catch(() => {
             // Best-effort: cookie also expires after max-age
@@ -150,6 +167,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return (
         <AuthContext.Provider value={{ user, isAuthenticated, isLoading, login, logout, can, hasPermission, updateUser }}>
             {children}
+            {user && (
+                <SessionExpiredModal
+                    open={sessionExpired}
+                    username={user.username}
+                    onRestored={restoreSession}
+                    onLogout={logout}
+                />
+            )}
         </AuthContext.Provider>
     );
 }

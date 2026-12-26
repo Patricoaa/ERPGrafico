@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { useAuth } from "@/contexts/AuthContext"
 import { useNotifications, type NotificationPayload } from "@/features/notifications"
-import { getTasks } from "../api/workflowApi"
+import { countTasks } from "../api/workflowApi"
 
 /** Aprobaciones + tareas pendientes del usuario, para la insignia de la Bandeja (polling 120 s + push de tareas). */
 export function usePendingTasksCount(): number {
@@ -13,10 +13,10 @@ export function usePendingTasksCount(): number {
     const fetchPendingTasks = useCallback(async () => {
         try {
             const [approvals, tasks] = await Promise.all([
-                getTasks({ category: "APPROVAL", status: "PENDING" }),
-                getTasks({ category: "TASK", status: "PENDING" }),
+                countTasks({ category: "APPROVAL", status: "PENDING" }),
+                countTasks({ category: "TASK", status: "PENDING" }),
             ])
-            setCount(approvals.length + tasks.length)
+            setCount(approvals + tasks)
         } catch (error) {
             console.error("Error fetching pending tasks:", error)
         }

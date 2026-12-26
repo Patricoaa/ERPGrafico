@@ -29,27 +29,29 @@ export function ToolbarCreateButton({
         return <Plus className="h-3.5 w-3.5 mr-2" />
     }
 
-    const buttonContent = (
-        <Button
-            size="sm"
-            className={cn(
-                "px-4 font-semibold tracking-widest gap-1 rounded-sm shrink-0 cursor-pointer",
-                className
-            )}
-            {...props}
-        >
+    const content = (
+        <>
             {renderIcon()}
             {label}
-        </Button>
+        </>
+    )
+    const buttonClassName = cn(
+        "px-4 font-semibold tracking-widest gap-1 rounded-sm shrink-0 cursor-pointer",
+        className
     )
 
+    // A link is not wrapped in a button (two tab stops, invalid HTML): the Button *is* the <a>.
     if (href) {
         return (
-            <Link href={href} scroll={false}>
-                {buttonContent}
-            </Link>
+            <Button size="sm" className={buttonClassName} asChild {...props}>
+                <Link href={href} scroll={false}>{content}</Link>
+            </Button>
         )
     }
 
-    return buttonContent
+    return (
+        <Button size="sm" className={buttonClassName} {...props}>
+            {content}
+        </Button>
+    )
 }

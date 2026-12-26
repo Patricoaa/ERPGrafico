@@ -38,7 +38,7 @@ export const madeOrdersEntity = defineEntity<MadeOrderRow>()((f) => ({
     tree: { children: (r) => r.children, defaultExpanded: false },
     fields: {
         label: f.text("label", { label: "Orden" }),
-        date: f.date("date", { label: "Terminada" }),
+        date: f.date("date", { label: "Finalizada" }),
         units: f.number("units", { label: "Unidades", decimals: 0 }),
         planned: f.number("planned", { label: "Planificado", decimals: 2 }),
         consumed: f.number("consumed", { label: "Consumido", decimals: 2 }),

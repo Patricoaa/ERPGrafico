@@ -28,7 +28,7 @@ export const PrintableReceipt = forwardRef<HTMLDivElement, PrintableReceiptProps
             ? (typeof stamp === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(stamp)
                 ? formatPlainDate(stamp)
                 // eslint-disable-next-line no-restricted-syntax -- date/time formatting, not currency or quantity
-                : new Date(stamp).toLocaleString("es-CL"))
+                : new Date(stamp).toLocaleString("es-CL", { hourCycle: "h23" }))
             : ""
         const terminalName = data?.terminal_name ?? data?.pos_session?.terminal_name ?? data?.session?.terminal_name ?? ""
 

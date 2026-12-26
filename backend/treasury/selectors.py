@@ -218,7 +218,7 @@ class BankSelector:
 
         # Préstamos activos (hasta 10 items para el dashboard)
         active_loans_data = []
-        for loan in active_loans[:10].select_related("lender"):
+        for loan in active_loans[:10].select_related("lender").prefetch_related("installments"):
             next_inst = (
                 loan.installments.filter(
                     status=LoanInstallment.Status.PENDING,

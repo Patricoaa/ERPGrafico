@@ -181,6 +181,15 @@ export const getTasks = async (params: TaskQueryParams = {}): Promise<Task[]> =>
 }
 
 /**
+ * Total real de tareas que cumplen el filtro (`count` del sobre paginado): `getTasks` solo trae la
+ * primera página (50), así que contar sus resultados topaba la insignia de la Bandeja en 50.
+ */
+export const countTasks = async (params: TaskQueryParams = {}): Promise<number> => {
+    const response = await api.get<{ count: number }>('workflow/tasks/', { params: { ...params, page_size: 1 } })
+    return response.data.count
+}
+
+/**
  * Fetch del detalle de una task. Imperativo, usado en polls de estado
  * (p.ej. wizard de venta esperando aprobación de crédito).
  */

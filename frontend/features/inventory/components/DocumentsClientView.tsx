@@ -27,7 +27,7 @@ export function DocumentsClientView({ documentTypeFilter, createAction }: Docume
         ...(documentTypeFilter ? { document_type: documentTypeFilter } : {})
     }), [query.params, documentTypeFilter])
     const [pageState, setPageState] = useServerPage([allFilters, groupBy], DEFAULT_PAGE)
-    const { view, onViewChange } = useCollectionViewMode("inventory.inventorydocument", "card")
+    const { view, onViewChange } = useCollectionViewMode("inventory.inventorydocument", "table")
 
     // Grouping by a field with a server key groups the whole result (`groups/`, ADR-0158 §7).
     const grouped = useInventoryDocumentGroups({ groupKey, filters: allFilters })

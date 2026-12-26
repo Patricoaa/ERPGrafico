@@ -13,21 +13,24 @@ import { staleTime } from '@/lib/query-config'
 
 export { CONTACTS_KEYS }
 
-export function useContacts({ filters }: { filters?: ContactFilters } = {}) {
+export function useContacts({ filters, pageIndex = 0, pageSize = 50 }: { filters?: ContactFilters; pageIndex?: number; pageSize?: number } = {}) {
     const query = useQuery({
-        queryKey: CONTACTS_KEYS.list(filters || {}),
-        queryFn: () => contactsApi.getContacts(filters),
+        queryKey: [...CONTACTS_KEYS.list(filters || {}), { pageIndex, pageSize }],
+        queryFn: () => contactsApi.getContactsPage(filters, { pageIndex, pageSize }),
         staleTime: staleTime.stable, // 5 min
         placeholderData: (prev) => prev,
     })
 
-    const contacts = query.data ?? []
+    const contacts = query.data?.results ?? []
+    /** Server total (not the page length): the list shows it and pages through every contact. */
+    const total = query.data?.count ?? 0
     const showSkeleton = query.isLoading && !contacts.length
     const isRefetching = query.isFetching && !showSkeleton
     const refetch = query.refetch
 
     return {
         contacts,
+        total,
         isLoading: showSkeleton,
         isRefetching,
         /** The list failed to load (the error itself is reported by the API layer). */

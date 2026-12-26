@@ -1,18 +1,20 @@
 export const nivoTheme = {
     axis: {
         ticks: {
-            text: { fontSize: 10, fontFamily: "inherit", fill: "hsl(var(--muted-foreground))" },
+            text: { fontSize: 10, fontFamily: "inherit", fill: "var(--muted-foreground)" },
             line: { strokeWidth: 0 },
         },
     },
     grid: {
         line: { stroke: "transparent", strokeWidth: 0 },
     },
+    // Sin `fill` explícito Nivo pinta el texto con su color por defecto (negro): ilegible en oscuro.
+    text: { fontFamily: "inherit", fill: "var(--muted-foreground)" },
     labels: {
-        text: { fontSize: 10, fontFamily: "inherit" },
+        text: { fontSize: 10, fontFamily: "inherit", fill: "var(--foreground)" },
     },
     legends: {
-        text: { fontSize: 10, fontFamily: "inherit" },
+        text: { fontSize: 10, fontFamily: "inherit", fill: "var(--muted-foreground)" },
     },
 }
 

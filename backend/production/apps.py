@@ -35,7 +35,7 @@ class ProductionConfig(AppConfig):
                 short_display_template=f"{EntityPrefix.WORK_ORDER}-{{number}}",
                 display_template=f"{EntityPrefix.WORK_ORDER}-{{number}}",
                 subtitle_template="{description}",
-                extra_info_template="{status}",
+                extra_info_template="{get_status_display}",
                 list_url="/production/orders",
                 permission="production.view_workorder",
             )
@@ -51,7 +51,7 @@ class ProductionConfig(AppConfig):
                 short_display_template=f"{EntityPrefix.BOM}-{{id}}",
                 display_template="{name}",
                 subtitle_template="{product.name}",
-                extra_info_template="{status}",
+                extra_info_template="",
                 list_url="/inventory/products?v=manufacturable",
                 permission="production.view_billofmaterials",
             )

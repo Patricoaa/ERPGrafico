@@ -10,7 +10,7 @@ import { showApiError } from "@/lib/errors"
 import { useTouchMode } from "@/hooks/useTouchMode"
 import type { POSSession, POSSessionAudit } from "@/types/pos"
 import { posApi } from "../api/posApi"
-import { usePOSJustifyOptions, usePOSSessionSummary } from "../hooks/usePOSSessions"
+import { usePOSJustifyOptions, usePOSSessionDraftCount, usePOSSessionSummary } from "../hooks/usePOSSessions"
 import { usePOSSessionRealtime } from "../hooks/usePOSSessionRealtime"
 import { CLOSE_DEFICIT_OPTIONS, CLOSE_SURPLUS_OPTIONS, CLOSE_WITHDRAWAL_OPTIONS, availableReasons } from "../utils/reasons"
 import { CashDifferenceBanner, CashDifferenceReasonChoice, PartnerChoice, TransferAccountChoice } from "./CashDifferenceJustification"
@@ -76,7 +76,9 @@ export function SessionCloseView({ session, onSuccess, onCancel }: SessionCloseV
     // ADR-0109: el backend es la fuente del efectivo esperado
     const expected = Number(report ? report.expected_cash : session.expected_cash)
 
-    const [actualCash, setActualCash] = useState("0")
+    const draftCount = usePOSSessionDraftCount(session.id).data ?? 0
+    // El conteo parte vacío y es obligatorio: sin contar no se avanza (P1-14).
+    const [actualCash, setActualCash] = useState("")
     const [justifyReason, setJustifyReason] = useState("")
     const [justifyTargetId, setJustifyTargetId] = useState<string | null>(null)
     const [cashOut, setCashOut] = useState<CashOut | null>(null)
@@ -91,16 +93,14 @@ export function SessionCloseView({ session, onSuccess, onCancel }: SessionCloseV
 
     // Esperado con el que se empezó a contar; si cambia (venta en vivo) se avisa sin pisar el conteo.
     const [baselineExpected, setBaselineExpected] = useState<number | null>(null)
-    const prefilledRef = useRef(false)
+    const baselineSetRef = useRef(false)
     useEffect(() => {
-        if (prefilledRef.current || summaryQuery.isFetching) return
-        prefilledRef.current = true
-        requestAnimationFrame(() => {
-            setBaselineExpected(expected)
-            setActualCash(String(expected))
-        })
+        if (baselineSetRef.current || summaryQuery.isFetching) return
+        baselineSetRef.current = true
+        requestAnimationFrame(() => setBaselineExpected(expected))
     }, [expected, summaryQuery.isFetching])
 
+    const counted = actualCash.trim() !== ""
     const actual = parseFloat(actualCash) || 0
     const diff = actual - expected
     const hasDiff = diff !== 0
@@ -210,7 +210,8 @@ export function SessionCloseView({ session, onSuccess, onCancel }: SessionCloseV
         case "count": {
             heading = "¿Cuánto efectivo hay en la caja?"
             description = "Cuente el efectivo e ingréselo. El resumen muestra de dónde sale el esperado."
-            primary = { label: "Siguiente", onClick: leaveCount }
+            hint = counted ? null : "Ingrese el efectivo contado"
+            primary = { label: "Siguiente", onClick: leaveCount, disabled: !counted }
             width = "max-w-6xl"
             body = (
                 <div className="grid w-full gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)] lg:items-start">
@@ -226,6 +227,11 @@ export function SessionCloseView({ session, onSuccess, onCancel }: SessionCloseV
                                 Hubo una venta o un movimiento mientras contaba.
                             </Banner>
                         )}
+                        {draftCount > 0 && (
+                            <Banner tone="warning" className="py-4 [&_p]:text-base" iconClassName="size-6" title={`Hay ${draftCount} ${draftCount === 1 ? "borrador pendiente" : "borradores pendientes"}`}>
+                                Al cerrar la caja quedarán sin cobrar. Cóbrelos o descártelos antes si corresponde.
+                            </Banner>
+                        )}
                         <SessionCashSummary data={report} expected={expected} sessionId={session.id} />
                     </div>
                     <div className="surface-panel p-5 shadow-card">
@@ -233,12 +239,12 @@ export function SessionCloseView({ session, onSuccess, onCancel }: SessionCloseV
                             value={actualCash}
                             onChange={setActualCash}
                             title="Efectivo contado"
-                            displayValue={formatCurrency(actual)}
+                            displayValue={counted ? formatCurrency(actual) : "Sin contar"}
                             allowDecimal={!isTouchMode}
                             touch
                             hideConfirm
                             className="w-full max-w-full shadow-none border-0 p-0"
-                            onConfirm={leaveCount}
+                            onConfirm={() => { if (counted) leaveCount() }}
                             onExactAmount={() => setActualCash(String(expected))}
                             exactAmountLabel={`Exacto: ${formatCurrency(expected)}`}
                         />

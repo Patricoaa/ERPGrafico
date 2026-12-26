@@ -141,7 +141,7 @@ export const LabeledInput = forwardRef<
     }, [isPassword])
 
     const sharedInputClass = cn(
-        "text-sm text-foreground placeholder:text-muted-foreground/60",
+        "text-sm text-foreground placeholder:text-muted-foreground",
         className
     )
 

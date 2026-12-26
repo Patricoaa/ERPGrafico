@@ -187,6 +187,7 @@ function DashboardShellInner({ children, pendingTasksCount = 0 }: DashboardShell
                         style={{ marginRight: `${totalSheetsWidth}px` }}
                     >
                         <PrepressPanel
+                            as="main"
                             id="main-content"
                             className="flex-1 flex flex-col overflow-hidden relative flush-panel"
                         >

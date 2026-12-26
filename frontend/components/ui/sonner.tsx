@@ -19,7 +19,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
       position="bottom-right"
-      expand={true}
+      // Stacked toasts hid the footer buttons of forms and drawers (P2-14): the stack stays collapsed
+      // (only the newest is full size), holds at most 3 and lasts 4 s unless a toast sets its own time.
+      expand={false}
+      visibleToasts={3}
+      duration={4000}
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,

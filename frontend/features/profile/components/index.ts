@@ -5,3 +5,4 @@ export * from './ProfileView';
 export * from './ProfileSidePanel';
 export * from './ProfileSettingsSidebar';
 export * from './ProfileSettingsModal';
+export * from './ProfileRouteProvider';

@@ -180,7 +180,15 @@ CORS_ALLOW_CREDENTIALS = True
 # ADR-0109: motivo de uso externo de caja POS (request) y su desafío (response).
 from corsheaders.defaults import default_headers  # noqa: E402
 
-CORS_ALLOW_HEADERS = (*default_headers, "x-pos-external-reason")
+# Cabeceras propias del cliente: sin ellas el navegador bloquea la petición cuando el frontend
+# corre en otro origen (desarrollo híbrido), p. ej. no se puede cobrar en el POS.
+CORS_ALLOW_HEADERS = (
+    *default_headers,
+    "x-pos-external-reason",
+    "x-pos-operator-pass",
+    "x-pos-document-context",
+    "idempotency-key",
+)
 CORS_EXPOSE_HEADERS = [
     "X-POS-External-Reason-Required",
     "Content-Disposition",
