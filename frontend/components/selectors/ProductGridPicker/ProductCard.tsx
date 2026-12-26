@@ -127,7 +127,7 @@ function ProductCardComponent({
                             product.is_favorite ? "text-destructive" : "text-muted-foreground hover:text-foreground"
                         )}
                         aria-pressed={Boolean(product.is_favorite)}
-                        aria-label={product.is_favorite ? "Quitar de favoritos" : "Marcar como favorito"}
+                        aria-label={product.is_favorite ? `Quitar ${product.name} de favoritos` : `Marcar ${product.name} como favorito`}
                         title={product.is_favorite ? "Quitar de favoritos" : "Marcar como favorito"}
                         onClick={(e) => {
                             e.stopPropagation()
