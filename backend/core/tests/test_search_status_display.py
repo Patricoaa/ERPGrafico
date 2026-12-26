@@ -43,3 +43,19 @@ def test_status_templates_use_the_readable_value(label):
             assert "get_status_display" not in template, (
                 f"{label}.{name}: `status` no tiene opciones, get_status_display queda vacío"
             )
+
+
+@pytest.mark.parametrize("label", sorted(UniversalRegistry._entities))
+def test_templates_never_print_the_code_of_a_field_with_choices(label):
+    """Vale para cualquier campo con opciones, no solo `status`: `{kind}` imprimía `ADVANCE`."""
+    entity = UniversalRegistry._entities[label]
+    with_choices = {f.name for f in entity.model._meta.get_fields() if getattr(f, "choices", None)}
+    for name in TEMPLATES:
+        keys = set(re.findall(r"\{(\w+)\}", getattr(entity, name)))
+        assert not keys & with_choices, f"{label}.{name} muestra códigos: {keys & with_choices}"
+
+
+def test_finished_work_order_uses_the_label_of_the_interface():
+    from production.models import WorkOrder
+
+    assert WorkOrder.Status.FINISHED.label == WorkOrder.Stage.FINISHED.label == "Finalizada"

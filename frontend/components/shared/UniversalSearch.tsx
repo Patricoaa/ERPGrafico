@@ -270,6 +270,7 @@ export function UniversalSearch({ renderTrigger, open: openProp, onOpenChange, o
                                         <DynamicIcon name={destination?.icon ?? result?.icon ?? "search"} className="size-4 shrink-0 text-muted-foreground" />
                                         <div className="flex min-w-0 flex-1 flex-col">
                                             <span className="truncate text-sm font-medium text-foreground">{destination?.title ?? result?.display}</span>
+                                            {destination?.context && <span className="truncate text-xs text-muted-foreground">{destination.context}</span>}
                                             {result && (result.subtitle || result.extra_info) && (
                                                 <span className="truncate text-xs text-muted-foreground">
                                                     {[result.subtitle, result.extra_info].filter(Boolean).join(" · ")}

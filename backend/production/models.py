@@ -38,7 +38,7 @@ class WorkOrder(models.Model):
     class Status(models.TextChoices):
         DRAFT = "DRAFT", _("Borrador")
         IN_PROGRESS = "IN_PROGRESS", _("En Proceso")
-        FINISHED = "FINISHED", _("Terminada")
+        FINISHED = "FINISHED", _("Finalizada")
         CANCELLED = "CANCELLED", _("Anulada")
 
     class Stage(models.TextChoices):

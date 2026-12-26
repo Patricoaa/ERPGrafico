@@ -43,7 +43,7 @@ class AccountingConfig(AppConfig):
                 short_display_template="{code}",
                 display_template="{name}",
                 subtitle_template="Código: {code}",
-                extra_info_template="{type}",
+                extra_info_template="{get_account_type_display}",
                 list_url="/accounting/ledger",
                 permission="accounting.view_account",
             )

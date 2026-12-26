@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest"
-import { formatEntityDisplay } from "../entity-registry"
+import { describe, expect, it, vi } from "vitest"
+import api from "@/lib/api"
+import { fetchEntityConfig } from "@/lib/api/entity-prefixes"
+import { formatEntityDisplay, renderEntitySubtitle } from "../entity-registry"
 
 describe("formatEntityDisplay", () => {
     it("returns '' for a null record (selector rendered before any value exists)", () => {
@@ -27,5 +29,13 @@ describe("formatEntityDisplay", () => {
 
     it("falls back to data.id when the entity has no template", () => {
         expect(formatEntityDisplay("unknown.entity", { id: 42 })).toBe("42")
+    })
+})
+
+describe("renderEntitySubtitle con plantillas del backend", () => {
+    it("lee `{get_x_display}` del campo `x_display` que entrega el serializador", async () => {
+        vi.spyOn(api, "get").mockResolvedValue({ data: [{ label: "hr.absence", title: "Inasistencia", prefix: "", shortTemplate: "", displayTemplate: "", subtitleTemplate: "{get_absence_type_display}", icon: "", listUrl: "" }] })
+        await fetchEntityConfig()
+        expect(renderEntitySubtitle("hr.absence", { absence_type: "LICENCIA", absence_type_display: "Licencia médica" })).toBe("Licencia médica")
     })
 })

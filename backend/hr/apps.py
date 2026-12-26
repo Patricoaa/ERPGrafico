@@ -69,7 +69,7 @@ class HrConfig(AppConfig):
                 search_fields=("employee__contact__name", "absence_type", "notes"),
                 short_display_template=f"{EntityPrefix.ABSENCE}-{{id}}",
                 display_template=f"{EntityPrefix.ABSENCE}-{{id}} · {{employee.contact.name}}",
-                subtitle_template="{absence_type}",
+                subtitle_template="{get_absence_type_display}",
                 extra_info_template="{start_date} / {end_date}",
                 list_url="/hr/absences",
                 permission="hr.view_absence",
@@ -87,7 +87,7 @@ class HrConfig(AppConfig):
                 display_template=(
                     f"{EntityPrefix.EMPLOYEE_MOVEMENT}-{{id}} · {{employee.contact.name}}"
                 ),
-                subtitle_template="{kind} · {date}",
+                subtitle_template="{get_kind_display} · {date}",
                 extra_info_template="{amount}",
                 list_url="/hr/movements",
                 permission="hr.view_employeemovement",
@@ -103,7 +103,7 @@ class HrConfig(AppConfig):
                 search_fields=("name", "category"),
                 short_display_template=f"{EntityPrefix.PAYROLL_CONCEPT}-{{id}}",
                 display_template="{name}",
-                subtitle_template="{category}",
+                subtitle_template="{get_category_display}",
                 extra_info_template="",
                 list_url="/hr/settings/concepts",
                 permission="hr.view_payrollconcept",
