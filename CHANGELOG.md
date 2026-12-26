@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.375](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.374...v0.4.375) (2026-12-26)
+
+
+### ✨ Features
+
+* **ui:** sin siluetas genéricas al esperar datos, y /pos con su forma real (ADR-0247) ([68d9294](https://github.com/Patricoaa/ERPGrafico/commit/68d92948456bced4332f1d25fa10de655c8ab987))
+
 ### [0.4.374](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.373...v0.4.374) (2026-12-26)
 
 
