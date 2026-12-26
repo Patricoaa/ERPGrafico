@@ -11,6 +11,9 @@ import {
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 
+/** Distance kept free above the bottom edge so a toast does not hide footer actions. */
+const FOOTER_CLEARANCE = "5rem"
+
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
 
@@ -24,6 +27,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
       expand={false}
       visibleToasts={3}
       duration={4000}
+      // Free zone above the footer (P2-14): drawer, wizard and form footers are ~4 rem tall, so the stack
+      // starts at 5 rem and never covers «Crear contacto» or the POS actions.
+      offset={{ bottom: FOOTER_CLEARANCE, right: "1rem" }}
+      mobileOffset={{ bottom: FOOTER_CLEARANCE, left: "0.75rem", right: "0.75rem" }}
       icons={{
         success: <CircleCheckIcon className="size-4" />,
         info: <InfoIcon className="size-4" />,
