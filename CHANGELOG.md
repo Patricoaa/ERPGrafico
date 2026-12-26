@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.378](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.377...v0.4.378) (2026-12-26)
+
+
+### ✨ Features
+
+* **demo:** --keep-settings conserva empresa e integraciones al purgar ([375693e](https://github.com/Patricoaa/ERPGrafico/commit/375693ebbe2421698da6d1b25a7fa483f0b5718b))
+
 ### [0.4.377](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.376...v0.4.377) (2026-12-26)
 
 
