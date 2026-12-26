@@ -84,6 +84,22 @@ describe("ModuleSidebarPanel", () => {
         expect(screen.getByRole("link", { name: "Inicio" })).toHaveAttribute("href", "/hoy")
     })
 
+    it("pone «Hoy» como primer elemento del riel, sobre los módulos", () => {
+        const granted = ["sales.view_dashboard_sales", "sales.add_saleorder"]
+        mocks.can.mockImplementation((permission) => !!permission && granted.includes(permission))
+        renderPanel()
+        const hoy = screen.getByRole("link", { name: "Hoy" })
+        expect(hoy).toHaveAttribute("href", "/hoy")
+        const primerModulo = screen.getAllByRole("button").find((b) => b.hasAttribute("aria-expanded"))!
+        expect(hoy.compareDocumentPosition(primerModulo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
+
+    it("no muestra «Hoy» a quien no tiene bloques de trabajo", () => {
+        mocks.can.mockImplementation(() => false)
+        renderPanel()
+        expect(screen.queryByRole("link", { name: "Hoy" })).toBeNull()
+    })
+
     it("deja Buscar y Bandeja en el riel y pinta el Punto de Venta en el pie, sobre Configuración", () => {
         renderPanel()
         expect(screen.queryByText("Buscar")).toBeNull()
