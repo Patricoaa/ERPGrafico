@@ -180,6 +180,10 @@ docker compose exec backend python manage.py setup_demo_data
 # configurados), la caché y la cola de Celery. Muestra cuántos archivos caerán y pide escribir el
 # nombre de la base (solo con DEBUG). No usar si el bucket se comparte con otro entorno.
 docker compose exec backend python manage.py setup_demo_data --purge
+# Igual, pero conserva los datos y el logo de la empresa, la configuración de documentos y las
+# credenciales de Nextcloud, SII, SimpleAPI y terminales de cobro (TUU). No conserva los usuarios ni
+# sus cuentas de Nextcloud.
+docker compose exec backend python manage.py setup_demo_data --purge --keep-settings
 # Además de lo base, crea operaciones (clientes, pedidos de venta de borrador a despachado, facturas,
 # cobros, OT, compras, POS, devolución y nota de crédito) por los servicios del dominio.
 # Equivale a DEMO_WITH_TRANSACTIONS=1; --transactions-scale N multiplica el volumen.
