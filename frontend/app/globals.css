@@ -269,7 +269,7 @@
   --u: calc(0.25rem * var(--k));
 
   /* TABLE SYSTEM tokens (density-system.md §2) — derived from the dial */
-  --table-cell-py: calc(var(--u) * 1.5); /* 6px at k=1 → 32px row with a 20px line (ADR-0245) */
+  --table-cell-py: calc(var(--u) * 1.5); /* 6px at k=1; row height = 12px + tallest content (ADR-0245) */
   --table-cell-px: calc(var(--u) * 3);   /* 12px        */
   --table-header-py: calc(var(--u) * 1); /* 4px         */
   --table-header-px: calc(var(--u) * 3); /* 12px, aligned with cell padding */
