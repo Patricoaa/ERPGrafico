@@ -6,10 +6,10 @@ import { Factory, Package, ShoppingCart, TrendingUp, Users, Truck } from 'lucide
 import { EmptyState, MoneyDisplay, PieChart, BarChart, LineChart, SkeletonShell, Metric, MetricStrip, StaleDataBanner, ChartCard } from '@/components/shared';
 import { useMemo } from "react";
 import { getChartPalette } from "@/lib/chart-colors";
-import { formatCurrency, formatMoney, formatQuantity } from "@/lib/money";
+import { formatCurrency, formatMoney, formatPercent, formatQuantity } from "@/lib/money";
 import { format } from "date-fns";
 
-const fmtPct = (v: number | undefined) => `${(v ?? 0).toFixed(1)}%`;
+const fmtPct = (v: number | undefined) => formatPercent(v ?? 0, 1);
 import { type DateRange } from "react-day-picker";
 
 interface BIAnalyticsDashboardProps {

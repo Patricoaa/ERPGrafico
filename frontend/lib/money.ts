@@ -10,12 +10,15 @@ export function formatMoney(
 ): string {
   const n = Number(amount)
   if (isNaN(n) || amount === null || amount === undefined) return '—'
-  return new Intl.NumberFormat('es-CL', {
+  const formatter = new Intl.NumberFormat('es-CL', {
     style: 'currency',
     currency,
     maximumFractionDigits: 0,
     ...options,
-  }).format(n)
+  })
+  // es-CL pone el signo después del símbolo (`$-4.590`); en todo el sistema va delante (`-$4.590`).
+  const body = formatter.format(Math.abs(n))
+  return n < 0 && Number(formatter.format(Math.abs(n)).replace(/[^\d]/g, '')) !== 0 ? `-${body}` : body
 }
 
 export const formatCurrency = formatMoney;
@@ -35,4 +38,17 @@ export function formatQuantity(
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,
   }).format(n)
+}
+
+/**
+ * Percentage with a decimal comma (`36,0%`). `value` is already a percentage (36 → `36,0%`).
+ * Use this instead of `toFixed(n) + '%'`, which prints a decimal point.
+ */
+export function formatPercent(
+  value: number | string | null | undefined,
+  decimals = 1,
+): string {
+  const n = Number(value)
+  if (isNaN(n) || value === null || value === undefined) return '—'
+  return `${formatQuantity(n, decimals)}%`
 }

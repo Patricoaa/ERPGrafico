@@ -483,7 +483,9 @@ export function formatTimeWith(
   if (!value) return '—'
   const date = typeof value === 'string' ? new Date(value) : value
   if (isNaN(date.getTime())) return '—'
-  return date.toLocaleTimeString(DATE_LOCALE, options)
+  // 24 h en todo el sistema (en es-CL el valor por defecto es 12 h con «p. m.»), salvo que se pida otra cosa.
+  const cycle: Intl.DateTimeFormatOptions = options.hour12 === undefined && options.hourCycle === undefined ? { hourCycle: 'h23' } : {}
+  return date.toLocaleTimeString(DATE_LOCALE, { ...cycle, ...options })
 }
 
 /** Local calendar day (`YYYY-MM-DD`) of a datetime string — for comparing a timestamp with a date-only field. */

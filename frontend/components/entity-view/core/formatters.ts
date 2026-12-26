@@ -59,7 +59,7 @@ export function formatDate(value: ISODate | null | undefined, time = false): str
     return `${date} ${TIME_FORMAT.format(d)}`
 }
 
-const TIME_FORMAT = new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit" })
+const TIME_FORMAT = new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
 
 /** Just the `HH:mm` of a datetime value — for a separate audit-trail timestamp shown next to an unrelated business date (e.g. `ledgerDate`). */
 export function formatTimeOfDay(value: string | null | undefined): string {

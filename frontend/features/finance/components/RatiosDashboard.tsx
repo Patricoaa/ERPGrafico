@@ -2,14 +2,14 @@
 
 import type React from 'react';
 import { EmptyState, PieChart, BarChart, RadarChart, SkeletonShell, Metric, MetricStrip, StaleDataBanner, ChartCard } from '@/components/shared'
-import { formatMoney } from "@/lib/money"
+import { formatMoney, formatPercent, formatQuantity } from "@/lib/money"
 import { useAnalysis } from "../hooks/useAnalysis";
 import { type DateRange } from "react-day-picker";
 import { format } from "date-fns";
 import type { MetricHealth } from '@/components/shared'
 
-const fmtRatio = (v: number | undefined) => (v ?? 0).toFixed(2)
-const fmtPct = (v: number | undefined) => `${((v ?? 0) * 100).toFixed(1)}%`
+const fmtRatio = (v: number | undefined) => formatQuantity(v ?? 0, 2)
+const fmtPct = (v: number | undefined) => formatPercent((v ?? 0) * 100, 1)
 
 
 interface AnalysisData {

@@ -3,6 +3,7 @@
 import { TrendingDown, TrendingUp } from "lucide-react"
 import { defineEntity, formatMoneyValue, registerValueKind, type ValueRenderProps } from "@/components/entity-view"
 import { MoneyDisplay } from "@/components/shared"
+import { formatPercent } from "@/lib/money"
 import { cn } from "@/lib/utils"
 import type { ReportNode, VarianceDirection } from "../types"
 
@@ -101,7 +102,7 @@ function registerStatementKinds(): void {
         format: (v) => {
             const variance = v.balance - v.comp
             const pct = v.percentage ?? (v.comp !== 0 ? (variance / Math.abs(v.comp)) * 100 : undefined)
-            return pct !== undefined ? `${formatMoneyValue(variance)} (${pct.toFixed(1)}%)` : formatMoneyValue(variance)
+            return pct !== undefined ? `${formatMoneyValue(variance)} (${formatPercent(pct, 1)})` : formatMoneyValue(variance)
         },
         sortValue: (v) => v.balance - v.comp,
         render: StatementVarianceCell,

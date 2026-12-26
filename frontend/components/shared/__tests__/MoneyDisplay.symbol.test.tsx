@@ -1,3 +1,4 @@
+import { formatMoney } from "@/lib/money"
 import { render, screen } from "@testing-library/react"
 import { describe, it, expect } from "vitest"
 
@@ -13,10 +14,10 @@ describe("currency symbol tone", () => {
         expect(container.textContent).toBe("$5.058.095")
     })
 
-    it("negative amounts keep exactly the text the plain formatter produces", () => {
-        const plain = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(-1500)
+    it("negative amounts put the sign before the symbol (P2-6), same text as formatMoney", () => {
         const { container } = render(<DataCell.Currency value={-1500} />)
-        expect(container.textContent).toBe(plain)
+        expect(container.textContent).toBe("-$1.500")
+        expect(container.textContent).toBe(formatMoney(-1500))
         expect(screen.getByText("$")).toHaveClass("text-muted-foreground")
     })
 
