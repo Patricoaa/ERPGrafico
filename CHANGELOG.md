@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.374](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.373...v0.4.374) (2026-12-26)
+
+
+### 🐛 Bug Fixes
+
+* **analytics:** las cifras aplican los filtros que muestra la lista (ADR-0249) ([17714b5](https://github.com/Patricoaa/ERPGrafico/commit/17714b5e6ce86cae848e2bf4311b25abd9c8c342))
+
 ### [0.4.373](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.372...v0.4.373) (2026-12-26)
 
 
