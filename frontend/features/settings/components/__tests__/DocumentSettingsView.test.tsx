@@ -80,4 +80,13 @@ describe("DocumentSettingsView", () => {
         expect(grid).toContainElement(screen.getByRole("heading", { name: "Documentos" }))
         expect(grid).toContainElement(screen.getByRole("heading", { name: "Vista previa" }))
     })
+
+    it("mientras carga, la silueta es el propio formulario", () => {
+        const saved = state.documentSettings
+        state.documentSettings = { ...saved, settings: undefined as unknown as typeof saved.settings, isLoading: true }
+        render(<DocumentSettingsView />)
+        state.documentSettings = saved
+        const shell = screen.getByLabelText("Cargando configuración de documentos")
+        expect(within(shell).getByText("Tamaño de papel")).toBeInTheDocument()
+    })
 })

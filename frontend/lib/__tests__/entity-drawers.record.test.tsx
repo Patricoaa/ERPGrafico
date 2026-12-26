@@ -19,7 +19,7 @@ vi.mock("@/hooks/useRecordById", () => ({
         return { record, isLoading: !record && !m.isError, isError: m.isError, isPlaceholderData: !m.record && !!opts?.placeholderData }
     },
 }))
-vi.mock("@/components/shared", () => ({ SkeletonShell: ({ ariaLabel }: { ariaLabel: string }) => <div aria-label={ariaLabel} /> }))
+vi.mock("@/components/ui/record-loading", () => ({ RecordLoading: ({ label }: { label: string }) => <div aria-label={`Cargando ${label}`} /> }))
 
 const drawer = (label: string, props: { id: number; data?: unknown }) =>
     ENTITY_DRAWERS[label]({ id: props.id, data: props.data, open: true, onOpenChange: vi.fn() })
@@ -71,7 +71,7 @@ describe("ENTITY_DRAWERS por registro (ADR-0152)", () => {
         expect(JSON.parse(screen.getByTestId("drawer").textContent ?? "{}")).toEqual({ mode: null, id: 38 })
     })
 
-    it("solo con id carga el registro por su endpoint y muestra el esqueleto mientras tanto", () => {
+    it("solo con id carga el registro por su endpoint y muestra la espera mientras tanto", () => {
         const { rerender } = render(<>{drawer("hr.employee", { id: 8 })}</>)
         expect(m.calls[0].slice(0, 2)).toEqual(["/hr/employees", 8])
         expect(screen.queryByTestId("drawer")).toBeNull()

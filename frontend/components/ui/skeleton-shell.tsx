@@ -4,7 +4,11 @@ import { fadeInClass } from "@/lib/fade-in-class"
 
 interface SkeletonShellProps {
     isLoading: boolean
-    children?: ReactNode
+    /**
+     * El componente real con datos de relleno. Obligatorio: sin forma conocida la espera es neutra
+     * (`RouteLoading`, `RecordLoading`), no una silueta genérica (ADR-0247).
+     */
+    children: ReactNode
     className?: string
     ariaLabel?: string
 }
@@ -21,8 +25,7 @@ interface SkeletonShellProps {
  * `isLoading` is for the FIRST load. The children mount again when it ends, which is what forms need to
  * start from the real data; turning it back on while the user works would drop their focus and local state.
  *
- * When children is omitted, renders a default skeleton placeholder so the
- * component can be used as a standalone loading indicator.
+ * A default block stands in only when children evaluate to nothing (`data && …`).
  *
  * @example
  * // With placeholder data (preferred — zero layout shift)
@@ -31,10 +34,6 @@ interface SkeletonShellProps {
  *     <InvoiceTable data={SKELETON_ROWS} columns={columns} />
  *   </SkeletonShell>
  * )
- *
- * @example
- * // Standalone skeleton (quick loading guard)
- * if (loading) return <SkeletonShell isLoading ariaLabel="Cargando..." />
  */
 export function SkeletonShell({ isLoading, children, className, ariaLabel = 'Cargando...' }: SkeletonShellProps) {
     if (!isLoading) return children ? <>{children}</> : null

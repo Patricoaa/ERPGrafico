@@ -152,7 +152,7 @@ export function ProductAnalyticsModal({
             onOpenChange={onOpenChange}
             icon={BarChart3}
             title="Análisis de producto"
-            size="xl"
+            size="2xl"
             className="bg-card"
             hideScrollArea
             contentClassName="overflow-hidden"

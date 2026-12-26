@@ -22,7 +22,7 @@ import { Form } from "@/components/ui/form"
 
 import { useAuth } from "@/contexts/AuthContext"
 import { useOptionalGlobalModalActions } from '@/components/providers/GlobalModalProvider'
-import { BaseModal, FormStack, SkeletonShell } from '@/components/shared'
+import { BaseModal, FormStack, RouteLoading } from '@/components/shared'
 import { Button } from "@/components/ui/button"
 // Removed Badge import for governance compliance
 
@@ -706,7 +706,7 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
             icon: CalendarClock,
             hidden: !showsSubscriptions,
             content: showsSubscriptions && effectiveInitialData?.id ? (
-                <Suspense fallback={<SkeletonShell isLoading ariaLabel="Cargando suscripciones" />}>
+                <Suspense fallback={<RouteLoading label="Cargando suscripciones" />}>
                     <ProductSubscriptionsPanel productId={effectiveInitialData.id} />
                 </Suspense>
             ) : null,

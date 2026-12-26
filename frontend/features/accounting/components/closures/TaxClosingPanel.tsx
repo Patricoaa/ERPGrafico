@@ -18,6 +18,9 @@ interface TaxClosingPanelProps {
     onReopen: (taxPeriodId: number) => void
 }
 
+/** Las tres filas que siempre aparecen; remanente y otros cargos dependen del mes. */
+const FIGURES_PLACEHOLDER = { vatDebit: 0, vatCredit: 0, carryforward: 0, otherCharges: null, total: 0 }
+
 const money = (amount: number) => <MoneyDisplay amount={amount} showColor={false} />
 
 function StepMark({ done }: { done: boolean }) {
@@ -32,6 +35,7 @@ export function TaxClosingPanel({ year, closing, isBusy, onOpenDeclaration, onRe
     const summary = tax?.declaration_summary
     const state = taxCycleState(closing)
     const { figures, isLoading, isError, refetch } = useF29Figures(year, month, phase !== "prior")
+    const shownFigures = isLoading ? FIGURES_PLACEHOLDER : figures
     useOnDocumentReturn(refetch)
     const { openEntity } = useGlobalModals()
     const [showPayments, setShowPayments] = useState(false)
@@ -60,20 +64,20 @@ export function TaxClosingPanel({ year, closing, isBusy, onOpenDeclaration, onRe
                 </Banner>
             )}
 
-            {isLoading ? (
-                <SkeletonShell isLoading ariaLabel="Cargando cifras del F29" />
-            ) : isError ? (
+            {isError && !isLoading ? (
                 <Banner tone="destructive" actions={<Button variant="outline" size="sm" onClick={() => void refetch()}>Reintentar</Button>}>
                     No se pudieron cargar las cifras del F29.
                 </Banner>
-            ) : figures && (
-                <Section title={phase === "prior" ? "Propuesta del mes" : "Declaración registrada"} description={phase === "prior" ? "Desde los documentos emitidos, antes de cargos manuales" : undefined}>
-                    <Section.Row variant="stat" title="IVA débito (ventas)" value={money(figures.vatDebit)} />
-                    <Section.Row variant="stat" title="IVA crédito (compras)" value={money(figures.vatCredit)} />
-                    {figures.carryforward > 0 && <Section.Row variant="stat" title="Remanente del mes anterior" value={money(figures.carryforward)} />}
-                    {figures.otherCharges !== null && <Section.Row variant="stat" title="PPM, retenciones y otros" value={money(figures.otherCharges)} />}
-                    <Section.Row variant="total" title="Total a pagar" value={money(figures.total)} />
-                </Section>
+            ) : shownFigures && (
+                <SkeletonShell isLoading={isLoading} ariaLabel="Cargando cifras del F29">
+                    <Section title={phase === "prior" ? "Propuesta del mes" : "Declaración registrada"} description={phase === "prior" ? "Desde los documentos emitidos, antes de cargos manuales" : undefined}>
+                        <Section.Row variant="stat" title="IVA débito (ventas)" value={money(shownFigures.vatDebit)} />
+                        <Section.Row variant="stat" title="IVA crédito (compras)" value={money(shownFigures.vatCredit)} />
+                        {shownFigures.carryforward > 0 && <Section.Row variant="stat" title="Remanente del mes anterior" value={money(shownFigures.carryforward)} />}
+                        {shownFigures.otherCharges !== null && <Section.Row variant="stat" title="PPM, retenciones y otros" value={money(shownFigures.otherCharges)} />}
+                        <Section.Row variant="total" title="Total a pagar" value={money(shownFigures.total)} />
+                    </Section>
+                </SkeletonShell>
             )}
 
             <Section title="Pasos">

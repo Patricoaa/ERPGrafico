@@ -62,8 +62,6 @@ export function NextcloudSettingsView() {
         if (settings) form.reset(toFormValues(settings))
     }, [settings, form])
 
-    if (isLoading && !settings) return <SkeletonShell isLoading ariaLabel="Cargando configuración de Nextcloud" />
-
     const hasPassword = settings?.has_app_password ?? false
     const showPasswordInput = !hasPassword || changingPassword
     const { isDirty: dirty, dirtyFields } = form.formState
@@ -101,148 +99,150 @@ export function NextcloudSettingsView() {
     }
 
     return (
-        <div className="w-full">
-            <Section
-                title="Nextcloud"
-                description="Archivos de trabajo de la empresa que se adjuntan como referencia. El ERP solo lee."
-                icon={Cloud}
-            >
-                <Form {...form}>
-                    <form onSubmit={(event) => { event.preventDefault(); void onSubmit() }}>
-                        <FormField
-                            control={form.control}
-                            name="enabled"
-                            render={({ field, fieldState }) => (
-                                <Section.Row
-                                    title="Integración activa"
-                                    description="Ofrece «Desde Nextcloud» al adjuntar archivos."
-                                    control={withError(<Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Integración activa" />, fieldState.error?.message)}
-                                />
-                            )}
-                        />
-                        <FormField
-                            control={form.control}
-                            name="base_url"
-                            render={({ field, fieldState }) => (
-                                <Section.Row
-                                    title="Dirección del servidor"
-                                    description="La que usa el ERP para hablar con Nextcloud. Un nombre estable de la red privada, con HTTPS si es posible."
-                                    control={withError(<Input {...field} aria-label="Dirección del servidor" placeholder="https://nube.ejemplo.ts.net" className="h-control-md w-72" />, fieldState.error?.message)}
-                                />
-                            )}
-                        />
-                        <FormField
-                            control={form.control}
-                            name="public_url"
-                            render={({ field, fieldState }) => (
-                                <Section.Row
-                                    title="Dirección para abrir enlaces"
-                                    description="La que usan las personas y su cliente de escritorio. Vacío: la misma del servidor."
-                                    control={withError(<Input {...field} aria-label="Dirección para abrir enlaces" placeholder="http://192.168.1.135:30027" className="h-control-md w-72" />, fieldState.error?.message)}
-                                />
-                            )}
-                        />
-                        <FormField
-                            control={form.control}
-                            name="username"
-                            render={({ field, fieldState }) => (
-                                <Section.Row
-                                    title="Usuario de servicio"
-                                    description="Cuenta propia del ERP, con acceso solo a las carpetas que se quieran exponer."
-                                    control={withError(<Input {...field} aria-label="Usuario de servicio" autoComplete="off" className="h-control-md w-52" />, fieldState.error?.message)}
-                                />
-                            )}
-                        />
-                        <FormField
-                            control={form.control}
-                            name="app_password"
-                            render={({ field }) =>
-                                showPasswordInput ? (
+        <SkeletonShell isLoading={isLoading && !settings} ariaLabel="Cargando configuración de Nextcloud">
+            <div className="w-full">
+                <Section
+                    title="Nextcloud"
+                    description="Archivos de trabajo de la empresa que se adjuntan como referencia. El ERP solo lee."
+                    icon={Cloud}
+                >
+                    <Form {...form}>
+                        <form onSubmit={(event) => { event.preventDefault(); void onSubmit() }}>
+                            <FormField
+                                control={form.control}
+                                name="enabled"
+                                render={({ field, fieldState }) => (
                                     <Section.Row
-                                        title="Contraseña de aplicación"
-                                        description="Créala en Nextcloud (Seguridad). Se guarda cifrada y no se vuelve a mostrar."
-                                        control={<Input {...field} type="password" autoComplete="new-password" aria-label="Contraseña de aplicación" className="h-control-md w-52" />}
-                                        actions={hasPassword ? (
-                                            <Button type="button" variant="ghost" size="sm" onClick={() => { field.onChange(""); setChangingPassword(false) }}>
-                                                Cancelar
-                                            </Button>
-                                        ) : undefined}
+                                        title="Integración activa"
+                                        description="Ofrece «Desde Nextcloud» al adjuntar archivos."
+                                        control={withError(<Switch checked={field.value} onCheckedChange={field.onChange} aria-label="Integración activa" />, fieldState.error?.message)}
                                     />
-                                ) : (
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="base_url"
+                                render={({ field, fieldState }) => (
                                     <Section.Row
-                                        title="Contraseña de aplicación"
-                                        description="Configurada y cifrada; no se vuelve a mostrar."
-                                        actions={(
-                                            <Can permission={PERMISSION}>
-                                                <Button type="button" variant="ghost" size="sm" onClick={() => setChangingPassword(true)}>
-                                                    Cambiar
+                                        title="Dirección del servidor"
+                                        description="La que usa el ERP para hablar con Nextcloud. Un nombre estable de la red privada, con HTTPS si es posible."
+                                        control={withError(<Input {...field} aria-label="Dirección del servidor" placeholder="https://nube.ejemplo.ts.net" className="h-control-md w-72" />, fieldState.error?.message)}
+                                    />
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="public_url"
+                                render={({ field, fieldState }) => (
+                                    <Section.Row
+                                        title="Dirección para abrir enlaces"
+                                        description="La que usan las personas y su cliente de escritorio. Vacío: la misma del servidor."
+                                        control={withError(<Input {...field} aria-label="Dirección para abrir enlaces" placeholder="http://192.168.1.135:30027" className="h-control-md w-72" />, fieldState.error?.message)}
+                                    />
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="username"
+                                render={({ field, fieldState }) => (
+                                    <Section.Row
+                                        title="Usuario de servicio"
+                                        description="Cuenta propia del ERP, con acceso solo a las carpetas que se quieran exponer."
+                                        control={withError(<Input {...field} aria-label="Usuario de servicio" autoComplete="off" className="h-control-md w-52" />, fieldState.error?.message)}
+                                    />
+                                )}
+                            />
+                            <FormField
+                                control={form.control}
+                                name="app_password"
+                                render={({ field }) =>
+                                    showPasswordInput ? (
+                                        <Section.Row
+                                            title="Contraseña de aplicación"
+                                            description="Créala en Nextcloud (Seguridad). Se guarda cifrada y no se vuelve a mostrar."
+                                            control={<Input {...field} type="password" autoComplete="new-password" aria-label="Contraseña de aplicación" className="h-control-md w-52" />}
+                                            actions={hasPassword ? (
+                                                <Button type="button" variant="ghost" size="sm" onClick={() => { field.onChange(""); setChangingPassword(false) }}>
+                                                    Cancelar
                                                 </Button>
-                                            </Can>
+                                            ) : undefined}
+                                        />
+                                    ) : (
+                                        <Section.Row
+                                            title="Contraseña de aplicación"
+                                            description="Configurada y cifrada; no se vuelve a mostrar."
+                                            actions={(
+                                                <Can permission={PERMISSION}>
+                                                    <Button type="button" variant="ghost" size="sm" onClick={() => setChangingPassword(true)}>
+                                                        Cambiar
+                                                    </Button>
+                                                </Can>
+                                            )}
+                                        />
+                                    )
+                                }
+                            />
+                            <FormField
+                                control={form.control}
+                                name="root_path"
+                                render={({ field, fieldState }) => (
+                                    <Section.Row
+                                        title="Carpeta raíz"
+                                        description="El explorador no sale de esta carpeta. Vacío: toda la cuenta de servicio."
+                                        control={withError(
+                                            <div className="flex items-center gap-1">
+                                                <Input {...field} aria-label="Carpeta raíz" placeholder="/Archivos Imprenta" className="h-control-md w-52" />
+                                                <Can permission={PERMISSION}>
+                                                    <Button
+                                                        type="button"
+                                                        variant="outline"
+                                                        size="sm"
+                                                        disabled={!canBrowseRoot}
+                                                        title={canBrowseRoot ? undefined : "Guarda la conexión (activa, con contraseña) para explorar"}
+                                                        onClick={() => setPickingRoot(true)}
+                                                    >
+                                                        <FolderSearch className="size-3.5" /> Elegir…
+                                                    </Button>
+                                                </Can>
+                                            </div>,
+                                            fieldState.error?.message,
                                         )}
                                     />
-                                )
-                            }
+                                )}
+                            />
+                            <Section.Row
+                                title="Guardar y probar"
+                                description="Prueba la conexión guardada. Guarda primero si cambiaste algo."
+                                actions={(
+                                    <Can permission={PERMISSION}>
+                                        <div className="flex shrink-0 items-center gap-1">
+                                            <Button type="button" variant="outline" size="sm" disabled={isTesting || dirty || !hasPassword} onClick={() => void onTest()}>
+                                                Probar conexión
+                                            </Button>
+                                            <SubmitButton type="submit" size="sm" loading={isUpdating} disabled={!dirty && form.getValues("app_password") === ""}>
+                                                Guardar
+                                            </SubmitButton>
+                                        </div>
+                                    </Can>
+                                )}
+                            />
+                        </form>
+                    </Form>
+                    {pickingRoot && (
+                        <NextcloudFilePickerModal
+                            open
+                            mode="folder"
+                            onOpenChange={setPickingRoot}
+                            onPickFolder={(path) => form.setValue("root_path", path, { shouldDirty: true, shouldValidate: true })}
                         />
-                        <FormField
-                            control={form.control}
-                            name="root_path"
-                            render={({ field, fieldState }) => (
-                                <Section.Row
-                                    title="Carpeta raíz"
-                                    description="El explorador no sale de esta carpeta. Vacío: toda la cuenta de servicio."
-                                    control={withError(
-                                        <div className="flex items-center gap-1">
-                                            <Input {...field} aria-label="Carpeta raíz" placeholder="/Archivos Imprenta" className="h-control-md w-52" />
-                                            <Can permission={PERMISSION}>
-                                                <Button
-                                                    type="button"
-                                                    variant="outline"
-                                                    size="sm"
-                                                    disabled={!canBrowseRoot}
-                                                    title={canBrowseRoot ? undefined : "Guarda la conexión (activa, con contraseña) para explorar"}
-                                                    onClick={() => setPickingRoot(true)}
-                                                >
-                                                    <FolderSearch className="size-3.5" /> Elegir…
-                                                </Button>
-                                            </Can>
-                                        </div>,
-                                        fieldState.error?.message,
-                                    )}
-                                />
-                            )}
-                        />
-                        <Section.Row
-                            title="Guardar y probar"
-                            description="Prueba la conexión guardada. Guarda primero si cambiaste algo."
-                            actions={(
-                                <Can permission={PERMISSION}>
-                                    <div className="flex shrink-0 items-center gap-1">
-                                        <Button type="button" variant="outline" size="sm" disabled={isTesting || dirty || !hasPassword} onClick={() => void onTest()}>
-                                            Probar conexión
-                                        </Button>
-                                        <SubmitButton type="submit" size="sm" loading={isUpdating} disabled={!dirty && form.getValues("app_password") === ""}>
-                                            Guardar
-                                        </SubmitButton>
-                                    </div>
-                                </Can>
-                            )}
-                        />
-                    </form>
-                </Form>
-                {pickingRoot && (
-                    <NextcloudFilePickerModal
-                        open
-                        mode="folder"
-                        onOpenChange={setPickingRoot}
-                        onPickFolder={(path) => form.setValue("root_path", path, { shouldDirty: true, shouldValidate: true })}
-                    />
-                )}
-                {result && (
-                    <Banner tone={result.ok ? "success" : "destructive"} className="mt-3">
-                        {result.message}
-                    </Banner>
-                )}
-            </Section>
-        </div>
+                    )}
+                    {result && (
+                        <Banner tone={result.ok ? "success" : "destructive"} className="mt-3">
+                            {result.message}
+                        </Banner>
+                    )}
+                </Section>
+            </div>
+        </SkeletonShell>
     )
 }

@@ -2,7 +2,7 @@
 
 import type React from "react"
 import dynamic from "next/dynamic"
-import { SkeletonShell } from "@/components/ui/skeleton-shell"
+import { RecordLoading } from "@/components/ui/record-loading"
 import { useQueryClient } from "@tanstack/react-query"
 import { useRecordById } from "@/hooks/useRecordById"
 import type { ProductCategory, AppGroup } from "@/types/entities"
@@ -48,7 +48,7 @@ export interface EntityDrawerProps {
     view?: string
 }
 
-const skeleton = (label: string) => <SkeletonShell isLoading={true} ariaLabel={`Cargando ${label}`} />
+const waiting = (label: string) => <RecordLoading label={label} />
 
 /**
  * Drawer de registro (ADR-0152): usa la fila si el llamador la trae (`data`) y, si solo hay id
@@ -70,7 +70,7 @@ function RecordDrawer<T>({ endpoint, id, data, label, refetch = false, children 
     )
     const resolved = refetch ? record ?? (data as T | undefined) : (data as T | undefined) ?? record
     if (resolved) return <>{children(resolved, refetch && (isPlaceholderData || !record))}</>
-    return isError ? null : skeleton(label)
+    return isError ? null : waiting(label)
 }
 
 function PayrollDrawerEntry({ id, open, onOpenChange }: { id: number; open: boolean; onOpenChange: (open: boolean) => void }) {
@@ -112,236 +112,236 @@ function InventoryCountDrawerEntry({ id, open, onOpenChange }: { id: number; ope
 
 const ContactDrawer = dynamic(() => import("@/features/contacts/components/ContactDrawer"), {
     ssr: false,
-    loading: () => skeleton("contacto"),
+    loading: () => waiting("contacto"),
 })
 
 const TreasuryAccountDrawer = dynamic(
     () => import("@/features/treasury/components/TreasuryAccountDrawer").then((m) => m.TreasuryAccountDrawer),
-    { ssr: false, loading: () => skeleton("cuenta de tesorería") }
+    { ssr: false, loading: () => waiting("cuenta de tesorería") }
 )
 
 const WorkOrderWizard = dynamic(
     () => import("@/features/production").then((m) => m.WorkOrderWizard),
-    { ssr: false, loading: () => skeleton(getDomainConceptTitle('ot').toLowerCase()) }
+    { ssr: false, loading: () => waiting(getDomainConceptTitle('ot').toLowerCase()) }
 )
 
 const JournalEntryDrawer = dynamic(
     () => import("@/features/accounting").then((m) => m.JournalEntryDrawer),
-    { ssr: false, loading: () => skeleton("asiento contable") }
+    { ssr: false, loading: () => waiting("asiento contable") }
 )
 
 const UoMCategoryDrawer = dynamic(
     () => import("@/features/inventory").then((m) => m.UoMCategoryDrawer),
-    { ssr: false, loading: () => skeleton("categoría de unidades") }
+    { ssr: false, loading: () => waiting("categoría de unidades") }
 )
 
 const InventoryCountDetailDrawer = dynamic(
     () => import("@/features/inventory").then((m) => m.InventoryCountDetailDrawer),
-    { ssr: false, loading: () => skeleton("conteo de inventario") }
+    { ssr: false, loading: () => waiting("conteo de inventario") }
 )
 
 const LoanRecordDrawer = dynamic(
     () => import("@/features/treasury").then((m) => m.LoanRecordDrawer),
-    { ssr: false, loading: () => skeleton("crédito") }
+    { ssr: false, loading: () => waiting("crédito") }
 )
 
 const DeclarationRecordWizard = dynamic(
     () => import("@/features/tax").then((m) => m.DeclarationRecordWizard),
-    { ssr: false, loading: () => skeleton("declaración F29") }
+    { ssr: false, loading: () => waiting("declaración F29") }
 )
 
 const BankDrawer = dynamic(
     () => import("@/features/treasury").then((m) => m.BankDrawer),
-    { ssr: false, loading: () => skeleton("banco") }
+    { ssr: false, loading: () => waiting("banco") }
 )
 
 const PaymentMethodDrawer = dynamic(
     () => import("@/features/treasury").then((m) => m.PaymentMethodDrawer),
-    { ssr: false, loading: () => skeleton("método de pago") }
+    { ssr: false, loading: () => waiting("método de pago") }
 )
 
 const SubscriptionDrawer = dynamic(
     () => import("@/features/purchasing").then((m) => m.SubscriptionDrawer),
-    { ssr: false, loading: () => skeleton("suscripción") }
+    { ssr: false, loading: () => waiting("suscripción") }
 )
 
 const BOMRecordDrawer = dynamic(
     () => import("@/features/production").then((m) => m.BOMRecordDrawer),
-    { ssr: false, loading: () => skeleton("lista de materiales") }
+    { ssr: false, loading: () => waiting("lista de materiales") }
 )
 
 const BudgetRecordEditor = dynamic(
     () => import("@/features/finance").then((m) => m.BudgetRecordEditor),
-    { ssr: false, loading: () => skeleton("presupuesto") }
+    { ssr: false, loading: () => waiting("presupuesto") }
 )
 
 const ProductByIdDrawer = dynamic(
     () => import("@/features/inventory").then((m) => m.ProductByIdDrawer),
-    { ssr: false, loading: () => skeleton("producto") }
+    { ssr: false, loading: () => waiting("producto") }
 )
 
 const ProductDrawer = dynamic(
     () => import("@/features/inventory").then((m) => m.ProductDrawer),
-    { ssr: false, loading: () => skeleton("producto") }
+    { ssr: false, loading: () => waiting("producto") }
 )
 
 const CategoryDrawer = dynamic(
     () => import("@/features/inventory").then((m) => m.CategoryDrawer),
-    { ssr: false, loading: () => skeleton("categoría") }
+    { ssr: false, loading: () => waiting("categoría") }
 )
 
 const WarehouseDrawer = dynamic(
     () => import("@/features/inventory").then((m) => m.WarehouseDrawer),
-    { ssr: false, loading: () => skeleton("bodega") }
+    { ssr: false, loading: () => waiting("bodega") }
 )
 
 const UoMDrawer = dynamic(
     () => import("@/features/inventory").then((m) => m.UoMDrawer),
-    { ssr: false, loading: () => skeleton("unidad de medida") }
+    { ssr: false, loading: () => waiting("unidad de medida") }
 )
 
 const AttributeDrawer = dynamic(
     () => import("@/features/inventory").then((m) => m.AttributeDrawer),
-    { ssr: false, loading: () => skeleton("atributo") }
+    { ssr: false, loading: () => waiting("atributo") }
 )
 
 const EmployeeDrawer = dynamic(
     () => import("@/features/hr").then((m) => m.EmployeeDrawer),
-    { ssr: false, loading: () => skeleton("empleado") }
+    { ssr: false, loading: () => waiting("empleado") }
 )
 
 const AccountRecordDrawer = dynamic(
     () => import("@/features/accounting").then((m) => m.AccountRecordDrawer),
-    { ssr: false, loading: () => skeleton("cuenta contable") }
+    { ssr: false, loading: () => waiting("cuenta contable") }
 )
 
 const PayrollDetailDrawer = dynamic(
     () => import("@/features/hr").then((m) => m.PayrollDetailDrawer),
-    { ssr: false, loading: () => skeleton("liquidación") }
+    { ssr: false, loading: () => waiting("liquidación") }
 )
 
 const UserDrawer = dynamic(
     () => import("@/features/users").then((m) => m.UserDrawer),
-    { ssr: false, loading: () => skeleton("usuario") }
+    { ssr: false, loading: () => waiting("usuario") }
 )
 
 const PosTerminalDrawer = dynamic(
     () => import("@/features/sales").then((m) => m.PosTerminalDrawer),
-    { ssr: false, loading: () => skeleton("caja") }
+    { ssr: false, loading: () => waiting("caja") }
 )
 
 const ProviderDrawer = dynamic(
     () => import("@/features/treasury").then((m) => m.ProviderDrawer),
-    { ssr: false, loading: () => skeleton("proveedor de pago") }
+    { ssr: false, loading: () => waiting("proveedor de pago") }
 )
 
 const SalesOrdersDrawer = dynamic(
     () => import("@/features/pos").then((m) => m.SalesOrdersDrawer),
-    { ssr: false, loading: () => skeleton("sesión POS") }
+    { ssr: false, loading: () => waiting("sesión POS") }
 )
 
 const AbsenceDrawer = dynamic(
     () => import("@/features/hr").then((m) => m.AbsenceDrawer),
-    { ssr: false, loading: () => skeleton("inasistencia") }
+    { ssr: false, loading: () => waiting("inasistencia") }
 )
 
 const PayrollConceptDrawer = dynamic(
     () => import("@/features/settings").then((m) => m.PayrollConceptDrawer),
-    { ssr: false, loading: () => skeleton("concepto") }
+    { ssr: false, loading: () => waiting("concepto") }
 )
 const EmployeeMovementDrawer = dynamic(
     () => import("@/features/hr").then((m) => m.EmployeeMovementDrawer),
-    { ssr: false, loading: () => skeleton("movimiento") }
+    { ssr: false, loading: () => waiting("movimiento") }
 )
 
 const DeviceDrawer = dynamic(
     () => import("@/features/treasury").then((m) => m.DeviceDrawer),
-    { ssr: false, loading: () => skeleton("terminal de cobro") }
+    { ssr: false, loading: () => waiting("terminal de cobro") }
 )
 
 const PaymentDrawer = dynamic(
     () => import("@/features/treasury").then((m) => m.PaymentDrawer),
-    { ssr: false, loading: () => skeleton("pago") }
+    { ssr: false, loading: () => waiting("pago") }
 )
 
 const OrderSheet = dynamic(
     () => import("@/features/orders").then((m) => m.OrderSheet),
-    { ssr: false, loading: () => skeleton(getDomainConceptTitle('ov').toLowerCase()) }
+    { ssr: false, loading: () => waiting(getDomainConceptTitle('ov').toLowerCase()) }
 )
 
 const InvoiceSheet = dynamic(
     () => import("@/features/orders").then((m) => m.InvoiceSheet),
-    { ssr: false, loading: () => skeleton("factura") }
+    { ssr: false, loading: () => waiting("factura") }
 )
 
 const InventoryDocumentDrawer = dynamic(
     () => import("@/features/inventory/components/InventoryDocumentDrawer").then((m) => m.InventoryDocumentDrawer),
-    { ssr: false, loading: () => skeleton("documento de inventario") }
+    { ssr: false, loading: () => waiting("documento de inventario") }
 )
 
 const CashMovementDrawer = dynamic(
     () => import("@/features/treasury/components/CashMovementDrawer").then((m) => m.CashMovementDrawer),
-    { ssr: false, loading: () => skeleton("movimiento de tesorería") }
+    { ssr: false, loading: () => waiting("movimiento de tesorería") }
 )
 
 const RcvDocumentDrawer = dynamic(
     () => import("@/features/accounting").then((m) => m.RcvDocumentDrawer),
-    { ssr: false, loading: () => skeleton("documento RCV") }
+    { ssr: false, loading: () => waiting("documento RCV") }
 )
 
 const RcvImportDrawer = dynamic(
     () => import("@/features/accounting").then((m) => m.RcvImportDrawer),
-    { ssr: false, loading: () => skeleton("importación RCV") }
+    { ssr: false, loading: () => waiting("importación RCV") }
 )
 
 const FiscalMatchDrawer = dynamic(
     () => import("@/features/tax").then((m) => m.FiscalMatchDrawer),
-    { ssr: false, loading: () => skeleton("cuadre") }
+    { ssr: false, loading: () => waiting("cuadre") }
 )
 
 const TerminalSaleDrawer = dynamic(
     () => import("@/features/treasury").then((m) => m.TerminalSaleDrawer),
-    { ssr: false, loading: () => skeleton("venta de terminal de cobro") }
+    { ssr: false, loading: () => waiting("venta de terminal de cobro") }
 )
 
 const TerminalSettlementDrawer = dynamic(
     () => import("@/features/treasury").then((m) => m.TerminalSettlementDrawer),
-    { ssr: false, loading: () => skeleton("abono de terminal de cobro") }
+    { ssr: false, loading: () => waiting("abono de terminal de cobro") }
 )
 
 const TerminalSettlementAdjustmentDrawer = dynamic(
     () => import("@/features/treasury").then((m) => m.TerminalSettlementAdjustmentDrawer),
-    { ssr: false, loading: () => skeleton("ajuste de abono") }
+    { ssr: false, loading: () => waiting("ajuste de abono") }
 )
 
 const TerminalSyncRunDrawer = dynamic(
     () => import("@/features/treasury").then((m) => m.TerminalSyncRunDrawer),
-    { ssr: false, loading: () => skeleton("importación de ventas TUU") }
+    { ssr: false, loading: () => waiting("importación de ventas TUU") }
 )
 
 const CheckDrawer = dynamic(
     () => import("@/features/treasury").then((m) => m.CheckDrawer),
-    { ssr: false, loading: () => skeleton("cheque") }
+    { ssr: false, loading: () => waiting("cheque") }
 )
 
 const PartnerDrawer = dynamic(
     () => import("@/features/partners").then((m) => m.PartnerDrawer),
-    { ssr: false, loading: () => skeleton("socio") }
+    { ssr: false, loading: () => waiting("socio") }
 )
 
 const ProfitDistributionDrawer = dynamic(
     () => import("@/features/partners").then((m) => m.ProfitDistributionDrawer),
-    { ssr: false, loading: () => skeleton("distribución de resultados") }
+    { ssr: false, loading: () => waiting("distribución de resultados") }
 )
 
 const StockMoveDrawer = dynamic(
     () => import("@/features/inventory/components/StockMoveDrawer").then((m) => m.StockMoveDrawer),
-    { ssr: false, loading: () => skeleton("movimiento de stock") }
+    { ssr: false, loading: () => waiting("movimiento de stock") }
 )
 
 const GroupDrawer = dynamic(
     () => import("@/features/users").then((m) => m.GroupDrawer),
-    { ssr: false, loading: () => skeleton("grupo") }
+    { ssr: false, loading: () => waiting("grupo") }
 )
 
 // Obsolete drawers removed
@@ -349,52 +349,52 @@ const GroupDrawer = dynamic(
 
 const PurchaseCheckoutWizard = dynamic(
     () => import("@/features/purchasing").then((m) => m.PurchaseCheckoutWizard),
-    { ssr: false, loading: () => skeleton("orden de compra") }
+    { ssr: false, loading: () => waiting("orden de compra") }
 )
 
 const PurchaseReceiptDrawer = dynamic(
     () => import("@/features/purchasing/components/PurchaseReceiptDrawer").then((m) => m.PurchaseReceiptDrawer),
-    { ssr: false, loading: () => skeleton("recepción") }
+    { ssr: false, loading: () => waiting("recepción") }
 )
 
 const SaleDeliveryDrawer = dynamic(
     () => import("@/features/sales/components/SaleDeliveryDrawer").then((m) => m.SaleDeliveryDrawer),
-    { ssr: false, loading: () => skeleton("despacho") }
+    { ssr: false, loading: () => waiting("despacho") }
 )
 
 const SaleReturnDrawer = dynamic(
     () => import("@/features/sales/components/SaleReturnDrawer").then((m) => m.SaleReturnDrawer),
-    { ssr: false, loading: () => skeleton("devolución de venta") }
+    { ssr: false, loading: () => waiting("devolución de venta") }
 )
 
 const PurchaseReturnDrawer = dynamic(
     () => import("@/features/purchasing/components/PurchaseReturnDrawer").then((m) => m.PurchaseReturnDrawer),
-    { ssr: false, loading: () => skeleton("devolución de compra") }
+    { ssr: false, loading: () => waiting("devolución de compra") }
 )
 
 const StatementDetailDrawer = dynamic(
     () => import("@/features/treasury").then((m) => m.StatementDetailDrawer),
-    { ssr: false, loading: () => skeleton("estado de cuenta") }
+    { ssr: false, loading: () => waiting("estado de cuenta") }
 )
 
 const BankStatementDrawer = dynamic(
     () => import("@/features/treasury/components/BankStatementDrawer").then((m) => m.BankStatementDrawer),
-    { ssr: false, loading: () => skeleton("cartola bancaria") }
+    { ssr: false, loading: () => waiting("cartola bancaria") }
 )
 
 export const POSSessionDrawer = dynamic(
     () => import("@/features/treasury/components/POSSessionDrawer").then((m) => m.POSSessionDrawer),
-    { ssr: false, loading: () => skeleton("sesión POS") }
+    { ssr: false, loading: () => waiting("sesión POS") }
 )
 
 const F29DeclarationDrawer = dynamic(
     () => import("@/features/tax/components/F29DeclarationDrawer").then((m) => m.F29DeclarationDrawer),
-    { ssr: false, loading: () => skeleton("declaración F29") }
+    { ssr: false, loading: () => waiting("declaración F29") }
 )
 
 const AccountingPeriodDrawer = dynamic(
     () => import("@/features/tax/components/AccountingPeriodDrawer").then((m) => m.AccountingPeriodDrawer),
-    { ssr: false, loading: () => skeleton("período contable") }
+    { ssr: false, loading: () => waiting("período contable") }
 )
 
 /**

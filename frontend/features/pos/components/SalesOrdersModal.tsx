@@ -10,7 +10,7 @@ import {
     TabBar,
     BaseModal,
     DrawerScope,
-    SkeletonShell,
+    RouteLoading,
     DocumentHeaderSlotContext,
     DocumentBackAction,
     type DocumentHeaderSlots,
@@ -242,7 +242,7 @@ export function SalesOrdersModal({ open, onOpenChange, posSessionId, initialOrde
                         <div className="flex flex-1 min-h-0 flex-col">
                             {/* La lista se mantiene montada (filtros, scroll) mientras hay un documento o una entidad */}
                             <div className={documentEntry || topOverlay ? "hidden" : "flex flex-1 min-h-0 flex-col px-6 pb-4 pt-2"}>
-                                <Suspense fallback={<SkeletonShell isLoading ariaLabel="Cargando..." />}>
+                                <Suspense fallback={<RouteLoading label="Cargando ventas" />}>
                                     <SalesOrdersView
                                         viewMode={viewMode}
                                         onSelectOrder={handleRowSelect}
