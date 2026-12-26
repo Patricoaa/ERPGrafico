@@ -243,6 +243,9 @@ export function SummaryActions({ children, hint }: { children: ReactNode; hint?:
 /** Fila de botones de igual alto. `ratio` reparte el ancho (p. ej. "1:2" para Atrás / Siguiente). */
 export function SummaryActionRow({ children, ratio = "1:1" }: { children: ReactNode; ratio?: "1:1" | "1:2" }) {
     return (
-        <div className={cn("grid gap-2", ratio === "1:2" ? "grid-cols-[1fr_2fr]" : "grid-cols-2")}>{children}</div>
+        // Container query: two columns only when each button has ~12 rem; a phone or a narrow side column stacks them (P2-7).
+        <div className="@container">
+            <div className={cn("grid gap-2", ratio === "1:2" ? "grid-cols-[1fr_2fr]" : "grid-cols-1 @md:grid-cols-2")}>{children}</div>
+        </div>
     )
 }
