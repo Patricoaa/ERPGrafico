@@ -16,9 +16,9 @@ export function WorkSection() {
         <section aria-labelledby="today-work" className="space-y-3">
             <h2 id="today-work" className="text-base font-bold">Mi trabajo</h2>
             <MetricStrip label="Órdenes de trabajo de hoy">
-                <Metric label="Atrasadas" value={data?.overdue} tone={data && data.overdue > 0 ? "destructive" : "neutral"} context="En proceso, con fecha vencida" href={`${LIST}&overdue=true`} loading={isLoading} error={error} />
-                <Metric label="Para hoy" value={data?.due_today} tone={data && data.due_today > 0 ? "warning" : "neutral"} context="Vencen hoy" href={`${LIST}&due_today=true`} loading={isLoading} error={error} />
-                <Metric label="Asignadas a mí" value={data?.mine} context="Con una tarea pendiente mía o de mi grupo" href={`${LIST}&my_tasks=true`} loading={isLoading} error={error} />
+                <Metric label="Atrasadas" value={data?.overdue} tone={data && data.overdue > 0 ? "destructive" : "neutral"} context="En proceso, con fecha vencida" href={`${LIST}&v=overdue&overdue=true`} loading={isLoading} error={error} />
+                <Metric label="Para hoy" value={data?.due_today} tone={data && data.due_today > 0 ? "warning" : "neutral"} context="Vencen hoy" href={`${LIST}&v=due_today&due_today=true`} loading={isLoading} error={error} />
+                <Metric label="Asignadas a mí" value={data?.mine} context="Con una tarea pendiente mía o de mi grupo" href={`${LIST}&v=mine&my_tasks=true`} loading={isLoading} error={error} />
             </MetricStrip>
             {stages.length > 0 && (
                 <ul aria-label="Cola por etapa" className="flex flex-wrap gap-2 text-sm">

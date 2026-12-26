@@ -23,7 +23,9 @@ describe("TodayView", () => {
         m.granted = ["production.view_dashboard_production"]
         render(<TodayView />)
         expect(screen.getByRole("heading", { name: "Mi trabajo" })).toBeInTheDocument()
-        expect(screen.getByRole("link", { name: /Atrasadas/ })).toHaveAttribute("href", "/production/orders?view=list&overdue=true")
+        expect(screen.getByRole("link", { name: /Atrasadas/ })).toHaveAttribute("href", "/production/orders?view=list&v=overdue&overdue=true")
+        expect(screen.getByRole("link", { name: /Para hoy/ })).toHaveAttribute("href", "/production/orders?view=list&v=due_today&due_today=true")
+        expect(screen.getByRole("link", { name: /Asignadas a mí/ })).toHaveAttribute("href", "/production/orders?view=list&v=mine&my_tasks=true")
         expect(screen.getByRole("list", { name: "Cola por etapa" })).toHaveTextContent("Impresión")
         expect(screen.queryByRole("heading", { name: "Por facturar y caja" })).not.toBeInTheDocument()
     })
