@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.367](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.366...v0.4.367) (2026-12-26)
+
+
+### 🐛 Bug Fixes
+
+* **variantes:** disponibilidad y cambio de variante en el POS, y ficha más clara ([db8feb9](https://github.com/Patricoaa/ERPGrafico/commit/db8feb9b3dce85b9b9f90a80a47f5cb6cd0f5787))
+
+
+### 💅 Styling
+
+* **inventory:** formato de las pruebas del listado de productos ([da09e42](https://github.com/Patricoaa/ERPGrafico/commit/da09e4263935abe4720b18fc53da74154926a2a3))
+
 ### [0.4.366](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.365...v0.4.366) (2026-12-26)
 
 
