@@ -15,6 +15,12 @@ describe("Toaster", () => {
         expect(props).toMatchObject({ visibleToasts: 3, expand: false, duration: 4000 })
     })
 
+    it("deja libre la zona del pie de formularios y paneles (5 rem)", () => {
+        render(<Toaster />)
+        const props = sonner.mock.calls.at(-1)?.[0]
+        expect(props).toMatchObject({ offset: { bottom: "5rem" }, mobileOffset: { bottom: "5rem" } })
+    })
+
     it("cada pantalla puede sobrescribir la posición (el POS usa arriba a la izquierda)", () => {
         render(<Toaster position="top-left" />)
         expect(sonner.mock.calls.at(-1)?.[0]).toMatchObject({ position: "top-left" })
