@@ -7,7 +7,7 @@ import { useGlobalModals } from "@/components/providers"
 
 import { usePartners, netEquityPercentages } from "@/features/contacts"
 import { useOnOpen } from "../hooks"
-import { AnalyticsPanelContent } from "@/components/shared"
+import { AnalyticsPanelContent, ToolbarCreateButton } from "@/components/shared"
 import { Collection, useCollectionAnalytics, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
 import { usePartnerAnalyticsData } from "../hooks/usePartnerAnalyticsData"
 import { usePartnerEvolutionData } from "../hooks/usePartnerEvolutionData"
@@ -103,10 +103,11 @@ export function PartnersClientView({
                 onViewChange={onViewChange}
                 onOpen={(partner) => openEntity("contacts.partner", partner.id, partner)}
             >
-                <Collection.Toolbar
-                    action={createAction}
-                    extraActions={hasPartners ? [{ id: "transfer", icon: MoveHorizontal, label: "Transferencia", onClick: () => run({ type: "transfer" }) }] : []}
-                />
+                <Collection.Toolbar action={createAction}>
+                    {hasPartners && (
+                        <ToolbarCreateButton variant="outline" icon={MoveHorizontal} label="Transferencia" onClick={() => run({ type: "transfer" })} />
+                    )}
+                </Collection.Toolbar>
                 <Collection.View
                     table={partnerViews.table}
                     card={partnerViews.card}

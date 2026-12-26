@@ -33,16 +33,17 @@ vi.mock("../../entity-view/partner.entity", () => ({ partnerEntity: {}, partnerV
 vi.mock("../PartnerActionModal", () => ({ usePartnerActions: () => ({ run: m.run, host: null }) }))
 vi.mock("@/components/shared", () => ({
     AnalyticsPanelContent: () => null,
+    ToolbarCreateButton: ({ label, variant, onClick }: { label: string; variant?: string; onClick?: () => void }) => <button data-variant={variant} onClick={onClick}>{label}</button>,
 }))
 vi.mock("@/components/entity-view", () => {
     const Root = ({ children, onOpen, ...rest }: { children: ReactNode; onOpen: (p: { id: number }) => void } & Record<string, unknown>) => {
         m.rootProps = { ...rest, onOpen }
         return <div>{children}</div>
     }
-    const Toolbar = ({ action, extraActions = [] }: { action?: ReactNode; extraActions?: readonly { id: string; label: string; onClick?: () => void }[] }) => (
+    const Toolbar = ({ action, children }: { action?: ReactNode; children?: ReactNode }) => (
         <div role="toolbar">
+            {children}
             {action}
-            {extraActions.map((item) => <button key={item.id} aria-label={item.label} title={item.label} onClick={item.onClick} />)}
         </div>
     )
     const View = ({ emptyAction }: { emptyAction?: ReactNode }) => (
@@ -84,7 +85,9 @@ describe("PartnersClientView", () => {
     it("con socios la barra tiene Añadir y Transferencia, sin Suscripción ni Aporte", async () => {
         render(<PartnersClientView createAction={createAction} />)
         expect(screen.getByRole("button", { name: "Añadir Socio" })).toBeInTheDocument()
-        await userEvent.click(screen.getByRole("button", { name: /Transferencia/ }))
+        const transfer = screen.getByRole("button", { name: "Transferencia" })
+        expect(transfer).toHaveAttribute("data-variant", "outline")
+        await userEvent.click(transfer)
         expect(m.run).toHaveBeenCalledWith({ type: "transfer" })
         expect(screen.queryByText(/Nueva Suscripción/)).toBeNull()
         expect(screen.queryByText(/Registrar Aporte/)).toBeNull()
