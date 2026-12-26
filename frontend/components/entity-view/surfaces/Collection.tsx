@@ -804,7 +804,7 @@ function Analytics({ children }: { children: React.ReactNode }) {
             onOpenChange={ctx.setAnalyticsOpen}
             icon={BarChart3}
             title={`Analítica · ${ctx.label}`}
-            size="xl"
+            size="2xl"
             hideScrollArea
             contentClassName="overflow-hidden p-5"
         >
