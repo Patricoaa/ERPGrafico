@@ -3,13 +3,30 @@ layer: 20-contracts
 doc: component-skeleton
 status: active
 owner: frontend-team
-last_review: 2026-12-12
+last_review: 2026-12-26
 stability: contract-changes-require-ADR
 ---
 
 # Skeleton Components
 
-Controla los **estados de carga** de la aplicación. Existen tres estrategias bien delimitadas; elegir la incorrecta introduce layout shifts (CLS) o código difícil de mantener.
+Controla los **estados de carga** de la aplicación.
+
+## Regla: una región, una silueta (ADR-0247)
+
+**Solo dibuja silueta quien conoce la forma final:** el componente que muestra los datos. Las capas anteriores son neutras.
+
+| Capa | Qué muestra |
+|---|---|
+| Sesión (`AuthGuard`, `/`) | Fondo neutro con texto para lectores de pantalla |
+| Ruta (`loading.tsx`) y `Suspense` de un layout | `RouteLoading`: vacío, con un indicador discreto tras 200 ms |
+| Página | Nada propio. Es estática salvo necesidad real: `?modal=` se lee en el cliente (`useCreatePanelRoute`) |
+| Contenido principal | Import normal, no `lazy` ni `dynamic` |
+| Datos que deciden qué se dibuja (perfil, mes de cierre) | `RouteLoading label="…"` |
+| Datos de una colección | `Collection.View` (ADR-0209), con la vista preferida ya conocida |
+| Datos de otro contenido | El componente real dentro de `SkeletonShell`, con datos placeholder |
+| Gráfico dentro de una región que carga | Se monta con datos placeholder; `SkeletonShell` le pone el shimmer |
+
+Un fallo en la primera carga muestra el error con reintento, nunca «sin datos». Regiones distintas pueden terminar en momentos distintos, cada una con una sola silueta.
 
 ---
 
@@ -18,15 +35,13 @@ Controla los **estados de carga** de la aplicación. Existen tres estrategias bi
 ```
 ¿En qué momento se muestra el skeleton?
 │
-├─ Ruta nueva, sin datos previos (first load / Suspense boundary)
-│   └─ ¿Qué estructura se carga?
-│       ├─ Ruta cuyo contenido es una colección       → PageLayoutSkeleton contentType="none" (solo chrome; el cuerpo es de `Collection.View`, ADR-0209)
-│       ├─ Página completa (route `loading.tsx`)       → PageLayoutSkeleton
-│       ├─ Página con formulario                      → PageLayoutSkeleton contentType="form"
-│       ├─ Tabla de datos                             → `DataTable isLoading={true}` (skeleton de filas integrado)
-│       ├─ Tarjetas en grilla                         → CardSkeleton variant="grid"|"product"
-│       ├─ Selector de contacto en modo card          → CardSkeleton variant="contact-card"
-│       └─ Formulario                                 → PageLayoutSkeleton contentType="form"
+├─ Antes de que exista el componente que muestra los datos (sesión, ruta, layout)
+│   └─ RouteLoading (neutro)
+│
+├─ El componente existe y espera sus primeros datos
+│   ├─ Colección                                  → `isLoading` de la fuente; lo dibuja `Collection.View`
+│   ├─ Informe, panel o formulario                → SkeletonShell + el componente real con datos placeholder
+│   └─ Lista de un selector o popover             → CardSkeleton variant="product"|"compact"|"contact-card"
 │
 ├─ Datos ya visibles, el usuario filtra / pagina / mutates (refetch)
 │   └─ SkeletonShell isLoading={isFetching} + datos placeholder tipados
@@ -41,30 +56,21 @@ Controla los **estados de carga** de la aplicación. Existen tres estrategias bi
 
 ---
 
-## Estrategia 1: Wrappers estáticos (first load)
-
-Para cuando el DOM real no existe todavía. El componente dibuja una silueta estática del layout final.
+## Estrategia 1: `RouteLoading` (ruta)
 
 ```tsx
 // loading.tsx de ruta
-import { PageLayoutSkeleton } from "@/components/shared"
+import { RouteLoading } from "@/components/shared"
+
 export default function Loading() {
-    return <PageLayoutSkeleton hasTabs tabsCount={3} hasToolbar contentType="table" />
+    return <RouteLoading />
 }
 ```
 
-### Regla para `loading.tsx` de ruta
-
-- **Una región, un dueño (ADR-0209):** si el contenido de la ruta es una colección (la página renderiza una `*ClientView` con `Collection`), `loading.tsx` dibuja **solo chrome** (`PageLayoutSkeleton hasToolbar contentType="none"`, con `hasTabs` si la página tiene pestañas). El cuerpo de datos lo dibuja `Collection.View`, con la silueta de la vista ya resuelta (`?view=` o preferencia guardada); `loading.tsx` no recibe `searchParams` y no puede acertarla.
-- Next aplica el `loading.tsx` del ancestro más cercano: una ruta con colección bajo un módulo cuyo `loading.tsx` declara cuerpo se sombrea con su propia hoja solo de chrome. Un `loading.tsx` de módulo con rutas mixtas no debe declarar cuerpo.
-- **Las fronteras ancestras también cuentan.** Un `loading.tsx` envuelve la página y lo que hay debajo, no el `layout.tsx` de su mismo segmento: al navegar entre módulos, mientras llega el layout del módulo destino se ve el `loading.tsx` del dashboard (`app/(dashboard)/loading.tsx`) o del módulo. Por eso esos archivos son solo chrome; si declararan cuerpo mostrarían una silueta que no coincide con la página que llega (medido: tarjetas en cada cambio de módulo).
-- Las rutas sin colección (formularios, informes, detalle) conservan su `contentType`.
-- Un test guardia (`lib/__tests__/loading-collection-chrome.contract.test.ts`) lo exige, sin lista de excepciones.
-
-Las rutas usan `PageLayoutSkeleton` en sus archivos `loading.tsx`. `AppShellSkeleton` (sidebar + topbar completo) está disponible como fallback de último recurso para un `loading.tsx` de raíz absoluta — actualmente no hay ninguno en uso.
-
-- **Sin padding exterior duplicado (ADR-0183):** dentro de un módulo, `loading.tsx` se renderiza dentro del `<PageContainer>` del `layout.tsx`, por lo que `PageLayoutSkeleton` (y cualquier fallback de `<Suspense>` dentro del layout) **no** añade `p-4` exterior ni modifica los márgenes de `PageContainer` (`p-8 pt-6`).
-- En rutas raíz fuera de un layout de módulo (`frontend/app/(dashboard)/loading.tsx`), el propio `loading.tsx` envuelve a `PageLayoutSkeleton` en `<PageContainer>` para igualar la geometría de `DashboardPageClient`.
+- Next aplica el `loading.tsx` del ancestro más cercano, y al cambiar de módulo se ve el del dashboard mientras llega el layout. Todos son neutros, así que ninguno puede contradecir a la página que llega.
+- Un segmento nuevo solo necesita el suyo si tiene páginas dinámicas bajo un layout propio. No se crea para rutas que solo redirigen.
+- El margen exterior lo pone el `PageContainer` del layout: `RouteLoading` no añade padding.
+- Lo comprueba `lib/__tests__/route-loading.contract.test.ts`. Única excepción: `app/pos/loading.tsx`, sin revisar.
 
 ---
 
@@ -243,7 +249,7 @@ Cuando `isLoading=true`, `SkeletonShell` aplica `aria-busy="true"` + `aria-live=
 
 Todos los componentes del catálogo se importan **exclusivamente** desde el barrel:
 ```tsx
-import { SkeletonShell, CardSkeleton, PageLayoutSkeleton, LoadingFallback } from "@/components/shared"
+import { SkeletonShell, CardSkeleton, RouteLoading, LoadingFallback } from "@/components/shared"
 ```
 Nunca importar directamente desde `@/components/ui/skeleton`.
 
@@ -273,7 +279,7 @@ Nunca importar directamente desde `@/components/ui/skeleton`.
 | prop | type | default | notas |
 |------|------|---------|-------|
 | `isLoading` | `boolean` | **obligatorio** | Activa shimmer + `aria-busy` |
-| `children` | `ReactNode` | **obligatorio** | El DOM real a "congelar" |
+| `children` | `ReactNode` | — | El DOM real a "congelar". Pásalo siempre: sin hijos dibuja barras genéricas, un uso en retirada (ADR-0247) |
 | `className` | `string` | — | Clase del wrapper |
 | `ariaLabel` | `string` | `'Cargando…'` | Label anunciado al activarse |
 
@@ -281,26 +287,15 @@ Cuando `isLoading=false` no renderiza ningún wrapper — devuelve `children` di
 
 ---
 
-### Familia `PageLayoutSkeleton`
-
-Wrappers de alto nivel para rutas completas. Usar en `loading.tsx`.
-
-#### `PageLayoutSkeleton`
+### `RouteLoading`
 
 | prop | type | default | notas |
 |------|------|---------|-------|
-| `hasTabs` | `boolean` | `false` | Incluye `PageTabsSkeleton` |
-| `tabsCount` | `number` | `3` | Cantidad de pestañas |
-| `hasToolbar` | `boolean` | `false` | Incluye `ToolbarSkeleton` |
-| `contentType` | `'table' \| 'card' \| 'form' \| 'custom' \| 'none'` | `'table'` | Contenido del cuerpo. `'none'` dibuja solo el chrome (pestañas y barra): para rutas cuyo contenido es una colección, cuyo cuerpo lo dibuja `Collection.View` (ADR-0209) |
-| `children` | `ReactNode` | — | Reemplaza el body cuando `contentType='custom'` |
+| `label` | `string` | `'Cargando página'` | Texto para lectores de pantalla |
 
-#### Sub-componentes (no usar directamente en `loading.tsx`)
+Lleva `role="status"`. El indicador visible aparece tras 200 ms y no gira con `prefers-reduced-motion`.
 
-- `PageHeaderSkeleton` — barra superior con icono + título
-- `PageTabsSkeleton` — barra de pestañas
-- `ToolbarSkeleton` — barra de búsqueda + botones de acción
-- `AppShellSkeleton` — shell completo (sidebar + topbar + contenido); disponible como fallback de raíz, actualmente sin uso en `loading.tsx`
+> La familia `PageLayoutSkeleton` (`AppShellSkeleton`, `PageHeaderSkeleton`, `PageTabsSkeleton`, `ToolbarSkeleton`) **no existe**: se retiró con ADR-0247.
 
 ---
 
@@ -330,7 +325,6 @@ Esta regla está aplicada por ESLint (`no-restricted-imports` en `eslint.config.
 
 ## Accesibilidad
 
-- Todos los wrappers compuestos (`DataTable` skeleton rows, `CardSkeleton`, `PageLayoutSkeleton`, `AppShellSkeleton`) llevan `role="status"` + `aria-label`.
-- Los sub-componentes (`PageTabsSkeleton`, `ToolbarSkeleton`, `PageHeaderSkeleton`) **no** llevan `role="status"` para evitar regiones live anidadas.
+- Todos los wrappers compuestos (`DataTable` skeleton rows, `CardSkeleton`, `RouteLoading`) llevan `role="status"` + `aria-label`.
 - `SkeletonShell` usa `aria-busy="true"` + `aria-live="polite"` cuando activo.
 - `prefers-reduced-motion: reduce` desactiva todas las animaciones shimmer (`animation: none; opacity: 0.5`). Definido en `globals.css`.

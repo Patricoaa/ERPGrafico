@@ -84,11 +84,8 @@ describe("Layout y margen único de páginas (ADR-0183)", () => {
         expect(offenders).toEqual([])
     })
 
-    it("PageLayoutSkeleton y TreasuryFallback no añaden padding exterior duplicado", () => {
-        const skeletons = readFileSync(join(FRONTEND_ROOT, "components/shared/LayoutSkeletons.tsx"), "utf8")
-        expect(skeletons).not.toMatch(/<div className="p-4 space-y-4">/)
-
-        const treasuryLayout = readFileSync(join(FRONTEND_ROOT, "app/(dashboard)/treasury/layout.tsx"), "utf8")
-        expect(treasuryLayout).not.toMatch(/<div className="space-y-4 p-4">/)
+    it("RouteLoading no añade padding exterior: lo pone PageContainer", () => {
+        const loading = readFileSync(join(FRONTEND_ROOT, "components/shared/RouteLoading.tsx"), "utf8")
+        expect(loading).not.toMatch(/\bp[xytblr]?-\d/)
     })
 })

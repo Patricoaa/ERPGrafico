@@ -7,18 +7,12 @@ import { buildMetadataFromTab } from "@/lib/navigation-helpers"
 const tabConfig = getOperacionesSubTab("methods")
 export const metadata: Metadata = tabConfig ? buildMetadataFromTab(tabConfig) : { title: "Métodos de Pago | ERPGrafico" }
 
-interface PageProps {
-  searchParams: Promise<{ modal?: string }>
-}
-
-export default async function OperacionesMethodsPage({ searchParams }: PageProps) {
-  const { modal } = await searchParams
-  const modalOpen = modal === "new"
+export default function OperacionesMethodsPage() {
   const action = <ToolbarCreateButton label="Nuevo Método" href="/treasury/operaciones/methods?modal=new" />
 
   return (
     <>
-      <TreasuryAccountsClientView activeTab="methods" externalOpen={modalOpen} createAction={action} />
+      <TreasuryAccountsClientView activeTab="methods" createAction={action} />
     </>
   )
 }

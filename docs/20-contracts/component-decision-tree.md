@@ -143,7 +143,7 @@ graph TD
 - **`EntityDrawer`** (`@/features/_shared`, [contrato](./component-entity-drawer.md), ADR-0170): **todo drawer que muestra una entidad** (crear, ver o editar un registro). Elegir el arquetipo (`catalog`, `master`, `record`, `ledger`; los documentos usan `DocumentSheet`); el marco pone cabecera, ⋮, modo según permiso y política, riel y pie.
 - **`Drawer`**: Superficie modal que se despliega desde los bordes de la página. Compatible con **formularios CRUD** (create/edit) y subvistas de datos (tablas, históricos, libros mayores). Preserva el contexto visual de la página subyacente. Para formularios, usar `side="left"` y dimensionar según la tabla en [component-drawer.md](./component-drawer.md).
 - **`EntityDetailPage`**: ~~Shell de página completa para rutas `[id]`.~~ **Eliminado (T-95).** Las rutas `[id]` redirigen server-side a `<list_url>?selected={id}` per ADR-0020. Ver [list-modal-edit-pattern.md](./list-modal-edit-pattern.md).
-- **Skeletons (`SkeletonShell`, `CardSkeleton`, `PageLayoutSkeleton`)**: Úsalos durante el renderizado inicial y las transiciones asíncronas para evitar el salto de layout (CLS). El skeleton de tablas está integrado en `Collection.*` (`isLoading` de la fuente) y, en el sistema congelado, en `DataTable` (`isLoading` + `skeletonRows`).
+- **Skeletons (`SkeletonShell`, `CardSkeleton`)**: solo dibuja la carga quien conoce la forma final; sesión y ruta son neutras (`RouteLoading`, ADR-0247). Úsalos durante el renderizado inicial y las transiciones asíncronas para evitar el salto de layout (CLS). El skeleton de tablas está integrado en `Collection.*` (`isLoading` de la fuente) y, en el sistema congelado, en `DataTable` (`isLoading` + `skeletonRows`).
 
 
 ## 5. Formularios y Surfaces

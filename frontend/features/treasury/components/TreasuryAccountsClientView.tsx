@@ -23,11 +23,10 @@ import { useRouter, usePathname, useSearchParams } from "next/navigation"
 
 interface TreasuryAccountsClientViewProps {
     activeTab: string
-    externalOpen?: boolean
     createAction?: React.ReactNode
 }
 
-export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProps> = ({ activeTab, externalOpen, createAction }) => {
+export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProps> = ({ activeTab, createAction }) => {
     const query = useCollectionQuery(treasuryAccountEntity, { sorting: "client" })
     const { search, groupBy } = query
     const { accounts, isLoading, isRefetching, isError, refetch } = useTreasuryAccounts({ filters: query.params })
@@ -40,6 +39,7 @@ export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProp
     const router = useRouter()
     const pathname = usePathname()
     const searchParams = useSearchParams()
+    const externalOpen = searchParams.get("modal") === "new"
 
 
     const handleCloseModal = () => {
@@ -114,7 +114,7 @@ export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProp
             <TabsContent value="banks" className="mt-0 outline-none flex-1 min-h-0 flex flex-col">
                 <FadeIn className="h-full">
                     <BankCenterClientView
-                        externalOpen={isBankModalOpen || (activeTab === "banks" && !!externalOpen)}
+                        externalOpen={isBankModalOpen || (activeTab === "banks" && externalOpen)}
                         onOpenChange={(open) => {
                             if (!open) {
                                 handleCloseModal()
@@ -130,7 +130,7 @@ export const TreasuryAccountsClientView: React.FC<TreasuryAccountsClientViewProp
             <TabsContent value="methods" className="mt-0 outline-none flex-1 min-h-0 flex flex-col">
                 <FadeIn className="h-full">
                     <PaymentMethodClientView
-                        externalOpen={isMethodModalOpen || (activeTab === "methods" && !!externalOpen)}
+                        externalOpen={isMethodModalOpen || (activeTab === "methods" && externalOpen)}
                         onOpenChange={(open) => {
                             if (!open) {
                                 handleCloseModal()

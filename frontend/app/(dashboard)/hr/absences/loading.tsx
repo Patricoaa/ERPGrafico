@@ -1,10 +1,5 @@
-import { PageLayoutSkeleton } from "@/components/shared"
+import { RouteLoading } from "@/components/shared"
 
 export default function HRAbsencesLoading() {
-    return (
-        <PageLayoutSkeleton
-            hasToolbar
-            contentType="none"
-        />
-    )
+    return <RouteLoading />
 }

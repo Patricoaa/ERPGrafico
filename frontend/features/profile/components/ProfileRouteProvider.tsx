@@ -1,7 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { SkeletonShell, StaleDataBanner } from "@/components/shared"
+import { RouteLoading, StaleDataBanner } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { ProfileProvider } from "../context/ProfileProvider"
 import { useProfile } from "../hooks/useProfile"
@@ -13,21 +13,23 @@ import { useProfile } from "../hooks/useProfile"
 export function ProfileRouteProvider({ children }: { children: ReactNode }) {
     const { data: profile, isLoading, isError, refetch } = useProfile()
 
+    if (isLoading) return <RouteLoading label="Cargando perfil" />
+
+    if (!profile) {
+        return (
+            <div className="flex flex-col items-center justify-center gap-4 py-16">
+                <p className="text-sm text-muted-foreground">No se pudo cargar el perfil. Intenta nuevamente.</p>
+                <Button type="button" variant="outline" onClick={() => refetch()}>
+                    Reintentar
+                </Button>
+            </div>
+        )
+    }
+
     return (
-        <SkeletonShell isLoading={isLoading} ariaLabel="Cargando perfil">
-            {!profile ? (
-                <div className="flex flex-col items-center justify-center gap-4 py-16">
-                    <p className="text-sm text-muted-foreground">No se pudo cargar el perfil. Intenta nuevamente.</p>
-                    <Button type="button" variant="outline" onClick={() => refetch()}>
-                        Reintentar
-                    </Button>
-                </div>
-            ) : (
-                <ProfileProvider profile={profile}>
-                    {isError && <StaleDataBanner onRetry={() => refetch()} className="mb-4" />}
-                    {children}
-                </ProfileProvider>
-            )}
-        </SkeletonShell>
+        <ProfileProvider profile={profile}>
+            {isError && <StaleDataBanner onRetry={() => refetch()} className="mb-4" />}
+            {children}
+        </ProfileProvider>
     )
 }

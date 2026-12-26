@@ -23,13 +23,13 @@ const CashMovementModal = lazy(() => import("./CashMovementModal"))
 const DEFAULT_PAGE = { pageIndex: 0, pageSize: 50 }
 
 interface TreasuryMovementsClientViewProps {
-    externalOpen?: boolean
     createAction?: React.ReactNode
 }
 
-export function TreasuryMovementsClientView({ externalOpen, createAction }: TreasuryMovementsClientViewProps) {
+export function TreasuryMovementsClientView({ createAction }: TreasuryMovementsClientViewProps) {
     const { openEntity } = useGlobalModalActions()
     const searchParams = useSearchParams()
+    const externalOpen = searchParams.get("modal") === "new"
     const router = useRouter()
     const pathname = usePathname()
 

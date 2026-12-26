@@ -21,12 +21,10 @@ import { AttributeValuesProvider } from "./AttributeValuesSummary"
 import { AttributeDrawer } from "./AttributeDrawer"
 
 interface AttributesClientViewProps {
-    externalOpen?: boolean
-    onExternalOpenChange?: (open: boolean) => void
     createAction?: React.ReactNode
 }
 
-export function AttributesClientView({ externalOpen, onExternalOpenChange, createAction }: AttributesClientViewProps) {
+export function AttributesClientView({ createAction }: AttributesClientViewProps) {
     const query = useCollectionQuery(attributeEntity, { sorting: "client" })
     const { search } = query
     const {
@@ -44,7 +42,7 @@ export function AttributesClientView({ externalOpen, onExternalOpenChange, creat
         { rowTone: (r) => (r.is_active ? null : "muted"), sorting: query.sorting, groupBy: query.groupBy, pagination: query.groupBy ? { mode: "none" } : { mode: "client" } },
     )
 
-    const panel = useCreatePanelRoute({ external: { open: externalOpen, onOpenChange: onExternalOpenChange } })
+    const panel = useCreatePanelRoute()
     const { openEntity } = useGlobalModals()
 
 

@@ -9,12 +9,14 @@ const m = vi.hoisted(() => ({
     run: vi.fn(),
     openEntity: vi.fn(),
     rootProps: {} as Record<string, unknown>,
+    search: "",
+    useOnOpen: vi.fn(),
 }))
 
 vi.mock("next/navigation", () => ({
     usePathname: () => "/finances/partners/composition",
     useRouter: () => ({ replace: vi.fn() }),
-    useSearchParams: () => new URLSearchParams(),
+    useSearchParams: () => new URLSearchParams(m.search),
 }))
 vi.mock("@/components/providers", () => ({
     useGlobalModals: () => ({ openEntity: m.openEntity }),
@@ -23,7 +25,7 @@ vi.mock("@/features/contacts", () => ({
     usePartners: () => ({ partners: m.partners, isLoading: false, isFetching: false, refetch: vi.fn(), error: null }),
     netEquityPercentages: () => ({}),
 }))
-vi.mock("../../hooks", () => ({ useOnOpen: vi.fn() }))
+vi.mock("../../hooks", () => ({ useOnOpen: m.useOnOpen }))
 vi.mock("../../hooks/usePartnerAnalyticsData", () => ({ usePartnerAnalyticsData: () => ({}) }))
 vi.mock("../../hooks/usePartnerEvolutionData", () => ({ usePartnerEvolutionData: () => ({}) }))
 vi.mock("../partnerAnalyticsScreen", () => ({ buildPartnerAnalyticsScreen: () => ({}) }))
@@ -66,10 +68,19 @@ beforeEach(() => {
     m.run.mockClear()
     m.openEntity.mockClear()
     m.rootProps = {}
+    m.search = ""
+    m.useOnOpen.mockReset()
     m.partners = [{ id: 7, name: "Ana Socia" }]
 })
 
 describe("PartnersClientView", () => {
+    it("abre «Añadir Socio» con ?modal=new y el contacto de la URL (ADR-0247: se lee en el cliente)", () => {
+        m.search = "modal=new&contact=9"
+        m.useOnOpen.mockImplementationOnce((open: boolean, onOpen: () => void) => { if (open) onOpen() })
+        render(<PartnersClientView createAction={createAction} />)
+        expect(m.run).toHaveBeenCalledWith({ type: "add-partner", contactId: 9 })
+    })
+
     it("con socios la barra tiene Añadir y Transferencia, sin Suscripción ni Aporte", async () => {
         render(<PartnersClientView createAction={createAction} />)
         expect(screen.getByRole("button", { name: "Añadir Socio" })).toBeInTheDocument()
