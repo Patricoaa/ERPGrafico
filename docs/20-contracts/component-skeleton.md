@@ -73,7 +73,7 @@ export default function Loading() {
 - Next aplica el `loading.tsx` del ancestro más cercano, y al cambiar de módulo se ve el del dashboard mientras llega el layout. Todos son neutros, así que ninguno puede contradecir a la página que llega.
 - Un segmento nuevo solo necesita el suyo si tiene páginas dinámicas bajo un layout propio. No se crea para rutas que solo redirigen.
 - El margen exterior lo pone el `PageContainer` del layout: `RouteLoading` no añade padding.
-- Lo comprueba `lib/__tests__/route-loading.contract.test.ts`. Única excepción: `app/pos/loading.tsx`, sin revisar.
+- Lo comprueba `lib/__tests__/route-loading.contract.test.ts`.
 
 ---
 
@@ -296,6 +296,16 @@ Lleva `role="status"`. El indicador visible aparece tras 200 ms y no gira con `p
 > La familia `PageLayoutSkeleton` (`AppShellSkeleton`, `PageHeaderSkeleton`, `PageTabsSkeleton`, `ToolbarSkeleton`) **no existe**: se retiró con ADR-0247.
 
 ---
+
+### Contenido que espera sus datos
+
+`{datos && <Panel />}` como hijo de `SkeletonShell` lo deja sin forma y pinta un bloque genérico. Un control lo impide
+(`lib/__tests__/skeleton-shell-children.contract.test.ts`). Dos salidas:
+
+- **La forma se conoce** (ajustes, pestañas de caja): `<Panel datos={datos ?? PLACEHOLDER} />`.
+- **La forma depende del registro** (cuadre fiscal, recepción, perfil): `RouteLoading` y, con los datos, el panel.
+
+`DrawerFrame` y `EntityDrawer` hacen lo segundo mientras llega el registro, salvo que se les pase `loadingContent`.
 
 ### `RecordLoading`
 

@@ -7,7 +7,7 @@ import { es } from "date-fns/locale"
 import { Activity, Brain, CheckCircle2, Download, Trash2, Wand2 } from "lucide-react"
 import { toast } from "sonner"
 import { useConfirmStatement } from "@/features/treasury"
-import { ActionConfirmModal, BaseModal, DocumentActionsMenu, EmptyState, SkeletonShell, SubmitButton, type DocumentActionItem } from "@/components/shared"
+import { ActionConfirmModal, BaseModal, DocumentActionsMenu, EmptyState, RouteLoading, SubmitButton, type DocumentActionItem } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useConfirmAction } from "@/hooks/useConfirmAction"
@@ -116,40 +116,40 @@ export function ReconciliationWorkbenchModal({ statementId, onClose }: Reconcili
                     </div>
                 )}
             >
-                <SkeletonShell isLoading={statementQuery.isLoading} ariaLabel="Cargando mesa de conciliación">
-                    {statement ? (
-                        <ReconciliationPanel
-                            statementId={statementId}
-                            treasuryAccountId={statement.treasury_account}
-                            tool={tool}
-                            onToolClose={() => setTool(null)}
-                            idleFooter={
-                                <>
-                                    <p className="text-xs text-muted-foreground">
-                                        {!isDraft
-                                            ? "Cartola confirmada"
-                                            : canConfirm
-                                                ? "Todas las líneas están conciliadas o excluidas"
-                                                : pending === null ? "Cargando líneas…" : `Faltan ${pending} líneas por conciliar o excluir`}
-                                    </p>
-                                    {isDraft && (
-                                        <SubmitButton
-                                            onClick={() => confirmAction.requestConfirm()}
-                                            loading={confirmAction.isConfirming}
-                                            disabled={!canConfirm}
-                                            icon={CheckCircle2}
-                                            className="ml-auto bg-success hover:bg-success/90"
-                                        >
-                                            {confirmAction.isConfirming ? "Finalizando…" : "Confirmar cartola"}
-                                        </SubmitButton>
-                                    )}
-                                </>
-                            }
-                        />
-                    ) : (
-                        <EmptyState context="generic" title="Cartola no disponible" description="No pudimos cargar la cartola. Cierra la mesa e inténtalo nuevamente." />
-                    )}
-                </SkeletonShell>
+                {statementQuery.isLoading ? (
+                    <RouteLoading label="Cargando mesa de conciliación" />
+                ) : statement ? (
+                    <ReconciliationPanel
+                        statementId={statementId}
+                        treasuryAccountId={statement.treasury_account}
+                        tool={tool}
+                        onToolClose={() => setTool(null)}
+                        idleFooter={
+                            <>
+                                <p className="text-xs text-muted-foreground">
+                                    {!isDraft
+                                        ? "Cartola confirmada"
+                                        : canConfirm
+                                            ? "Todas las líneas están conciliadas o excluidas"
+                                            : pending === null ? "Cargando líneas…" : `Faltan ${pending} líneas por conciliar o excluir`}
+                                </p>
+                                {isDraft && (
+                                    <SubmitButton
+                                        onClick={() => confirmAction.requestConfirm()}
+                                        loading={confirmAction.isConfirming}
+                                        disabled={!canConfirm}
+                                        icon={CheckCircle2}
+                                        className="ml-auto bg-success hover:bg-success/90"
+                                    >
+                                        {confirmAction.isConfirming ? "Finalizando…" : "Confirmar cartola"}
+                                    </SubmitButton>
+                                )}
+                            </>
+                        }
+                    />
+                ) : (
+                    <EmptyState context="generic" title="Cartola no disponible" description="No pudimos cargar la cartola. Cierra la mesa e inténtalo nuevamente." />
+                )}
             </BaseModal>
 
             <ActionConfirmModal

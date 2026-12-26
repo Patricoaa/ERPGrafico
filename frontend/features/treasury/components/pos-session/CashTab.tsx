@@ -13,6 +13,12 @@ import { AmountCell, GRID_LEFT } from "./shared"
 
 const num = (value: number | string | undefined | null) => Number(value ?? 0)
 
+/** Datos de relleno mientras carga el cálculo: la silueta es la propia pestaña (ADR-0247). */
+const REPORT_PLACEHOLDER: POSReportData = {
+    session_id: 0, opening_balance: 0, total_cash_sales: 0, total_card_sales: 0, total_transfer_sales: 0,
+    total_credit_sales: 0, total_check_sales: 0, total_sales: 0, expected_cash: 0,
+}
+
 interface CashTabProps {
     session: POSSession
     overview: POSSessionOverview | undefined
@@ -25,67 +31,66 @@ interface CashTabProps {
  */
 export function CashTab({ session, overview }: CashTabProps) {
     const { openEntity } = useGlobalModals()
-    const { data, isLoading } = usePOSSessionSummary<POSReportData>(session.id)
+    const { data: loaded, isLoading } = usePOSSessionSummary<POSReportData>(session.id)
+    const data = loaded ?? REPORT_PLACEHOLDER
     const closing = overview?.closing ?? null
     const own = session.cash_movements ?? []
     const collection = useEntityCollection(treasuryMovementEntity, { rows: own }, { pagination: { mode: "client", pageSize: 10 } })
 
     return (
-        <SkeletonShell isLoading={isLoading || !data} ariaLabel="Cargando movimientos de tesorería" className="flex flex-1 min-h-0 flex-col">
-            {data && (
-                <div className="flex flex-1 min-h-0 flex-col gap-8">
-                    <section aria-label="Comparativa de efectivo" className="shrink-0">
-                        <MetricStrip label="Comparativa de efectivo">
-                            <Metric label="Esperado" value={formatCurrency(Number(data.expected_cash))} context="Calculado a partir de las operaciones" lead={Coins} />
-                            <Metric label="Contado" value={closing?.counted_cash != null ? formatCurrency(Number(closing.counted_cash)) : "—"} context={closing?.counted_cash != null ? "Registrado en el arqueo" : session.closed_at ? "Sin arqueo" : "Pendiente de arqueo"} lead={CheckCheck} />
-                            <Metric label="Diferencia" value={closing?.difference != null ? formatCurrency(Number(closing.difference)) : "—"} context="Contado − esperado" lead={Scale} tone={closing?.difference == null || Number(closing.difference) === 0 ? "success" : "destructive"} />
-                        </MetricStrip>
-                    </section>
+        <SkeletonShell isLoading={isLoading || !loaded} ariaLabel="Cargando movimientos de tesorería" className="flex flex-1 min-h-0 flex-col">
+            <div className="flex flex-1 min-h-0 flex-col gap-8">
+                <section aria-label="Comparativa de efectivo" className="shrink-0">
+                    <MetricStrip label="Comparativa de efectivo">
+                        <Metric label="Esperado" value={formatCurrency(Number(data.expected_cash))} context="Calculado a partir de las operaciones" lead={Coins} />
+                        <Metric label="Contado" value={closing?.counted_cash != null ? formatCurrency(Number(closing.counted_cash)) : "—"} context={closing?.counted_cash != null ? "Registrado en el arqueo" : session.closed_at ? "Sin arqueo" : "Pendiente de arqueo"} lead={CheckCheck} />
+                        <Metric label="Diferencia" value={closing?.difference != null ? formatCurrency(Number(closing.difference)) : "—"} context="Contado − esperado" lead={Scale} tone={closing?.difference == null || Number(closing.difference) === 0 ? "success" : "destructive"} />
+                    </MetricStrip>
+                </section>
 
-                    <section aria-label="Cálculo del saldo" className="shrink-0 space-y-4">
-                        <Section.Header spaced title="Cálculo del saldo" icon={Calculator} />
-                        <DocumentFieldGrid className={GRID_LEFT} fields={balanceFields(data)} />
-                    </section>
+                <section aria-label="Cálculo del saldo" className="shrink-0 space-y-4">
+                    <Section.Header spaced title="Cálculo del saldo" icon={Calculator} />
+                    <DocumentFieldGrid className={GRID_LEFT} fields={balanceFields(data)} />
+                </section>
 
-                    <section aria-label="Movimientos de tesorería" className="flex flex-1 min-h-0 flex-col gap-4">
-                        <Section.Header spaced title="Movimientos de tesorería" icon={Banknote} className="shrink-0" />
-                        {own.length === 0 ? (
-                            <p className="text-xs text-muted-foreground">Sin movimientos de tesorería asociados a esta sesión.</p>
-                        ) : (
-                            <Collection.Root
-                                collection={collection}
-                                label="Movimientos de tesorería de la sesión"
-                                onOpen={(movement) => openEntity("treasury.treasurymovement", movement.id)}
-                            >
-                                <Collection.View table={posSessionMovementViews.table} />
-                            </Collection.Root>
-                        )}
-                    </section>
-
-                    {(data.out_of_session_movements?.length ?? 0) > 0 && (
-                        <section aria-label="Fuera de la sesión" className="shrink-0 space-y-4">
-                            <Section.Header spaced title="Fuera de la sesión" icon={AlertTriangle} />
-                            <DocumentFieldGrid
-                                className={GRID_LEFT}
-                                fields={(data.out_of_session_movements ?? []).map((mv) => ({
-                                    label: `${mv.event === "ANNULMENT" ? "Anulación " : ""}${mv.display_id}${mv.document ? ` · ${mv.document}` : ""}`,
-                                    value: (
-                                        <span className="flex flex-col">
-                                            <AmountCell value={mv.amount} isExpense={mv.direction === "OUT"} />
-                                            {(mv.reason || mv.notes || mv.created_by_name) && (
-                                                <span className="text-muted-foreground">
-                                                    {[mv.created_by_name, mv.reason || mv.notes].filter(Boolean).join(" — ")}
-                                                </span>
-                                            )}
-                                        </span>
-                                    ),
-                                    span: 2 as const,
-                                }))}
-                            />
-                        </section>
+                <section aria-label="Movimientos de tesorería" className="flex flex-1 min-h-0 flex-col gap-4">
+                    <Section.Header spaced title="Movimientos de tesorería" icon={Banknote} className="shrink-0" />
+                    {own.length === 0 ? (
+                        <p className="text-xs text-muted-foreground">Sin movimientos de tesorería asociados a esta sesión.</p>
+                    ) : (
+                        <Collection.Root
+                            collection={collection}
+                            label="Movimientos de tesorería de la sesión"
+                            onOpen={(movement) => openEntity("treasury.treasurymovement", movement.id)}
+                        >
+                            <Collection.View table={posSessionMovementViews.table} />
+                        </Collection.Root>
                     )}
-                </div>
-            )}
+                </section>
+
+                {(data.out_of_session_movements?.length ?? 0) > 0 && (
+                    <section aria-label="Fuera de la sesión" className="shrink-0 space-y-4">
+                        <Section.Header spaced title="Fuera de la sesión" icon={AlertTriangle} />
+                        <DocumentFieldGrid
+                            className={GRID_LEFT}
+                            fields={(data.out_of_session_movements ?? []).map((mv) => ({
+                                label: `${mv.event === "ANNULMENT" ? "Anulación " : ""}${mv.display_id}${mv.document ? ` · ${mv.document}` : ""}`,
+                                value: (
+                                    <span className="flex flex-col">
+                                        <AmountCell value={mv.amount} isExpense={mv.direction === "OUT"} />
+                                        {(mv.reason || mv.notes || mv.created_by_name) && (
+                                            <span className="text-muted-foreground">
+                                                {[mv.created_by_name, mv.reason || mv.notes].filter(Boolean).join(" — ")}
+                                            </span>
+                                        )}
+                                    </span>
+                                ),
+                                span: 2 as const,
+                            }))}
+                        />
+                    </section>
+                )}
+            </div>
         </SkeletonShell>
     )
 }

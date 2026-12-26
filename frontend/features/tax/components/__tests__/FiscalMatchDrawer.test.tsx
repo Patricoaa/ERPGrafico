@@ -554,7 +554,7 @@ describe("FiscalMatchDrawer", () => {
         m.group = undefined
         m.isLoading = true
         const first = renderDrawer(1)
-        expect(screen.getByLabelText("Cargando cuadre")).toBeInTheDocument()
+        expect(screen.getByText("Cargando cuadre")).toBeInTheDocument()
         first.unmount()
 
         m.isLoading = false

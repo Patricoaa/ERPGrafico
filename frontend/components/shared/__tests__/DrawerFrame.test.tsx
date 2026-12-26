@@ -11,9 +11,9 @@ describe("DrawerFrame (ADR-0170)", () => {
         expect(screen.getByText("cuerpo")).toBeInTheDocument()
     })
 
-    it("mientras carga muestra el skeleton y no el cuerpo", () => {
+    it("mientras carga espera en neutro y no muestra el cuerpo", () => {
         render(<DrawerFrame {...base} isLoading><p>cuerpo</p></DrawerFrame>)
-        expect(screen.getByLabelText("Cargando ficha")).toBeInTheDocument()
+        expect(screen.getByText("Cargando ficha")).toBeInTheDocument()
         expect(screen.queryByText("cuerpo")).toBeNull()
     })
 

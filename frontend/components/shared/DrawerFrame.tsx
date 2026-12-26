@@ -5,6 +5,7 @@ import { getErrorMessage } from "@/lib/errors"
 import { cn } from "@/lib/utils"
 import { Banner } from "./Banner"
 import { Drawer, type DrawerProps } from "./Drawer"
+import { RouteLoading } from "./RouteLoading"
 import { SkeletonShell } from "./SkeletonShell"
 
 export interface DrawerFrameProps {
@@ -25,7 +26,7 @@ export interface DrawerFrameProps {
     loadingLabel: string
     /** Start of the error sentence, e.g. «No se pudo cargar el documento». */
     errorLabel: string
-    /** Custom skeleton blocks; default is the bare shell. */
+    /** Skeleton with the shape of the body; without it the wait is neutral (ADR-0247). */
     loadingContent?: ReactNode
     /** Above the body, below the header (e.g. the lock banner). */
     banner?: ReactNode
@@ -45,7 +46,9 @@ export function DrawerFrame({
 }: DrawerFrameProps) {
     let content: ReactNode
     if (isLoading) {
-        content = <SkeletonShell isLoading ariaLabel={loadingLabel} className="flex-1 space-y-4 p-6">{loadingContent}</SkeletonShell>
+        content = loadingContent
+            ? <SkeletonShell isLoading ariaLabel={loadingLabel} className="flex-1 space-y-4 p-6">{loadingContent}</SkeletonShell>
+            : <RouteLoading label={loadingLabel} />
     } else if (error) {
         content = <Banner tone="destructive" className="m-6">{errorLabel}: {getErrorMessage(error)}</Banner>
     } else {

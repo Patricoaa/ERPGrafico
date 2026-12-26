@@ -2,7 +2,7 @@
 import { formatCurrency } from "@/lib/money"
 import { parseDateOnly } from "@/lib/utils"
 
-import { BaseModal, EmptyState, PeriodPicker, SkeletonShell } from '@/components/shared'
+import { BaseModal, EmptyState, PeriodPicker, RouteLoading } from '@/components/shared'
 import { datesOf, periodOf, presetsOf } from '@/lib/date-presets'
 
 import { useState, useMemo } from "react"
@@ -119,85 +119,83 @@ export function SubscriptionHistoryModal({ subscriptionId, open, onOpenChange }:
                 description={data ? `${data.product_name} | ${data.supplier_name}` : undefined}
             >
                 <div className="flex flex-col h-full overflow-visible">
-                    {(!open || !subscriptionId) ? null : (
-                        <SkeletonShell isLoading={loading} ariaLabel="Cargando historial de suscripción">
-                            {!data ? (
-                                <div className="flex-1 flex items-center justify-center py-20">
-                                    <p className="text-muted-foreground">Error al cargar datos.</p>
-                                </div>
-                            ) : (
-                                <TabBar
-                                    value={activeTab}
-                                    onValueChange={setActiveTab}
-                                    orientation="horizontal"
-                                    items={[
-                                        { value: "historial", label: "Historial de Costos", icon: History },
-                                        { value: "orders", label: "Órdenes de Compra (OCS)", icon: FileText },
-                                        { value: "notes", label: "Notas de Crédito / Débito", icon: Receipt }
-                                    ]}
-                                    className="flex-1 overflow-visible"
-                                >
-                                    <div className="flex-1 overflow-auto p-6 scrollbar-thin">
+                    {!subscriptionId ? null : loading ? (
+                        <RouteLoading label="Cargando historial de suscripción" />
+                    ) : !data ? (
+                        <div className="flex-1 flex items-center justify-center py-20">
+                            <p className="text-muted-foreground">Error al cargar datos.</p>
+                        </div>
+                    ) : (
+                        <TabBar
+                            value={activeTab}
+                            onValueChange={setActiveTab}
+                            orientation="horizontal"
+                            items={[
+                                { value: "historial", label: "Historial de Costos", icon: History },
+                                { value: "orders", label: "Órdenes de Compra (OCS)", icon: FileText },
+                                { value: "notes", label: "Notas de Crédito / Débito", icon: Receipt }
+                            ]}
+                            className="flex-1 overflow-visible"
+                        >
+                            <div className="flex-1 overflow-auto p-6 scrollbar-thin">
 
-                                        {/* HISTORIAL TAB */}
-                                        <TabBarContent value="historial" className="mt-0 space-y-6">
-                                            <div className="space-y-4">
-                                                <MetricStrip label="Resumen de la suscripción">
-                                                    <Metric label="Último Precio" value={formatCurrency(data.price_history[0]?.unit_cost || 0)} />
-                                                    <Metric label="OCS Totales" value={data.orders.length} unit="documentos" />
-                                                    <Metric label="Estado Actual" health={{ status: "SUCCESS", label: "ACTIVA" }} />
-                                                </MetricStrip>
+                                {/* HISTORIAL TAB */}
+                                <TabBarContent value="historial" className="mt-0 space-y-6">
+                                    <div className="space-y-4">
+                                        <MetricStrip label="Resumen de la suscripción">
+                                            <Metric label="Último Precio" value={formatCurrency(data.price_history[0]?.unit_cost || 0)} />
+                                            <Metric label="OCS Totales" value={data.orders.length} unit="documentos" />
+                                            <Metric label="Estado Actual" health={{ status: "SUCCESS", label: "ACTIVA" }} />
+                                        </MetricStrip>
 
-                                                <div className="flex justify-end">
-                                                    <PeriodPicker name="Período del gráfico" placeholder="Todo el historial" value={periodOf(dateRange)} presets={CHART_PERIOD_PRESETS} align="end" onChange={(period) => setDateRange(period ? datesOf(period) : undefined)} />
-                                                </div>
-                                            </div>
-
-                                            <div className="surface-panel h-[400px] w-full p-6 shadow-card">
-                                                <BarChart
-                                                    data={filteredPriceHistory as unknown as { date: string; unit_cost: number }[]}
-                                                    keys={["unit_cost"]}
-                                                    indexBy="date"
-                                                    tooltipFormat="currency"
-                                                    axisBottom={{
-                                                        tickSize: 0,
-                                                        tickPadding: 10,
-                                                        format: (v: string) => format(parseDateOnly(v.split('T')[0]), 'MMM d', { locale: es }),
-                                                    }}
-                                                    axisLeft={{
-                                                        tickSize: 0,
-                                                        tickPadding: 10,
-                                                        format: (v: number) => formatCurrency(v),
-                                                    }}
-                                                />
-                                            </div>
-                                            {filteredPriceHistory.length === 0 && (
-                                                <EmptyState
-                                                    context="search"
-                                                    variant="compact"
-                                                    title="Sin datos"
-                                                    description="No hay datos para el periodo seleccionado."
-                                                />
-                                            )}
-                                        </TabBarContent>
-
-                                        {/* ORDERS TAB */}
-                                        <TabBarContent value="orders" className="mt-0">
-                                            <div className="surface-panel shadow-card overflow-hidden">
-                                                <OrderTable orders={data.orders} />
-                                            </div>
-                                        </TabBarContent>
-
-                                        {/* NOTES TAB */}
-                                        <TabBarContent value="notes" className="mt-0">
-                                            <div className="surface-panel shadow-card overflow-hidden">
-                                                <NoteTable notes={data.notes} />
-                                            </div>
-                                        </TabBarContent>
+                                        <div className="flex justify-end">
+                                            <PeriodPicker name="Período del gráfico" placeholder="Todo el historial" value={periodOf(dateRange)} presets={CHART_PERIOD_PRESETS} align="end" onChange={(period) => setDateRange(period ? datesOf(period) : undefined)} />
+                                        </div>
                                     </div>
-                                </TabBar>
-                            )}
-                        </SkeletonShell>
+
+                                    <div className="surface-panel h-[400px] w-full p-6 shadow-card">
+                                        <BarChart
+                                            data={filteredPriceHistory as unknown as { date: string; unit_cost: number }[]}
+                                            keys={["unit_cost"]}
+                                            indexBy="date"
+                                            tooltipFormat="currency"
+                                            axisBottom={{
+                                                tickSize: 0,
+                                                tickPadding: 10,
+                                                format: (v: string) => format(parseDateOnly(v.split('T')[0]), 'MMM d', { locale: es }),
+                                            }}
+                                            axisLeft={{
+                                                tickSize: 0,
+                                                tickPadding: 10,
+                                                format: (v: number) => formatCurrency(v),
+                                            }}
+                                        />
+                                    </div>
+                                    {filteredPriceHistory.length === 0 && (
+                                        <EmptyState
+                                            context="search"
+                                            variant="compact"
+                                            title="Sin datos"
+                                            description="No hay datos para el periodo seleccionado."
+                                        />
+                                    )}
+                                </TabBarContent>
+
+                                {/* ORDERS TAB */}
+                                <TabBarContent value="orders" className="mt-0">
+                                    <div className="surface-panel shadow-card overflow-hidden">
+                                        <OrderTable orders={data.orders} />
+                                    </div>
+                                </TabBarContent>
+
+                                {/* NOTES TAB */}
+                                <TabBarContent value="notes" className="mt-0">
+                                    <div className="surface-panel shadow-card overflow-hidden">
+                                        <NoteTable notes={data.notes} />
+                                    </div>
+                                </TabBarContent>
+                            </div>
+                        </TabBar>
                     )}
                 </div>
             </BaseModal>

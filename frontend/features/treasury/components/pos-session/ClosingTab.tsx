@@ -6,7 +6,17 @@ import { Button } from "@/components/ui/button"
 import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
 import { formatCurrency } from "@/lib/money"
 import type { POSSession, POSSessionOverview } from "../../types"
-import { AmountCell, GRID_LEFT, dateTime } from "./shared"
+import { AmountCell, GRID_LEFT, OVERVIEW_PLACEHOLDER, dateTime } from "./shared"
+
+/** Un cierre sin diferencias, para que la silueta tenga las filas que siempre aparecen. */
+const CLOSING_OVERVIEW_PLACEHOLDER: POSSessionOverview = {
+    ...OVERVIEW_PLACEHOLDER,
+    closing: {
+        closed_at: "2026-01-01T12:00:00Z", closed_by_id: null, closed_by_name: "Responsable", expected_cash: 0,
+        counted_cash: 0, difference: 0, result: "MATCH", notes: "", notes_author: null, notes_at: "2026-01-01T12:00:00Z",
+        adjustment: null, withdrawal: null, left_in_box: 0,
+    },
+}
 
 interface ClosingTabProps {
     session: POSSession
@@ -18,51 +28,54 @@ interface ClosingTabProps {
  * Cómo terminó la sesión y si lo declarado coincide con lo esperado. «Coincide» compara importes;
  * no equivale a «revisado» por un supervisor (el sistema no registra esa revisión).
  */
-export function ClosingTab({ session, overview, isLoading }: ClosingTabProps) {
-    const closing = overview?.closing ?? null
+export function ClosingTab({ session, overview: loaded, isLoading }: ClosingTabProps) {
+    const overview = loaded ?? CLOSING_OVERVIEW_PLACEHOLDER
+    const closing = overview.closing
     const { openEntity } = useGlobalModals()
     // La diferencia de efectivo ya se explica en «Arqueo de efectivo»; aquí van las demás incidencias.
-    const otherAlerts = (overview?.alerts ?? []).filter((a) => a.code !== "CASH_DIFFERENCE")
+    const otherAlerts = overview.alerts.filter((a) => a.code !== "CASH_DIFFERENCE")
 
     if (!session.closed_at) {
         return <EmptyState variant="compact" icon={ClipboardCheck} title="La sesión sigue abierta" description="El cierre aparecerá aquí cuando se cierre la sesión." />
     }
 
+    if (!closing) {
+        return <EmptyState variant="compact" icon={ClipboardCheck} title="Sin datos del cierre" description="La sesión está cerrada, pero no tiene un arqueo registrado." />
+    }
+
     return (
-        <SkeletonShell isLoading={isLoading || !overview} ariaLabel="Cargando cierre de la sesión">
-            {overview && closing && (
-                <div className="space-y-8">
-                    <MetricStrip label="Contexto del cierre">
-                        <Metric label="Cerrada por" value={closing.closed_by_name ?? "—"} context={`${dateTime(closing.closed_at)} · ${overview.timezone}`} lead={UserCheck} />
-                        <Metric label="Resultado" value={closing.result === null ? "Sin arqueo" : closing.result === "MATCH" ? "Coincide" : "Con diferencia"} context={closing.difference != null ? `Diferencia ${formatCurrency(Number(closing.difference))}` : undefined} lead={closing.result === "DIFFERENCE" ? AlertTriangle : CheckCircle2} tone={closing.result === "DIFFERENCE" ? "destructive" : closing.result === "MATCH" ? "success" : "neutral"} />
-                        <Metric label="Incidencias" value={otherAlerts.length} context={otherAlerts.length > 0 ? otherAlerts.map((a) => a.message).join(" ") : "Sin otras incidencias"} lead={ListChecks} tone={otherAlerts.length > 0 ? "warning" : "success"} />
-                    </MetricStrip>
+        <SkeletonShell isLoading={isLoading || !loaded} ariaLabel="Cargando cierre de la sesión">
+            <div className="space-y-8">
+                <MetricStrip label="Contexto del cierre">
+                    <Metric label="Cerrada por" value={closing.closed_by_name ?? "—"} context={`${dateTime(closing.closed_at)} · ${overview.timezone}`} lead={UserCheck} />
+                    <Metric label="Resultado" value={closing.result === null ? "Sin arqueo" : closing.result === "MATCH" ? "Coincide" : "Con diferencia"} context={closing.difference != null ? `Diferencia ${formatCurrency(Number(closing.difference))}` : undefined} lead={closing.result === "DIFFERENCE" ? AlertTriangle : CheckCircle2} tone={closing.result === "DIFFERENCE" ? "destructive" : closing.result === "MATCH" ? "success" : "neutral"} />
+                    <Metric label="Incidencias" value={otherAlerts.length} context={otherAlerts.length > 0 ? otherAlerts.map((a) => a.message).join(" ") : "Sin otras incidencias"} lead={ListChecks} tone={otherAlerts.length > 0 ? "warning" : "success"} />
+                </MetricStrip>
 
-                    <section aria-label="Arqueo de efectivo" className="space-y-4">
-                        <Section.Header spaced title="Arqueo de efectivo" icon={Banknote} />
-                        <DocumentFieldGrid className={GRID_LEFT} fields={cashCount(overview, openEntity)} />
-                    </section>
+                <section aria-label="Arqueo de efectivo" className="space-y-4">
+                    <Section.Header spaced title="Arqueo de efectivo" icon={Banknote} />
+                    <DocumentFieldGrid className={GRID_LEFT} fields={cashCount(overview, openEntity)} />
+                </section>
 
-                    <section aria-label="Cobros por método" className="space-y-4">
-                        <Section.Header spaced title="Cobros por método" icon={Scale} />
-                        <DocumentFieldGrid className={GRID_LEFT} fields={otherMethods(overview)} />
-                    </section>
+                <section aria-label="Cobros por método" className="space-y-4">
+                    <Section.Header spaced title="Cobros por método" icon={Scale} />
+                    <DocumentFieldGrid className={GRID_LEFT} fields={otherMethods(overview)} />
+                </section>
 
-                    <section aria-label="Observaciones del cierre" className="space-y-4">
-                        <Section.Header spaced title="Observaciones del cierre" icon={MessageSquareText} />
-                        {closing.notes ? (
-                            <div className="space-y-1">
-                                <p className="whitespace-pre-line text-xs text-foreground">{closing.notes}</p>
-                                <p className="text-3xs text-muted-foreground">
-                                    {closing.notes_author ?? "—"} · <span className="tabular-nums">{dateTime(closing.notes_at)}</span> ({overview.timezone})
-                                </p>
-                            </div>
-                        ) : (
-                            <p className="text-xs text-muted-foreground">Sin observaciones registradas.</p>
-                        )}
-                    </section>
-                </div>
-            )}
+                <section aria-label="Observaciones del cierre" className="space-y-4">
+                    <Section.Header spaced title="Observaciones del cierre" icon={MessageSquareText} />
+                    {closing.notes ? (
+                        <div className="space-y-1">
+                            <p className="whitespace-pre-line text-xs text-foreground">{closing.notes}</p>
+                            <p className="text-3xs text-muted-foreground">
+                                {closing.notes_author ?? "—"} · <span className="tabular-nums">{dateTime(closing.notes_at)}</span> ({overview.timezone})
+                            </p>
+                        </div>
+                    ) : (
+                        <p className="text-xs text-muted-foreground">Sin observaciones registradas.</p>
+                    )}
+                </section>
+            </div>
         </SkeletonShell>
     )
 }

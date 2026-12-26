@@ -107,3 +107,31 @@ describe("POSSession sales tab", () => {
         expect(screen.getByText(/Cobrado \$11\.000 de \$13\.000/)).toBeInTheDocument()
     })
 })
+
+describe("POSSession: silueta de carga (ADR-0247)", () => {
+    const shell = () => document.querySelector("[aria-busy='true']")
+
+    it("el resumen espera con sus propias secciones, sin poder usarse", () => {
+        render(<SummaryTab session={session} overview={undefined} isLoading onGoTab={vi.fn()} />)
+        expect(shell()).toHaveAttribute("inert")
+        expect(shell()).toHaveTextContent("Media de Orden de Venta")
+        expect(shell()).toHaveTextContent("Cobros por métodos")
+    })
+
+    it("el cierre espera con el arqueo y no dice que faltan datos", () => {
+        render(<ClosingTab session={session} overview={undefined} isLoading />)
+        expect(shell()).toHaveTextContent("Arqueo de efectivo")
+        expect(screen.queryByText("Sin datos del cierre")).not.toBeInTheDocument()
+    })
+
+    it("una sesión cerrada sin arqueo lo dice en vez de quedar en blanco", () => {
+        render(<ClosingTab session={session} overview={{ ...overview, closing: null }} isLoading={false} />)
+        expect(screen.getByText("Sin datos del cierre")).toBeInTheDocument()
+    })
+
+    it("en ventas las cifras esperan aparte y la tabla no dice que está vacía", () => {
+        render(<SalesTab overview={undefined} isLoading />)
+        expect(shell()).toHaveTextContent("Ventas netas")
+        expect(screen.queryByText("Sin ventas en esta sesión")).not.toBeInTheDocument()
+    })
+})

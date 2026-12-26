@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button"
 import { Banner, DocumentFieldGrid, EntityBadge, SkeletonShell, Metric, MetricStrip, type DocumentField, Section } from "@/components/shared"
 import type { POSSession, POSSessionOverview } from "../../types"
 import { formatCurrency, formatPercent } from "@/lib/money"
-import { AmountCell, GRID_LEFT, dateTime, formatDuration, type SessionTab } from "./shared"
+import { AmountCell, GRID_LEFT, OVERVIEW_PLACEHOLDER, dateTime, formatDuration, type SessionTab } from "./shared"
 
 const TAB_LABEL: Partial<Record<SessionTab, string>> = { closing: "Ir al cierre", sales: "Ver ventas" }
 
@@ -20,45 +20,44 @@ interface SummaryTabProps {
  * Resumen ejecutivo: excepciones primero, luego indicadores, responsables y cobros netos por
  * método. No repite las tablas de las otras pestañas: dirige a ellas.
  */
-export function SummaryTab({ session, overview, isLoading, onGoTab }: SummaryTabProps) {
+export function SummaryTab({ session, overview: loaded, isLoading, onGoTab }: SummaryTabProps) {
+    const overview = loaded ?? OVERVIEW_PLACEHOLDER
     return (
-        <SkeletonShell isLoading={isLoading || !overview} ariaLabel="Cargando resumen de la sesión">
-            {overview && (
-                <div className="space-y-8">
-                    {overview.alerts.length > 0 && (
-                        <section aria-label="Alertas" className="space-y-2">
-                            {overview.alerts.map((alert) => (
-                                <Banner
-                                    key={alert.code}
-                                    tone={alert.severity === "destructive" ? "destructive" : "warning"}
-                                    bleed="lg"
-                                    title={alert.code === "CASH_DIFFERENCE" ? "Diferencia de caja" : "Cobros pendientes"}
-                                    value={alert.amount !== undefined ? <AmountCell value={alert.amount} signed /> : undefined}
-                                    actions={
-                                        <Button type="button" size="sm" variant="outline" onClick={() => onGoTab(alert.tab)}>
-                                            {TAB_LABEL[alert.tab] ?? "Ver detalle"}
-                                        </Button>
-                                    }
-                                >
-                                    {alert.message}
-                                </Banner>
-                            ))}
-                        </section>
-                    )}
-
-                    <IndicatorCards session={session} overview={overview} />
-
-                    <section aria-label="Información operativa" className="space-y-4">
-                        <Section.Header spaced title="Información operativa" icon={Info} />
-                        <DocumentFieldGrid className={GRID_LEFT} fields={operational(session, overview)} />
+        <SkeletonShell isLoading={isLoading || !loaded} ariaLabel="Cargando resumen de la sesión">
+            <div className="space-y-8">
+                {overview.alerts.length > 0 && (
+                    <section aria-label="Alertas" className="space-y-2">
+                        {overview.alerts.map((alert) => (
+                            <Banner
+                                key={alert.code}
+                                tone={alert.severity === "destructive" ? "destructive" : "warning"}
+                                bleed="lg"
+                                title={alert.code === "CASH_DIFFERENCE" ? "Diferencia de caja" : "Cobros pendientes"}
+                                value={alert.amount !== undefined ? <AmountCell value={alert.amount} signed /> : undefined}
+                                actions={
+                                    <Button type="button" size="sm" variant="outline" onClick={() => onGoTab(alert.tab)}>
+                                        {TAB_LABEL[alert.tab] ?? "Ver detalle"}
+                                    </Button>
+                                }
+                            >
+                                {alert.message}
+                            </Banner>
+                        ))}
                     </section>
+                )}
 
-                    <section aria-label="Cobros por métodos" className="space-y-4">
-                        <Section.Header spaced title="Cobros por métodos" icon={Wallet} />
-                        <CollectionsBar collections={overview.collections} />
-                    </section>
-                </div>
-            )}
+                <IndicatorCards session={session} overview={overview} />
+
+                <section aria-label="Información operativa" className="space-y-4">
+                    <Section.Header spaced title="Información operativa" icon={Info} />
+                    <DocumentFieldGrid className={GRID_LEFT} fields={operational(session, overview)} />
+                </section>
+
+                <section aria-label="Cobros por métodos" className="space-y-4">
+                    <Section.Header spaced title="Cobros por métodos" icon={Wallet} />
+                    <CollectionsBar collections={overview.collections} />
+                </section>
+            </div>
         </SkeletonShell>
     )
 }

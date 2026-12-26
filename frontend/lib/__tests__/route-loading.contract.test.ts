@@ -21,15 +21,12 @@ const read = (file: string) => readFileSync(file, "utf8")
 const rel = (file: string) => path.relative(frontend, file).split(path.sep).join("/")
 const appFiles = (name: string) => walk(path.join(frontend, "app"), (f) => path.basename(f) === name)
 
-/** The POS draws its own full screen and was not part of the measurement; it stays until it is reviewed. */
-const PENDING = ["app/pos/loading.tsx"]
-
 describe("neutral layers before the content (ADR-0247)", () => {
     it("every loading.tsx renders RouteLoading and nothing else", () => {
         const files = appFiles("loading.tsx")
         expect(files.length).toBeGreaterThan(20)
         const offenders = files.filter((f) => !/return <RouteLoading \/>/.test(read(f)) || /Skeleton/.test(read(f))).map(rel)
-        expect(offenders).toEqual(PENDING)
+        expect(offenders).toEqual([])
     })
 
     it("no layout draws a skeleton", () => {

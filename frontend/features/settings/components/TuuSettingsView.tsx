@@ -34,6 +34,12 @@ const UNIT_OPTIONS = [
     { value: "DAYS", label: "Días" },
 ]
 
+/** Datos de relleno mientras carga: la silueta es el propio formulario (ADR-0247). */
+const SYNC_SETTINGS_PLACEHOLDER: TerminalSyncSettings = {
+    id: 0, enabled: true, run_hour: 3, interval_value: 1, interval_unit: "DAYS", lookback_days: 7,
+    history_start_date: null, max_retries: 3, retry_delay_minutes: 5, last_run: null,
+}
+
 function toFormValues(settings: TerminalSyncSettings): TerminalSyncSettingsFormValues {
     return {
         enabled: settings.enabled,
@@ -249,7 +255,7 @@ function TerminalSyncSection({ onNavigate }: { onNavigate?: () => void }) {
     }
     return (
         <SkeletonShell isLoading={isLoading || !settings} ariaLabel="Cargando configuración del terminal de cobro">
-            {settings && <TerminalSyncSettingsPanel settings={settings} onNavigate={onNavigate} />}
+            <TerminalSyncSettingsPanel settings={settings ?? SYNC_SETTINGS_PLACEHOLDER} onNavigate={onNavigate} />
         </SkeletonShell>
     )
 }
