@@ -105,7 +105,7 @@ export function AddChargeModal({
                     {numericAmount > 0 && (
                         <Metric
                             label="Monto"
-                            value={<MoneyDisplay amount={numericAmount} currency={currency} />}
+                            value={<MoneyDisplay showColor={false} amount={numericAmount} currency={currency} />}
                         />
                     )}
                     <LabeledInput

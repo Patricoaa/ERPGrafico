@@ -329,7 +329,7 @@ export function TreasuryAccountWizard({ open, onOpenChange, onSuccess, defaultBa
                             />
                             <Section.Row variant="stat" title="Uso" value={USAGE_CARDS.find((u) => u.value === usage)?.label ?? "—"} />
                             {accountType === "CREDIT_CARD" && creditLimit && (
-                                <Section.Row variant="stat" title="Cupo Total" value={<MoneyDisplay amount={Number(creditLimit)} />} />
+                                <Section.Row variant="stat" title="Cupo Total" value={<MoneyDisplay showColor={false} amount={Number(creditLimit)} />} />
                             )}
                         </Section>
                     </div>

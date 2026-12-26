@@ -86,10 +86,10 @@ export function PurchaseProcessSummarySidebar({
                         <p className="text-3xs font-semibold">
                             {paymentData.method ? (methodLabels[paymentData.method] || paymentData.method) : 'Crédito'}
                         </p>
-                        <MoneyDisplay amount={paymentData.amount} className="text-3xs font-bold" />
+                        <MoneyDisplay showColor={false} amount={paymentData.amount} className="text-3xs font-bold" />
                         {paymentData.pendingDebt !== undefined && paymentData.pendingDebt > 0 && (
                             <div className="text-3xs text-warning-text font-semibold flex items-center gap-1">
-                                Deuda: <MoneyDisplay amount={paymentData.pendingDebt} inline />
+                                Deuda: <MoneyDisplay showColor={false} amount={paymentData.pendingDebt} inline />
                             </div>
                         )}
                     </div>
@@ -121,10 +121,10 @@ export function PurchaseProcessSummarySidebar({
                         <p className="text-3xs font-semibold">
                             {paymentData.method ? (methodLabels[paymentData.method] || paymentData.method) : 'Crédito'}
                         </p>
-                        <MoneyDisplay amount={paymentData.amount} className="text-3xs font-bold" />
+                        <MoneyDisplay showColor={false} amount={paymentData.amount} className="text-3xs font-bold" />
                         {paymentData.pendingDebt !== undefined && paymentData.pendingDebt > 0 && (
                             <div className="text-3xs text-warning-text font-semibold flex items-center gap-1">
-                                Deuda: <MoneyDisplay amount={paymentData.pendingDebt} inline />
+                                Deuda: <MoneyDisplay showColor={false} amount={paymentData.pendingDebt} inline />
                             </div>
                         )}
                     </div>

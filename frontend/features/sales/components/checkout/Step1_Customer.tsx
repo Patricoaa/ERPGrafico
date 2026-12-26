@@ -65,7 +65,7 @@ export function Step1_Customer({
                                 >
                                     <span className="font-mono">{formatEntityDisplay('sales.saleorder', debt)}</span>
                                     <span className="opacity-60">
-                                        <MoneyDisplay amount={debt.balance} inline />
+                                        <MoneyDisplay showColor={false} amount={debt.balance} inline />
                                     </span>
                                     {(debt.days_overdue ?? 0) > 0 && (
                                         <span className="text-destructive font-medium ml-0.5">
@@ -84,7 +84,7 @@ export function Step1_Customer({
                 >
                     Total:{" "}
                     <span className="font-bold font-mono">
-                        <MoneyDisplay amount={pendingDebts.reduce((sum, d) => sum + Number(d.balance || 0), 0)} inline />
+                        <MoneyDisplay showColor={false} amount={pendingDebts.reduce((sum, d) => sum + Number(d.balance || 0), 0)} inline />
                     </span>
                 </Banner>
             )}

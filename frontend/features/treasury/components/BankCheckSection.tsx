@@ -45,7 +45,7 @@ export function BankCheckSection({ data, bankId }: Props) {
                                     <div className="flex items-center gap-2 min-w-0">
                                         <span className="text-xs font-semibold font-mono">N° {chk.check_number}</span>
                                     </div>
-                                    <MoneyDisplay amount={chk.amount} className="text-sm font-medium" />
+                                    <MoneyDisplay showColor={false} amount={chk.amount} className="text-sm font-medium" />
                                 </div>
 
                                 <div className="flex items-center gap-3 text-3xs text-muted-foreground">

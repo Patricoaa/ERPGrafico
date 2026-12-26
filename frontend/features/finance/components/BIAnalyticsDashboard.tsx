@@ -251,7 +251,7 @@ export const BIAnalyticsDashboard: React.FC<BIAnalyticsDashboardProps> = ({ date
                     <div className="space-y-4 flex-1">
                         <Metric
                             label="Cuentas por Pagar (Facturas Pendientes)"
-                            value={<MoneyDisplay amount={billing.ap_total} />}
+                            value={<MoneyDisplay showColor={false} amount={billing.ap_total} />}
                             tone="destructive"
                         />
 
@@ -261,7 +261,7 @@ export const BIAnalyticsDashboard: React.FC<BIAnalyticsDashboardProps> = ({ date
                                 {(purchasing.top_suppliers || []).slice(0, 3).map((s, i) => (
                                     <div key={i} className="flex justify-between items-center text-sm">
                                         <span className="truncate pr-2">{s.name}</span>
-                                        <span className="tabular-nums"><MoneyDisplay amount={s.amount} weight="semibold" /></span>
+                                        <span className="tabular-nums"><MoneyDisplay showColor={false} amount={s.amount} weight="semibold" /></span>
                                     </div>
                                 ))}
                                 {(!purchasing.top_suppliers || purchasing.top_suppliers.length === 0) && (
@@ -323,12 +323,12 @@ export const BIAnalyticsDashboard: React.FC<BIAnalyticsDashboardProps> = ({ date
                     <div className="space-y-4 flex-1">
                         <Metric
                             label="Monto Pendiente"
-                            value={<MoneyDisplay amount={billing.ar_total} />}
+                            value={<MoneyDisplay showColor={false} amount={billing.ar_total} />}
                             tone="info"
                         />
                         <Metric
                             label="Facturado en el Período"
-                            value={<MoneyDisplay amount={sales.invoiced_period} />}
+                            value={<MoneyDisplay showColor={false} amount={sales.invoiced_period} />}
                             tone="neutral"
                         />
                     </div>

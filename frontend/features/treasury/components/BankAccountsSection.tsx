@@ -79,7 +79,7 @@ export function BankAccountsSection({ data, bankId }: BankAccountsSectionProps) 
                                                 </span>
                                             )}
                                             <span>
-                                                <MoneyDisplay amount={acc.current_balance} className="text-xs font-medium tabular-nums" />
+                                                <MoneyDisplay showColor={false} amount={acc.current_balance} className="text-xs font-medium tabular-nums" />
                                             </span>
                                             <span className="font-semibold text-muted-foreground">
                                                 Disp. <MoneyDisplay amount={available} className="text-xs font-medium tabular-nums" showColor={available >= 0} />

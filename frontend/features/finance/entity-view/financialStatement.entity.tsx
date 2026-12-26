@@ -75,7 +75,7 @@ function StatementVarianceCell({ value }: ValueRenderProps<"statementVariance">)
     const { balance, comp, direction } = value
     if (balance === 0 && comp === 0) return null
     const variance = balance - comp
-    const pct = value.percentage !== undefined ? value.percentage.toFixed(1) : comp !== 0 ? ((variance / Math.abs(comp)) * 100).toFixed(1) : null
+    const pct = value.percentage ?? (comp !== 0 ? (variance / Math.abs(comp)) * 100 : null)
     const good = variance === 0 ? null : (variance > 0) === (direction === "higher-is-better")
     const Icon = variance > 0 ? TrendingUp : TrendingDown
     return (
@@ -84,7 +84,7 @@ function StatementVarianceCell({ value }: ValueRenderProps<"statementVariance">)
                 {variance !== 0 && <Icon className="size-3" aria-hidden />}
                 <MoneyDisplay amount={variance} showColor={false} inline />
             </span>
-            {pct && <span className="font-mono text-3xs text-muted-foreground">{pct}%</span>}
+            {pct !== null && <span className="font-mono text-3xs text-muted-foreground">{formatPercent(pct)}</span>}
         </div>
     )
 }

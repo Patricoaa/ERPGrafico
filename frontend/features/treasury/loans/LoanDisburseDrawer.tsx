@@ -129,7 +129,7 @@ export function LoanDisburseDrawer({ open, onOpenChange, loan, onSuccess }: Prop
                         </div>
                         <div className="text-xs">
                             Capital:&nbsp;
-                            <MoneyDisplay amount={parseFloat(loan.principal)} />
+                            <MoneyDisplay showColor={false} amount={parseFloat(loan.principal)} />
                             {' · '}
                             Plazo: {loan.term_months} meses
                         </div>

@@ -43,13 +43,13 @@ export function LoanInstallmentReadonlyModal({ installment, loanDisplayId, loanC
         >
             <div className="space-y-4">
                 <Section title="Montos Pagados" icon={Coins}>
-                    <Section.Row variant="stat" title="Capital" value={<MoneyDisplay amount={parseFloat(installment.principal_amount)} />} />
-                    <Section.Row variant="stat" title="Interés" value={<MoneyDisplay amount={parseFloat(installment.interest_amount)} />} />
-                    <Section.Row variant="stat" title="Seguro" value={<MoneyDisplay amount={parseFloat(installment.insurance_amount)} />} />
+                    <Section.Row variant="stat" title="Capital" value={<MoneyDisplay showColor={false} amount={parseFloat(installment.principal_amount)} />} />
+                    <Section.Row variant="stat" title="Interés" value={<MoneyDisplay showColor={false} amount={parseFloat(installment.interest_amount)} />} />
+                    <Section.Row variant="stat" title="Seguro" value={<MoneyDisplay showColor={false} amount={parseFloat(installment.insurance_amount)} />} />
                     {parseFloat(installment.penalty_paid) > 0 && (
-                        <Section.Row variant="stat" title="Multa por mora" value={<MoneyDisplay amount={parseFloat(installment.penalty_paid)} />} />
+                        <Section.Row variant="stat" title="Multa por mora" value={<MoneyDisplay showColor={false} amount={parseFloat(installment.penalty_paid)} />} />
                     )}
-                    <Section.Row variant="stat" strong title={`Total ${loanCurrency === 'UF' ? '(UF)' : ''}`} value={<MoneyDisplay amount={parseFloat(installment.total_amount)} />} />
+                    <Section.Row variant="stat" strong title={`Total ${loanCurrency === 'UF' ? '(UF)' : ''}`} value={<MoneyDisplay showColor={false} amount={parseFloat(installment.total_amount)} />} />
                 </Section>
 
                 {installment.paid_at && (
@@ -59,7 +59,7 @@ export function LoanInstallmentReadonlyModal({ installment, loanDisplayId, loanC
                             <Section.Row variant="stat" title="UF utilizada" value={installment.uf_value_used} />
                         )}
                         {installment.clp_amount_paid && (
-                            <Section.Row variant="stat" title="Total CLP" value={<MoneyDisplay amount={parseFloat(installment.clp_amount_paid)} />} />
+                            <Section.Row variant="stat" title="Total CLP" value={<MoneyDisplay showColor={false} amount={parseFloat(installment.clp_amount_paid)} />} />
                         )}
                         {installment.payment_movement && (
                             <Section.Row variant="stat" title="Movimiento" value={`#${installment.payment_movement}`} />

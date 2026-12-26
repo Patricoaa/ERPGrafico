@@ -51,13 +51,13 @@ export function CheckingAccountCard({ account, bankName, onClick }: { account: B
             </div>
             <div>
                 <p className="text-3xs font-medium uppercase tracking-widest text-muted-foreground mb-1">Saldo de la cuenta</p>
-                <MoneyDisplay amount={account.current_balance} className="kpi-value" />
+                <MoneyDisplay showColor={false} amount={account.current_balance} className="kpi-value" />
             </div>
             {disponible != null && (
                 <div className="rounded-sm bg-info/8 px-3 py-2 space-y-0.5">
                     <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-medium text-info">Disponible</span>
-                        <MoneyDisplay amount={disponible} className="text-xs font-medium text-info tabular-nums" />
+                        <MoneyDisplay showColor={false} amount={disponible} className="text-xs font-medium text-info tabular-nums" />
                     </div>
                     <p className="text-3xs text-muted-foreground">El disponible puede incluir línea de crédito.</p>
                 </div>
@@ -90,12 +90,12 @@ export function LoanCard({ loan, bankName, onClick }: { loan: BankOverviewLoanIt
             </div>
             <div>
                 <p className="text-3xs font-medium uppercase tracking-widest text-muted-foreground mb-1">Saldo insoluto</p>
-                <MoneyDisplay amount={loan.outstanding_balance} className="kpi-value" />
+                <MoneyDisplay showColor={false} amount={loan.outstanding_balance} className="kpi-value" />
             </div>
             <div className="grid grid-cols-2 gap-x-3">
                 <div>
                     <p className="text-3xs font-medium uppercase tracking-widest text-muted-foreground">Capital</p>
-                    <MoneyDisplay amount={loan.principal} className="text-xs font-medium tabular-nums" />
+                    <MoneyDisplay showColor={false} amount={loan.principal} className="text-xs font-medium tabular-nums" />
                 </div>
                 <div>
                     <p className="text-3xs font-medium uppercase tracking-widest text-muted-foreground">Cuotas pagadas</p>
@@ -134,12 +134,12 @@ export function CreditCardCard({ account, bankName, onClick }: { account: BankAc
             </div>
             <div>
                 <p className="text-3xs font-medium uppercase tracking-widest text-muted-foreground mb-1">Disponible de la tarjeta</p>
-                <MoneyDisplay amount={available ?? 0} className="kpi-value" />
+                <MoneyDisplay showColor={false} amount={available ?? 0} className="kpi-value" />
             </div>
             <div className="flex items-end justify-between gap-2">
                 <div>
                     <p className="text-3xs font-medium uppercase tracking-widest text-muted-foreground">Cupo total</p>
-                    <MoneyDisplay amount={account.credit_limit ?? 0} className="text-xs font-medium tabular-nums" />
+                    <MoneyDisplay showColor={false} amount={account.credit_limit ?? 0} className="text-xs font-medium tabular-nums" />
                 </div>
                 {network && (
                     <span className="text-sm font-black tracking-tighter text-muted-foreground/60 italic select-none">
