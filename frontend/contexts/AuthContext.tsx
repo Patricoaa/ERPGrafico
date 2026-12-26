@@ -29,6 +29,9 @@ interface AuthContextType {
     user: User | null;
     isAuthenticated: boolean;
     isLoading: boolean;
+    /** El servidor no respondió al restaurar la sesión (429, 5xx, red): las credenciales siguen guardadas. */
+    connectionError?: boolean;
+    retrySession?: () => Promise<void>;
     login: (token: string) => Promise<void>;
     logout: () => void;
     can: (permission: string) => boolean;
@@ -42,6 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const [user, setUser] = useState<User | null>(null);
     const [isAuthenticated, setIsAuthenticated] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
+    const [connectionError, setConnectionError] = useState(false);
     // Sesión vencida con una pantalla abierta: se pide la clave en un diálogo, sin navegar (P1-16).
     const [sessionExpired, setSessionExpired] = useState(false);
     const router = useRouter();
@@ -67,6 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             if (!token) {
                 setUser(null);
                 setIsAuthenticated(false);
+                setConnectionError(false);
                 return;
             }
 
@@ -76,6 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             await viewModeReady;
             setUser(userData);
             setIsAuthenticated(true);
+            setConnectionError(false);
 
             // Automatically synchronize theme with server-persisted preference
             if (userData.theme) {
@@ -88,9 +94,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             // Only discard credentials when the server explicitly rejects them.
             // A transient network failure or 5xx must not log the user out.
             const status = axios.isAxiosError(error) ? error.response?.status : undefined;
-            if (status === 401 || status === 403) {
-                removeClientTokens();
-            }
+            const rejected = status === 401 || status === 403;
+            if (rejected) removeClientTokens();
+            setConnectionError(!rejected);
         } finally {
             setIsLoading(false);
         }
@@ -115,6 +121,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             }
             setUser(null);
             setIsAuthenticated(false);
+            setConnectionError(false);
             router.push("/login");
         };
         window.addEventListener(AUTH_UNAUTHORIZED_EVENT, handleUnauthorized);
@@ -155,6 +162,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         clearViewModePreference();
         setUser(null);
         setIsAuthenticated(false);
+        setConnectionError(false);
         router.push("/login");
     };
 
@@ -170,7 +178,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
 
     return (
-        <AuthContext.Provider value={{ user, isAuthenticated, isLoading, login, logout, can, hasPermission, updateUser }}>
+        <AuthContext.Provider value={{ user, isAuthenticated, isLoading, connectionError, retrySession: fetchUser, login, logout, can, hasPermission, updateUser }}>
             {children}
             {user && (
                 <SessionExpiredModal
