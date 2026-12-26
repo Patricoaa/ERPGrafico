@@ -540,13 +540,14 @@ Precio de venta ([ADR-0163](../10-architecture/adr/0163-precio-de-venta-como-reg
 {
   "pricing": {
     "base": { "id": "number | null", "mode": "FIXED|OPEN (producto) · INHERIT|FIXED|SURCHARGE (variante)", "gross": "decimal con IVA; en SURCHARGE es el recargo; se ignora en OPEN/INHERIT" },
-    "adjustments": [ { "id": "number | null", "name": "…", "uom": "id", "operator": "GE|GT|LE|LT|EQ|BT", "min_quantity": "…", "max_quantity": "…", "rule_type": "FIXED|PACKAGE_FIXED|DISCOUNT_PERCENTAGE", "fixed_price_gross": "…", "discount_percentage": "…", "start_date": "…", "end_date": "…", "priority": "…", "active": "boolean" } ]
+    "adjustments": [ { "id": "number | null", "name": "…", "uom": "id", "operator": "GE|GT|LE|LT|EQ|BT", "min_quantity": "…", "max_quantity": "…", "rule_type": "FIXED|PACKAGE_FIXED|DISCOUNT_PERCENTAGE", "fixed_price_gross": "…", "discount_percentage": "…", "start_date": "…", "end_date": "…", "priority": "…", "active": "boolean", "variants": "[ids] | null" } ]
   }
 }
 ```
 
 - Sin `pricing` las reglas no cambian (un PATCH de stock no las toca). Es un upsert por diferencia: el ajuste que no viene se **desactiva**, nunca se borra.
 - Errores `400` con ruta: `pricing.base.gross`, `pricing.adjustments.2.min_quantity`, `variant_updates.1.pricing.base.surcharge`. Invariantes: un vendible (no suscripción) necesita base propia o de su plantilla; con base `OPEN` no hay ajustes activos; `SURCHARGE` solo en variantes; base `FIXED` > 0; ajustes de la misma unidad con tramos idénticos, igual prioridad y vigencia → 400.
+- `adjustments[i].variants` ([ADR-0248](../10-architecture/adr/0248-reglas-de-precio-para-algunas-variantes.md)): `null` vale para todas las variantes que heredan; con ids, solo para esas, también si tienen precio propio, y le gana a una regla general sin sumar el recargo. Ausente no cambia nada. `400` si viene vacía o con una variante de otro producto.
 - `variant_updates[i]` acepta `id` y, opcionales, `name` (vacío: automático), `code`, `barcodes`, `pricing`, `can_be_sold`, `receiving_warehouse` y `preferred_supplier` (id o `null`; la bodega debe estar activa al cambiarla); una clave ausente no cambia nada y las demás se ignoran. Se guarda todo o nada con la plantilla. Dos variantes pueden intercambiar SKU o códigos en la misma operación. Una variante ajena o repetida responde `400`.
 - El bruto manda (ADR-0151): el neto de la regla se deriva con `accounting/vat.py`.
 

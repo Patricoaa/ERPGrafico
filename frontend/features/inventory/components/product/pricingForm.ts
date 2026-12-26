@@ -23,6 +23,7 @@ export interface PricingAdjustmentWrite {
     end_date: string | null
     priority: number
     active: boolean
+    variants: number[] | null
 }
 
 export interface ProductPricingWrite {
@@ -51,6 +52,7 @@ function adjustmentToForm(rule: PricingAdjustmentRead): PricingAdjustmentFormVal
         end_date: rule.end_date ?? null,
         priority: rule.priority ?? 0,
         active: rule.active ?? true,
+        variants: rule.variants ?? null,
     }
 }
 
@@ -84,6 +86,7 @@ function adjustmentPayload(rule: PricingAdjustmentFormValues): PricingAdjustment
         end_date: rule.end_date || null,
         priority: rule.priority,
         active: rule.active,
+        variants: rule.variants ?? null,
     }
 }
 

@@ -132,6 +132,8 @@ export interface PricingAdjustmentRead {
     end_date?: string | null
     priority?: number
     active?: boolean
+    /** Variantes para las que vale (ADR-0248); `null`: todas las que heredan. */
+    variants?: number[] | null
     /** Solo en heredadas: de dónde viene la regla. */
     scope?: "category" | "template"
 }

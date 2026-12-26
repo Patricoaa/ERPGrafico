@@ -47,6 +47,14 @@ describe("pricingForm", () => {
         expect(payload.adjustments.map((a) => [a.id, a.active])).toEqual([[11, true], [12, false]])
     })
 
+    it("las variantes de una regla viajan de ida y vuelta, y elegir ninguna no es válido (ADR-0248)", () => {
+        const [rule] = read.adjustments
+        const targeted = pricingFormFromRead({ ...read, adjustments: [{ ...rule, variants: [31, 32] }, rule] })
+        expect(pricingPayload(targeted).adjustments.map((a) => a.variants)).toEqual([[31, 32], null])
+        const none = { ...targeted.adjustments[0], variants: [] }
+        expect(issuePaths(validProduct({ pricing: { base: { mode: "FIXED", gross: 1000 }, adjustments: [none] } }))).toContain("pricing.adjustments.0.variants")
+    })
+
     it("OPEN no envía gross", () => {
         const payload = pricingPayload({ base: { mode: "OPEN", id: 3 }, adjustments: [] })
         expect(payload.base).toEqual({ id: 3, mode: "OPEN" })

@@ -1637,6 +1637,12 @@ class PricingRule(models.Model):
         blank=True,
         related_name="pricing_rules",
     )
+    # ADR-0248: una regla de plantilla puede valer solo para algunas variantes. La marca es aparte
+    # de la lista: si las variantes desaparecen, la regla no pasa a valer para todas.
+    selected_variants_only = models.BooleanField(_("Solo para algunas variantes"), default=False)
+    variants = models.ManyToManyField(
+        Product, blank=True, related_name="targeted_pricing_rules", verbose_name=_("Variantes")
+    )
 
     uom = models.ForeignKey(
         UoM, on_delete=models.SET_NULL, null=True, blank=True, verbose_name=_("Unidad de Medida")

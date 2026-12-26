@@ -18,6 +18,7 @@ import { netFromGross } from "@/lib/vat"
 import type { PricingAdjustmentRead } from "@/types/entities"
 import { PricingRuleFieldsSection, type PricingRuleUoM } from "../pricing/PricingRuleFieldsSection"
 import type { PricingAdjustmentFormValues, ProductFormValues } from "./schema"
+import { RuleScopeSection } from "./RuleScopeSection"
 import { useVariantPrices, variantLabel, type VariantPrices } from "./useVariantPrices"
 import { PriceGroupRow, VariantPriceBar, VariantPriceSection } from "./VariantPriceRows"
 
@@ -156,15 +157,20 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
         const row: PricingAdjustmentFormValues = {
             name: "", uom: productUomId, operator: "GE", min_quantity: "1", max_quantity: null,
             rule_type: "FIXED", fixed_price_gross: null, discount_percentage: null,
-            start_date: null, end_date: null, priority: 0, active: true,
+            start_date: null, end_date: null, priority: 0, active: true, variants: null,
         }
         append(row)
     }
 
     const isOpenPrice = mode === "OPEN"
-    /** A qué variantes vale una regla de la plantilla: a las que tienen precio propio, no. */
-    const scopeOf = (): string | null => {
+    /** A qué variantes vale una regla de la plantilla: las elegidas, o todas menos las de precio propio. */
+    const scopeOf = (rule: { variants?: number[] | null }): string | null => {
         if (!prices || prices.variants.length === 0) return null
+        if (rule.variants) {
+            const names = prices.variants.filter((v) => rule.variants?.includes(v.id)).map(variantLabel)
+            if (names.length === 0) return "Sin variantes elegidas"
+            return `Solo para ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` y ${names.length - 3} más` : ""}`
+        }
         if (prices.ownPriced.length === 0) return "Vale para todas las variantes"
         return `No vale para ${prices.ownPriced.map(variantLabel).join(", ")}: precio propio`
     }
@@ -248,7 +254,7 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
                             {prices && (
                                 <PriceGroupRow
                                     title="Reglas de precio"
-                                    description="Cambian el precio según cantidad o fechas. Las usan las variantes con «Hereda» o «Recargo»; las de precio propio, no."
+                                    description="Cambian el precio según cantidad o fechas. Las usan las variantes con «Hereda» o «Recargo»; una de precio propio, solo si la regla la elige en «Solo estas»."
                                     columns={PRICE_COLUMNS.length}
                                 />
                             )}
@@ -267,7 +273,7 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
                                             </TableCell>
                                             <TableCell className="p-2 text-left">
                                                 {label}
-                                                {scopeOf() && <p className="text-xs text-muted-foreground">{scopeOf()}</p>}
+                                                {scopeOf(rule) && <p className="text-xs text-muted-foreground">{scopeOf(rule)}</p>}
                                             </TableCell>
                                             <TableCell className="p-2 text-left">{conditionLabel(rule, uomName(rule.uom))}</TableCell>
                                             <TableCell className="p-2 text-right"><RuleValue rule={rule} /></TableCell>
@@ -286,6 +292,9 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
                                         {isOpen && (
                                             <TableRow className="hover:bg-transparent">
                                                 <TableCell colSpan={PRICE_COLUMNS.length} className="bg-muted/30 p-4">
+                                                    {prices && prices.variants.length > 0 && (
+                                                        <RuleScopeSection control={control} index={i} variants={prices.variants} disabled={disabled} />
+                                                    )}
                                                     <PricingRuleFieldsSection
                                                         control={control}
                                                         prefix={`pricing.adjustments.${i}`}

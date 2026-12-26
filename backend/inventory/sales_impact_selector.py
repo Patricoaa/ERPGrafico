@@ -4,6 +4,7 @@ Agrega en la BD las líneas de despacho confirmadas (``SaleDeliveryLine``). El i
 de IVA y de descuentos; el costo es el ``unit_cost`` congelado en cada despacho. Las fórmulas
 están documentadas en ``docs/superpowers/specs/2026-11-19-product-sales-impact-design.md``.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -66,11 +67,16 @@ def discount_ratio_expression():
 
     Replica ``SaleLine.calculate_subtotal``: solo se descuenta cuando hay ``unit_price_gross``.
     """
-    raw = _f("sale_line__discount_amount") / (_f("sale_line__quantity") * _f("sale_line__unit_price_gross"))
+    raw = _f("sale_line__discount_amount") / (
+        _f("sale_line__quantity") * _f("sale_line__unit_price_gross")
+    )
     return Case(
         When(
             Q(sale_line__unit_price_gross__gt=0) & Q(sale_line__quantity__gt=0),
-            then=Least(Value(1.0, output_field=FloatField()), Greatest(Value(0.0, output_field=FloatField()), raw)),
+            then=Least(
+                Value(1.0, output_field=FloatField()),
+                Greatest(Value(0.0, output_field=FloatField()), raw),
+            ),
         ),
         default=Value(0.0, output_field=FloatField()),
         output_field=FloatField(),
@@ -80,7 +86,9 @@ def discount_ratio_expression():
 def net_revenue_expression():
     """Ingreso neto de IVA y de descuentos de una ``SaleDeliveryLine`` (prorrateado por unidad despachada)."""
     return ExpressionWrapper(
-        _f("quantity") * _f("unit_price") * (Value(1.0, output_field=FloatField()) - discount_ratio_expression()),
+        _f("quantity")
+        * _f("unit_price")
+        * (Value(1.0, output_field=FloatField()) - discount_ratio_expression()),
         output_field=FloatField(),
     )
 
@@ -91,7 +99,10 @@ def list_net_expression():
         When(
             sale_line__list_unit_price_gross__isnull=False,
             then=_f("sale_line__list_unit_price_gross")
-            / (Value(1.0, output_field=FloatField()) + _f("sale_line__tax_rate") / Value(100.0, output_field=FloatField())),
+            / (
+                Value(1.0, output_field=FloatField())
+                + _f("sale_line__tax_rate") / Value(100.0, output_field=FloatField())
+            ),
         ),
         default=None,
         output_field=FloatField(),
@@ -119,26 +130,41 @@ def rule_windows(product: Product, product_ids: list[int]) -> list[dict]:
     """
     rule_filter = Q(product_id__in=product_ids) | Q(category_id=product.category_id)
     if product.parent_template_id:
-        rule_filter |= Q(product_id=product.parent_template_id)
+        # ADR-0248: de la plantilla, las generales y las que incluyen a esta variante.
+        rule_filter |= Q(product_id=product.parent_template_id) & (
+            Q(selected_variants_only=False) | Q(variants=product)
+        )
     result = []
-    adjustments = PricingRule.objects.filter(rule_filter).exclude(layer=PricingRule.Layer.BASE)
+    adjustments = (
+        PricingRule.objects.filter(rule_filter).exclude(layer=PricingRule.Layer.BASE).distinct()
+    )
     for r in adjustments.order_by("start_date", "pk"):
-        min_q = int(r.min_quantity) if r.min_quantity == int(r.min_quantity) else float(r.min_quantity)
+        min_q = (
+            int(r.min_quantity) if r.min_quantity == int(r.min_quantity) else float(r.min_quantity)
+        )
         condition = f"{r.get_operator_display()} {min_q}"
         if r.operator == "BT" and r.max_quantity:
-            max_q = int(r.max_quantity) if r.max_quantity == int(r.max_quantity) else float(r.max_quantity)
+            max_q = (
+                int(r.max_quantity)
+                if r.max_quantity == int(r.max_quantity)
+                else float(r.max_quantity)
+            )
             condition += f" y {max_q}"
-        result.append({
-            "rule_id": r.pk,
-            "name": r.name,
-            "start": r.start_date.isoformat() if r.start_date else None,
-            "end": r.end_date.isoformat() if r.end_date else None,
-            "rule_type": r.rule_type,
-            "fixed_price": float(r.fixed_price or 0),
-            "fixed_price_gross": float(r.fixed_price_gross or (float(r.fixed_price) * 1.19 if r.fixed_price else 0)),
-            "discount_percentage": float(r.discount_percentage or 0),
-            "condition": condition,
-        })
+        result.append(
+            {
+                "rule_id": r.pk,
+                "name": r.name,
+                "start": r.start_date.isoformat() if r.start_date else None,
+                "end": r.end_date.isoformat() if r.end_date else None,
+                "rule_type": r.rule_type,
+                "fixed_price": float(r.fixed_price or 0),
+                "fixed_price_gross": float(
+                    r.fixed_price_gross or (float(r.fixed_price) * 1.19 if r.fixed_price else 0)
+                ),
+                "discount_percentage": float(r.discount_percentage or 0),
+                "condition": condition,
+            }
+        )
     return result
 
 
@@ -195,19 +221,27 @@ def _segment_labels(group_by: str, keys: set[str]) -> dict[str, str]:
 
     ids = [int(k) for k in keys if k.isdigit()]
     if group_by == "rule":
-        labels = {str(pk): name for pk, name in PricingRule.objects.filter(pk__in=ids).values_list("pk", "name")}
+        labels = {
+            str(pk): name
+            for pk, name in PricingRule.objects.filter(pk__in=ids).values_list("pk", "name")
+        }
         labels.update({"manual": "Manual", "list": "Precio de lista", "none": "Sin registro"})
     elif group_by == "channel":
         labels = dict(SaleOrder.Channel.choices) | {"none": "Sin canal"}
     elif group_by == "customer":
-        labels = {str(pk): name for pk, name in Contact.objects.filter(pk__in=ids).values_list("pk", "name")}
+        labels = {
+            str(pk): name
+            for pk, name in Contact.objects.filter(pk__in=ids).values_list("pk", "name")
+        }
         labels["none"] = "Sin cliente"
     elif group_by == "variant":
         labels = {
             str(p.pk): p.variant_display_name or p.name for p in Product.objects.filter(pk__in=ids)
         }
     else:
-        labels = {str(pk): name for pk, name in UoM.objects.filter(pk__in=ids).values_list("pk", "name")}
+        labels = {
+            str(pk): name for pk, name in UoM.objects.filter(pk__in=ids).values_list("pk", "name")
+        }
     return {key: str(labels.get(key, key)) for key in keys}
 
 
@@ -284,7 +318,9 @@ class SalesImpactSelector:
             .annotate(
                 units=Sum("quantity"),
                 net_revenue=Sum(net),
-                gross_revenue=Sum(ExpressionWrapper(F("quantity") * F("unit_price"), output_field=_DECIMAL)),
+                gross_revenue=Sum(
+                    ExpressionWrapper(F("quantity") * F("unit_price"), output_field=_DECIMAL)
+                ),
                 cost=Sum(ExpressionWrapper(F("quantity") * F("unit_cost"), output_field=_DECIMAL)),
                 foregone_revenue=Sum(foregone),
             )
@@ -294,7 +330,10 @@ class SalesImpactSelector:
             {
                 "period": _period_label(r["period"], params.granularity),
                 "segment": r["segment"],
-                **{k: float(r[k] or 0) for k in ("units", "net_revenue", "gross_revenue", "cost", "foregone_revenue")},
+                **{
+                    k: float(r[k] or 0)
+                    for k in ("units", "net_revenue", "gross_revenue", "cost", "foregone_revenue")
+                },
             }
             for r in rows
         ]
@@ -302,7 +341,13 @@ class SalesImpactSelector:
         labels = _segment_labels(params.group_by, {c["segment"] for c in cells})
         by_segment: dict[str, dict] = {}
         series: dict[str, dict] = {}
-        zero = {"units": 0.0, "net_revenue": 0.0, "gross_revenue": 0.0, "cost": 0.0, "foregone_revenue": 0.0}
+        zero = {
+            "units": 0.0,
+            "net_revenue": 0.0,
+            "gross_revenue": 0.0,
+            "cost": 0.0,
+            "foregone_revenue": 0.0,
+        }
         for cell in cells:
             acc = by_segment.setdefault(cell["segment"], dict(zero))
             for k in zero:
@@ -323,16 +368,26 @@ class SalesImpactSelector:
         )
         with_prov = float(provenance["with_provenance"] or 0)
         coverage = {
-            "revenue_with_provenance_pct": round(min(100.0, with_prov / totals_acc["net_revenue"] * 100), 1) if totals_acc["net_revenue"] else 0.0,
+            "revenue_with_provenance_pct": round(
+                min(100.0, with_prov / totals_acc["net_revenue"] * 100), 1
+            )
+            if totals_acc["net_revenue"]
+            else 0.0,
             "since": provenance["since"].isoformat() if provenance["since"] else None,
         }
 
         returned = SaleReturnLine.objects.filter(
-            product_id__in=product_ids, return_doc__status="CONFIRMED", return_doc__date__range=(date_from, date_to)
+            product_id__in=product_ids,
+            return_doc__status="CONFIRMED",
+            return_doc__date__range=(date_from, date_to),
         ).aggregate(units=Sum("quantity"), revenue=Sum(F("quantity") * F("unit_price")))
 
         # Return lines carry the undiscounted price: net them with the average discount of the period.
-        discount_factor = totals_acc["net_revenue"] / totals_acc["gross_revenue"] if totals_acc["gross_revenue"] else 1.0
+        discount_factor = (
+            totals_acc["net_revenue"] / totals_acc["gross_revenue"]
+            if totals_acc["gross_revenue"]
+            else 1.0
+        )
 
         windows = rule_windows(product, product_ids)
 
@@ -341,7 +396,10 @@ class SalesImpactSelector:
             "segments": [{"key": k, "label": labels[k]} for k in ordered],
             "table": [_table_row(k, labels[k], by_segment[k]) for k in ordered],
             "totals": totals,
-            "returns": {"units": float(returned["units"] or 0), "revenue": float(returned["revenue"] or 0) * discount_factor},
+            "returns": {
+                "units": float(returned["units"] or 0),
+                "revenue": float(returned["revenue"] or 0) * discount_factor,
+            },
             "coverage": coverage,
             "rule_windows": windows,
         }

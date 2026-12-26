@@ -694,7 +694,9 @@ class StockMoveViewSet(GroupedListMixin, viewsets.ReadOnlyModelViewSet, AuditHis
 
 
 class PricingRuleViewSet(NoDestroyModelMixin, AuditHistory, viewsets.ModelViewSet):
-    queryset = PricingRule.objects.select_related("product", "category", "uom").all()
+    queryset = PricingRule.objects.select_related("product", "category", "uom").prefetch_related(
+        "variants"
+    )
     serializer_class = PricingRuleSerializer
     pagination_class = None  # Master data
     filter_backends = [DjangoFilterBackend, filters.SearchFilter]

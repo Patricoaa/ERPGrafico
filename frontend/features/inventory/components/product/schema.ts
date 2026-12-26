@@ -19,7 +19,12 @@ export const adjustmentSchema = z.object({
     end_date: z.string().nullable().optional(),
     priority: z.number(),
     active: z.boolean(),
+    /** Solo estas variantes (ADR-0248); `null`: todas las que heredan. */
+    variants: z.array(z.number()).nullable().optional(),
 }).superRefine((rule, ctx) => {
+    if (rule.variants?.length === 0) {
+        ctx.addIssue({ code: "custom", path: ["variants"], message: "Elige al menos una variante" })
+    }
     const hasValue = (v: unknown) => v !== null && v !== undefined && String(v).trim() !== "" && Number(v) > 0
     if (rule.rule_type === "DISCOUNT_PERCENTAGE") {
         if (!hasValue(rule.discount_percentage)) {
