@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.372](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.371...v0.4.372) (2026-12-26)
+
+
+### ✨ Features
+
+* **ui:** las siluetas de carga tienen la forma de su contenido (ADR-0247) ([913cc8a](https://github.com/Patricoaa/ERPGrafico/commit/913cc8a64b9fd700c6c30f7ced32e06b1659d0c5))
+
+### [0.4.371](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.370...v0.4.371) (2026-12-26)
+
+
+### 🐛 Bug Fixes
+
+* **analitica:** los modales de analítica usan el tamaño 2xl ([b41844a](https://github.com/Patricoaa/ERPGrafico/commit/b41844a82df1fbcf33ff131eec142f353af6b9f3))
+
+### [0.4.370](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.369...v0.4.370) (2026-12-26)
+
+
+### 🐛 Bug Fixes
+
+* **productos:** los enlaces a «Fabricables» aplican su filtro ([74c7a11](https://github.com/Patricoaa/ERPGrafico/commit/74c7a115af212db0308a713e96238935f27300d5))
+
 ### [0.4.369](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.368...v0.4.369) (2026-12-26)
 
 

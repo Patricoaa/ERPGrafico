@@ -33,15 +33,11 @@ export default function AccountLedgerPage() {
 
     const collection = useEntityCollection(
         ledgerMovementEntity,
-        { rows: isLoading ? [] : movements },
+        { rows: movements, isLoading },
         { pagination: { mode: "none" } },
     )
 
-    if (isLoading) {
-        return <div><SkeletonShell isLoading ariaLabel="Cargando..." /></div>
-    }
-
-    if (!account) {
+    if (!account && !isLoading) {
         return <div>Cuenta no encontrada</div>
     }
 
@@ -53,10 +49,12 @@ export default function AccountLedgerPage() {
                 </Button>
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight">Libro Mayor</h1>
-                    <p className="text-muted-foreground">
-                        {account.code} - {account.name}
-                    </p>
-                    <p className="text-sm text-muted-foreground">Movimientos del 1 de enero de {serverDate?.getFullYear()} a hoy</p>
+                    <SkeletonShell isLoading={isLoading} ariaLabel="Cargando cuenta">
+                        <p className="text-muted-foreground">
+                            {account ? `${account.code} - ${account.name}` : "0.0.00.00 - Nombre de la cuenta"}
+                        </p>
+                        <p className="text-sm text-muted-foreground">Movimientos del 1 de enero de {serverDate?.getFullYear()} a hoy</p>
+                    </SkeletonShell>
                 </div>
             </div>
 

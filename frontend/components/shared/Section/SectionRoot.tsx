@@ -41,7 +41,13 @@ export function SectionRoot({
 
     let body: React.ReactNode
     if (isLoading) {
-        body = <SkeletonShell isLoading ariaLabel={title ? `Cargando ${title}` : "Cargando"} />
+        body = (
+            <SkeletonShell isLoading ariaLabel={title ? `Cargando ${title}` : "Cargando"}>
+                <ul className="divide-y divide-border">
+                    {[0, 1, 2].map((row) => <li key={row} className="py-2.5"><p className="w-1/3 text-sm">&nbsp;</p></li>)}
+                </ul>
+            </SkeletonShell>
+        )
     } else if (isError) {
         body = (
             <Banner

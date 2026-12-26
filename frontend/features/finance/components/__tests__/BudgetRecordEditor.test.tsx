@@ -10,7 +10,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn() } }))
 vi.mock("@/hooks/useRecordById", () => ({
     useRecordById: (endpoint: string, id: number | null) => { m.byId(endpoint, id); return { record: m.record, isLoading: false, isError: m.isError } },
 }))
-vi.mock("@/components/shared", () => ({ SkeletonShell: ({ ariaLabel }: { ariaLabel: string }) => <div aria-label={ariaLabel} /> }))
+vi.mock("@/components/shared", () => ({ RecordLoading: ({ label }: { label: string }) => <div aria-label={`Cargando ${label}`} /> }))
 vi.mock("../../hooks/queryKeys", () => ({ FINANCE_KEYS: { budgets: { lists: () => ["finance", "budgets", "list"] } } }))
 vi.mock("../BudgetExecutionPanel", () => ({
     BudgetExecutionPanel: ({ budget }: { budget: { id: number } }) => <div>ejecucion:{budget.id}</div>,

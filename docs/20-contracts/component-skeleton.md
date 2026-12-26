@@ -38,6 +38,9 @@ Un fallo en la primera carga muestra el error con reintento, nunca «sin datos»
 ├─ Antes de que exista el componente que muestra los datos (sesión, ruta, layout)
 │   └─ RouteLoading (neutro)
 │
+├─ Una ficha se abre por id y faltan su código o su registro
+│   └─ RecordLoading (neutro, donde aparecerá el panel)
+│
 ├─ El componente existe y espera sus primeros datos
 │   ├─ Colección                                  → `isLoading` de la fuente; lo dibuja `Collection.View`
 │   ├─ Informe, panel o formulario                → SkeletonShell + el componente real con datos placeholder
@@ -244,7 +247,7 @@ Al terminar, `SkeletonShell` vuelve a montar a sus hijos: así un formulario par
 
 Todos los componentes del catálogo se importan **exclusivamente** desde el barrel:
 ```tsx
-import { SkeletonShell, CardSkeleton, RouteLoading, LoadingFallback } from "@/components/shared"
+import { SkeletonShell, CardSkeleton, RouteLoading, RecordLoading } from "@/components/shared"
 ```
 Nunca importar directamente desde `@/components/ui/skeleton`.
 
@@ -274,7 +277,7 @@ Nunca importar directamente desde `@/components/ui/skeleton`.
 | prop | type | default | notas |
 |------|------|---------|-------|
 | `isLoading` | `boolean` | **obligatorio** | Primera carga. Activa shimmer, `inert` y `aria-busy` |
-| `children` | `ReactNode` | — | El DOM real a "congelar". Pásalo siempre: sin hijos dibuja barras genéricas, un uso en retirada (ADR-0247) |
+| `children` | `ReactNode` | **obligatorio** | El componente real con datos placeholder. Sin forma conocida, usa `RouteLoading` o `RecordLoading` (ADR-0247) |
 | `className` | `string` | — | Clase del wrapper |
 | `ariaLabel` | `string` | `'Cargando…'` | Label anunciado al activarse |
 
@@ -294,15 +297,15 @@ Lleva `role="status"`. El indicador visible aparece tras 200 ms y no gira con `p
 
 ---
 
-### `LoadingFallback`
-
-Wrapper de conveniencia para `<Suspense fallback={...}>`.
+### `RecordLoading`
 
 | prop | type | default | notas |
 |------|------|---------|-------|
-| `variant` | `'table' \| 'card' \| 'list'` | `'table'` | Tipo de skeleton |
-| `message` | `string` | `'Cargando…'` | Forwarded como `ariaLabel` |
-| `className` | `string` | — | |
+| `label` | `string` | **obligatorio** | Qué se carga, sin «Cargando»: «liquidación», «presupuesto» |
+
+Espera de una ficha que se abre por id (código diferido o registro). Usa `RouteLoading` en el sitio donde aparecerá el panel: las fichas se montan en la raíz de la app y en el flujo quedaría fuera de la vista. Dentro de un panel en línea (POS) ocupa su sitio.
+
+> `LoadingFallback` **no existe**: se retiró con ADR-0247. Usa `RouteLoading`.
 
 ---
 

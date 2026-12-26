@@ -85,7 +85,7 @@ describe("Layout y margen único de páginas (ADR-0183)", () => {
     })
 
     it("RouteLoading no añade padding exterior: lo pone PageContainer", () => {
-        const loading = readFileSync(join(FRONTEND_ROOT, "components/shared/RouteLoading.tsx"), "utf8")
+        const loading = readFileSync(join(FRONTEND_ROOT, "components/ui/route-loading.tsx"), "utf8")
         expect(loading).not.toMatch(/\bp[xytblr]?-\d/)
     })
 })

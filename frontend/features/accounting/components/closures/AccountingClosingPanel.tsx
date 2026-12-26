@@ -7,6 +7,7 @@ import { ActionConfirmModal, Banner, Section, SkeletonShell, StatusBadge } from 
 import { useGlobalModals } from '@/components/providers/GlobalModalProvider'
 import { useAccountingPeriodStatus } from '../../hooks/useAccountingPeriodStatus'
 import { useOnDocumentReturn } from '../../hooks/useOnDocumentReturn'
+import type { AccountingPeriodStatus } from '../../api/accountingApi'
 import { buildCloseChecklist } from '../../utils/accountingCloseChecklist'
 import { accountingCycleState, MONTH_NAMES, type ClosingMonth } from '../../utils/closureModel'
 
@@ -19,6 +20,13 @@ interface AccountingClosingPanelProps {
     onClose: (periodId: number) => Promise<unknown>
     onReopen: (periodId: number) => void
     onOpenDeclaration: () => void
+}
+
+/** Requisitos cumplidos: la silueta tiene las filas de la lista, sin avisos que quizá no estén (ADR-0247). */
+const STATUS_PLACEHOLDER: AccountingPeriodStatus = {
+    tax_period_id: null, draft_entries: [], draft_invoices: [], unposted_payrolls: [], unconfirmed_statements: [],
+    period_exists: true, period_status: "OPEN", tax_period_closed: true, draft_entries_count: 0, draft_invoices_count: 0,
+    payroll_count: 1, payroll_posted_count: 1, reconciliation_count: 1, reconciliation_confirmed_count: 1, is_fully_closable: true,
 }
 
 export function AccountingClosingPanel({ year, closing, isBusy, onCreatePeriod, onClose, onReopen, onOpenDeclaration }: AccountingClosingPanelProps) {
@@ -40,7 +48,8 @@ export function AccountingClosingPanel({ year, closing, isBusy, onCreatePeriod, 
 
     const state = accountingCycleState(closing)
     const monthName = MONTH_NAMES[month - 1]
-    const items = status && periodId > 0 ? buildCloseChecklist(status, year, month, onOpenDeclaration) : null
+    const shownStatus = isLoading ? STATUS_PLACEHOLDER : status
+    const items = shownStatus && periodId > 0 ? buildCloseChecklist(shownStatus, year, month, onOpenDeclaration) : null
     const canClose = !!status && status.tax_period_closed && status.draft_entries_count === 0 && status.draft_invoices_count === 0
 
     return (
@@ -74,18 +83,16 @@ export function AccountingClosingPanel({ year, closing, isBusy, onCreatePeriod, 
                         Reabrir período contable
                     </Button>
                 </>
-            ) : isLoading ? (
-                <SkeletonShell isLoading ariaLabel="Verificando estado del período" />
-            ) : error ? (
+            ) : error && !isLoading ? (
                 <Banner tone="destructive" actions={<Button variant="outline" size="sm" onClick={() => void refetch()}>Reintentar</Button>}>
                     No se pudo obtener el estado del período.
                 </Banner>
             ) : items && (
-                <>
+                <SkeletonShell isLoading={isLoading} ariaLabel="Verificando estado del período" className="space-y-5">
                     <Section.Checklist title="Obligatorios" items={items.required} critical expanded={expanded} onToggle={toggle} onOpenDocument={openEntity} />
                     <Section.Checklist title="Sugeridos" items={items.suggested} critical={false} expanded={expanded} onToggle={toggle} onOpenDocument={openEntity} />
-                    {!canClose && <p className="text-xs text-muted-foreground">Resuelve los obligatorios antes de cerrar. Los sugeridos no bloquean.</p>}
-                </>
+                    {!canClose && !isLoading && <p className="text-xs text-muted-foreground">Resuelve los obligatorios antes de cerrar. Los sugeridos no bloquean.</p>}
+                </SkeletonShell>
             )}
 
             <ActionConfirmModal

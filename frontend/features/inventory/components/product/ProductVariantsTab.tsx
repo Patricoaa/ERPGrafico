@@ -22,6 +22,7 @@ import type { ProductFormValues, VariantEdits } from "./schema"
 import { VariantDraftTable } from "./VariantDraftTable"
 import { VariantSetModal } from "./VariantSetModal"
 import { patchVariantEdit, variantKey } from "./variantPricing"
+import { VARIANT_PLACEHOLDERS } from "../../utils/variantPlaceholders"
 
 interface ProductVariantsTabProps {
     form: UseFormReturn<ProductFormValues>
@@ -168,6 +169,7 @@ export function ProductVariantsTab({ form, initialData, onTabChange }: ProductVa
         )
     }
 
+    const tableRows = isLoading ? VARIANT_PLACEHOLDERS : shownVariants
     const nameErrors: EditableErrors = {}
     const editErrors = formErrors.variant_edits as Record<string, { name?: { message?: string } }> | undefined
     for (const v of variants) {
@@ -199,7 +201,7 @@ export function ProductVariantsTab({ form, initialData, onTabChange }: ProductVa
         <FormStack>
             <Section.Header
                 title={showArchived ? "Variantes archivadas" : "Variantes"}
-                count={shownVariants.length}
+                count={isLoading ? undefined : shownVariants.length}
                 actions={
                     <>
                         {archivedVariants.length > 0 && (
@@ -236,15 +238,15 @@ export function ProductVariantsTab({ form, initialData, onTabChange }: ProductVa
                 />
             )}
 
-            {isLoading ? <SkeletonShell isLoading ariaLabel="Cargando variantes" /> : (
+            <SkeletonShell isLoading={isLoading} ariaLabel="Cargando variantes">
                 <div ref={tableRef} onKeyDown={onNameKeyDown}>
                     <EditableCollection
                         definition={productVariantEditable(isRenaming)}
-                        rows={shownVariants}
-                        value={shownVariants.map((v) => ({ key: String(v.id), values: {}, textValues: { name: edits[variantKey(v.id)]?.name ?? v.name } }))}
+                        rows={tableRows}
+                        value={tableRows.map((v) => ({ key: String(v.id), values: {}, textValues: { name: edits[variantKey(v.id)]?.name ?? v.name } }))}
                         onChange={(next) => {
-                            const i = next.findIndex((row, index) => row.textValues?.name !== (edits[variantKey(shownVariants[index].id)]?.name ?? shownVariants[index].name))
-                            if (i >= 0) setName(shownVariants[i], next[i].textValues?.name ?? "")
+                            const i = next.findIndex((row, index) => row.textValues?.name !== (edits[variantKey(tableRows[index].id)]?.name ?? tableRows[index].name))
+                            if (i >= 0) setName(tableRows[i], next[i].textValues?.name ?? "")
                         }}
                         errors={nameErrors}
                         label="Variantes del producto"
@@ -268,7 +270,7 @@ export function ProductVariantsTab({ form, initialData, onTabChange }: ProductVa
                         )}
                     />
                 </div>
-            )}
+            </SkeletonShell>
 
             {modal}
             <ActionConfirmModal

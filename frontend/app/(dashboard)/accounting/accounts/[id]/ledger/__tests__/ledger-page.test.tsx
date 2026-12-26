@@ -19,7 +19,7 @@ vi.mock("@/components/entity-view", () => ({
     Collection: Object.assign(() => null, { Root: ({ children }: { children: React.ReactNode }) => <div>{children}</div>, View: () => null }),
     useEntityCollection: () => ({}),
 }))
-vi.mock("@/components/shared", () => ({ SkeletonShell: () => <div>cargando</div> }))
+vi.mock("@/components/shared", () => ({ SkeletonShell: ({ isLoading, children }: { isLoading: boolean; children: React.ReactNode }) => (isLoading ? <div>cargando</div> : children) }))
 
 import AccountLedgerPage from "../page"
 

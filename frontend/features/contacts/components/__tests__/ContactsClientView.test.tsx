@@ -30,7 +30,6 @@ vi.mock("../../hooks/useContacts", () => ({
 vi.mock("../../entity-view/contact.entity", () => ({ contactEntity: { fields: {} }, contactViews: { table: { defaultSort: undefined }, card: {} } }))
 vi.mock("../ContactDrawer", () => ({ default: () => null }))
 vi.mock("@/components/shared", () => ({
-    LoadingFallback: () => null,
 }))
 vi.mock("@/components/entity-view", () => {
     const Root = ({ children, actions: _actions, ...rest }: { children: ReactNode; actions: unknown } & Record<string, unknown>) => {

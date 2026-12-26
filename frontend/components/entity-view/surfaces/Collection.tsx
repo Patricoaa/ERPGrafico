@@ -808,7 +808,7 @@ function Analytics({ children, filtered = true }: {
             onOpenChange={ctx.setAnalyticsOpen}
             icon={BarChart3}
             title={`Analítica · ${ctx.label}`}
-            size="xl"
+            size="2xl"
             hideScrollArea
             contentClassName="overflow-hidden p-5"
         >

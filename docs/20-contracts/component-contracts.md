@@ -407,7 +407,7 @@ Props: `isVisible: boolean` (✅). Sub-components: `ActionDock.Stats`, `ActionDo
 
 ## Feedback & Utility
 
-> 📄 **Skeleton family / LoadingFallback** → [component-skeleton.md](./component-skeleton.md)
+> 📄 **Skeleton family (`SkeletonShell`, `RouteLoading`, `RecordLoading`)** → [component-skeleton.md](./component-skeleton.md)
 
 ### EmptyState 🟢
 
