@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.377](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.376...v0.4.377) (2026-12-26)
+
+
+### 🐛 Bug Fixes
+
+* **socios:** «Transferencia» como botón secundario de la barra ([42f2af3](https://github.com/Patricoaa/ERPGrafico/commit/42f2af3ddc2a6c7c6d57c13aed230865a6e33328))
+
 ### [0.4.376](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.375...v0.4.376) (2026-12-26)
 
 
