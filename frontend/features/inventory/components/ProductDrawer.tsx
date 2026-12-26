@@ -2,7 +2,6 @@
 
 import {type UoM, type Product, type ProductType} from "@/types/entities"
 import { getDomainConceptTitle } from "@/lib/entity-registry"
-import { documentHref } from "@/lib/document-navigation"
 
 import { createPortal } from "react-dom"
 import { lazy, Suspense, useId, useRef, useState, useEffect, useMemo, useCallback } from "react"
@@ -753,9 +752,6 @@ export function ProductDrawer({ open, onOpenChange, initialData, onSuccess, onCr
                     form={form}
                     initialData={effectiveInitialData}
                     onTabChange={(tab: string) => setActiveTab(tab)}
-                    onEditVariant={(v) => {
-                        window.open(documentHref({ label: 'inventory.product', id: v.id }), '_blank');
-                    }}
                 />
             ),
         },

@@ -109,4 +109,16 @@ describe("variantes en «Precio de venta» (#851)", () => {
         act(() => result.current.form.setError("variant_edits.v12.base.gross" as "variant_edits", { message: "El precio debe ser mayor a 0" }))
         expect(await within(row("Tarjeta (Bond)")).findByRole("alert")).toHaveTextContent("mayor a 0")
     })
+
+    it("separa con títulos los precios de las variantes de las reglas, y una variante no parece una regla", () => {
+        show()
+        const rows = screen.getAllByRole("row").map((r) => r.textContent ?? "")
+        const at = (text: string) => rows.findIndex((r) => r.includes(text))
+        expect(at("Precio de cada variante")).toBeLessThan(at("Tarjeta (Couché)"))
+        expect(at("Tarjeta (Bond)")).toBeLessThan(at("Reglas de precio"))
+        expect(at("Reglas de precio")).toBeLessThan(at("Mayorista"))
+        expect(row("Tarjeta (Couché)")).not.toHaveTextContent("Siempre")
+        expect(row("Tarjeta (Couché)")).not.toHaveTextContent("Activa")
+        expect(row("Mayorista")).toHaveTextContent("Activa")
+    })
 })

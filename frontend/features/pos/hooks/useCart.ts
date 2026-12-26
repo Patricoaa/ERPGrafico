@@ -104,6 +104,21 @@ export function useCart() {
         }
     }, [])
 
+    // JIT BOM and Component Resolution
+    const preloadBom = useCallback(async (product: Product) => {
+        if (product.product_type !== 'MANUFACTURABLE') return
+        const { bom, components } = BOMResolver.resolveForProduct(product)
+        if (bom) {
+            updateBomCache(product.id, bom)
+            Object.entries(components).forEach(([id, data]) => {
+                updateComponentCache(parseInt(id), data)
+            })
+        } else if (product.has_bom) {
+            // Fallback to API if not preloaded in product object
+            await fetchBOM(product.id)
+        }
+    }, [fetchBOM, updateBomCache, updateComponentCache])
+
     // Add product to cart
     const addProductToCart = useCallback(async (product: Product, manufacturingData?: Record<string, unknown>) => {
         // Caja multiusuario: el primer ítem de un carrito sin borrador inicia la transacción.
@@ -117,20 +132,7 @@ export function useCart() {
         }
 
         const isManufacturable = product.product_type === 'MANUFACTURABLE'
-
-        // JIT BOM and Component Resolution
-        if (isManufacturable) {
-            const { bom, components } = BOMResolver.resolveForProduct(product)
-            if (bom) {
-                updateBomCache(product.id, bom)
-                Object.entries(components).forEach(([id, data]) => {
-                    updateComponentCache(parseInt(id), data)
-                })
-            } else if (product.has_bom) {
-                // Fallback to API if not preloaded in product object
-                await fetchBOM(product.id)
-            }
-        }
+        await preloadBom(product)
 
         // Check if already exists in cart (only for non-manufacturable)
         const existing = !isManufacturable ? items.find(i => i.id === product.id) : null
@@ -193,7 +195,7 @@ export function useCart() {
                 toast.success(`Agregado al carrito: ${product.name}`)
             }
         }
-    }, [items, products, fetchBOM, validateStock, fetchEffectivePrice, addItem, updateItem, uoms, currentDraftId, ensureOperator, taxRate, updateBomCache, updateComponentCache])
+    }, [items, products, preloadBom, validateStock, fetchEffectivePrice, addItem, updateItem, uoms, currentDraftId, ensureOperator, taxRate])
 
     // Update quantity
     const updateQuantity = useCallback(async (cartItemId: string, qty: number | string) => {
@@ -228,6 +230,62 @@ export function useCart() {
         updateItem(cartItemId, updated)
     }, [items, products, validateStock, fetchEffectivePrice, updateItem, taxRate])
 
+    /**
+     * Cambia la variante de una línea y conserva cantidad, unidad, descuento y especificaciones. Si otra
+     * línea ya vende esa variante en la misma unidad, se suman (salvo fabricables: cada una es su trabajo).
+     */
+    const changeVariant = useCallback(async (cartItemId: string, variant: Product) => {
+        const item = items.find(i => i.cartItemId === cartItemId)
+        if (!item || item.id === variant.id) return
+
+        const canAdd = CartUtils.canAddToCart(variant)
+        if (!canAdd.canAdd) {
+            toast.error(canAdd.reason || "No se puede elegir esta variante")
+            return
+        }
+        await preloadBom(variant)
+
+        const categoryOf = (id?: number) => uoms.find(u => u.id === id)?.category
+        const keepsUom = item.uom != null && (item.uom === variant.uom || (categoryOf(item.uom) != null && categoryOf(item.uom) === categoryOf(variant.uom)))
+        const uom = keepsUom ? item.uom ?? 0 : variant.uom ?? 0
+        const uomName = keepsUom ? item.uom_name : variant.uom_name
+        const twin = variant.product_type === 'MANUFACTURABLE'
+            ? undefined
+            : items.find(i => i.cartItemId !== cartItemId && i.id === variant.id && i.uom === uom)
+        const qty = item.qty + (twin?.qty ?? 0)
+
+        const check = await validateStock(items
+            .filter(i => i.cartItemId !== twin?.cartItemId)
+            .map(i => i.cartItemId === cartItemId ? { ...variant, cartItemId, qty, uom } as CartItem : i))
+        if (!check.valid) {
+            toast.error(check.error)
+            return
+        }
+
+        const price = await fetchEffectivePrice(variant, qty, uom)
+        if (!price) return
+        // Precio abierto: se conserva el ya ingresado, si lo había.
+        const priced = twin ?? (Validation.isOpenPriceItem(item, products) ? item : null)
+        const prices = price.kind === "fixed" ? price : { net: priced?.unit_price_net ?? 0, gross: priced?.unit_price_gross ?? 0 }
+        const percentage = (twin ?? item).discount_percentage || 0
+        const discount = Math.round(qty * prices.gross * percentage / 100)
+
+        // Los materiales planificados salieron de la LdM de la otra variante.
+        const specs = item.manufacturing_data && typeof item.manufacturing_data === 'object'
+            ? { ...item.manufacturing_data, materials_draft: undefined, outsourced_draft: undefined }
+            : undefined
+        const next = {
+            ...CartUtils.createCartItem(variant, qty, uom, uomName, prices.net, prices.gross, taxRate, percentage, discount, twin?.manufacturing_data ?? specs),
+            boms: variant.boms,
+            price_mode: price.kind === "open" ? "OPEN" as const : variant.price_mode,
+            cartItemId: twin?.cartItemId ?? cartItemId,
+        }
+        updateItem(next.cartItemId, next)
+        if (twin) removeItem(cartItemId)
+        if (price.kind === "open" && !prices.gross) toast.info(`Ingrese el precio de ${variant.name}`)
+        else toast.success(`Variante cambiada: ${variant.name}`)
+    }, [items, products, uoms, preloadBom, validateStock, fetchEffectivePrice, updateItem, removeItem, taxRate])
+
     // Remove from cart
     const removeFromCart = useCallback((cartItemId: string) => {
         const item = items.find(i => i.cartItemId === cartItemId)
@@ -261,6 +319,7 @@ export function useCart() {
         totals,
         addProductToCart,
         updateQuantity,
+        changeVariant,
         removeFromCart,
         clearCart,
         canCheckout,

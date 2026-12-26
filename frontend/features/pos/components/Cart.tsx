@@ -50,6 +50,7 @@ interface CartProps {
     onItemUomChange: (cartItemId: string, uomId: number, uomName: string) => void
     onItemPriceChange: (cartItemId: string, priceGross: number) => void
     onItemRemove: (cartItemId: string) => void
+    onItemChangeVariant?: (cartItemId: string) => void
     onOpenNumpad: (cartItemId: string | 'cart', field: 'qty' | 'price' | 'discount', currentValue: number) => void
     onQuickSale: () => void
     onWithdrawClick?: () => void
@@ -90,6 +91,7 @@ export function Cart({
     onItemUomChange,
     onItemPriceChange,
     onItemRemove,
+    onItemChangeVariant,
     onOpenNumpad,
     onQuickSale,
     onWithdrawClick,
@@ -221,6 +223,7 @@ export function Cart({
                                 onUomChange={onItemUomChange}
                                 onPriceChange={onItemPriceChange}
                                 onRemove={onItemRemove}
+                                onChangeVariant={onItemChangeVariant}
                                 onOpenNumpad={onOpenNumpad}
                                 showLineDiscount={canApplyLineDiscount}
                                 posMode={posMode}

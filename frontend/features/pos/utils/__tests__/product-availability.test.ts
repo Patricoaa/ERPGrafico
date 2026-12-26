@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { isPOSProductDisabled } from '../product-availability'
+import { isPOSProductDisabled, variantBlockReason } from '../product-availability'
 import type { Product } from '../../types'
 
 function makeProduct(overrides: Partial<Product>): Product {
@@ -121,5 +121,31 @@ describe('isPOSProductDisabled', () => {
             product_type: 'MANUFACTURABLE',
             qty_available: 0,
         }))).toBe(false)
+    })
+})
+
+describe('variantBlockReason', () => {
+    const variant = (extra: Partial<Product>) => ({ id: 1, code: 'V', name: 'Variante', ...extra }) as Product
+    const workshop = { product_type: 'MANUFACTURABLE', allows_immediate_delivery: false, track_inventory: true, qty_available: 0 }
+
+    it.each([
+        ['almacenable con stock', { product_type: 'STORABLE', track_inventory: true, qty_available: 3 }, null],
+        ['almacenable sin stock', { product_type: 'STORABLE', track_inventory: true, qty_available: 0 }, 'Sin stock'],
+        ['almacenable sin seguimiento', { product_type: 'STORABLE', track_inventory: false, qty_available: 0 }, null],
+        ['de taller con insumos', { ...workshop, has_active_bom: true, manufacturable_quantity: 5 }, null],
+        ['de taller sin insumos (PRD-60)', { ...workshop, has_active_bom: true, manufacturable_quantity: 0 }, 'Sin insumos'],
+        ['de taller sin insumos pero con producto terminado', { ...workshop, has_active_bom: true, manufacturable_quantity: 0, qty_available: 2 }, null],
+        ['de taller sin LdM', { ...workshop, has_active_bom: false }, 'Sin LdM'],
+        ['LdM solo de servicios', { ...workshop, has_active_bom: true, manufacturable_quantity: null }, null],
+        ['servicio', { product_type: 'SERVICE' }, null],
+    ])('%s', (_name, extra, expected) => {
+        expect(variantBlockReason(variant(extra))).toBe(expected)
+    })
+
+    it('se bloquea si el resto del carrito ya consume lo que queda', () => {
+        const makeable = variant({ ...workshop, has_active_bom: true, manufacturable_quantity: 5 })
+        expect(variantBlockReason(makeable, 0)).toBe('Sin insumos')
+        expect(variantBlockReason(makeable, 2)).toBeNull()
+        expect(variantBlockReason(variant({ product_type: 'STORABLE', track_inventory: true, qty_available: 3 }), 0)).toBe('Sin stock')
     })
 })

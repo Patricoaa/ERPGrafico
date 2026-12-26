@@ -1,4 +1,5 @@
 """Product list fields feeding the POS / calculator ProductGrid card (variant hints, no N+1)."""
+
 from decimal import Decimal
 
 import pytest
@@ -25,15 +26,22 @@ def catalog(db):
     from inventory.testing import set_base_price
 
     user = get_user_model().objects.create_superuser(username="carduser", password="password")
-    uom = UoM.objects.create(name="Pliego", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE")
+    uom = UoM.objects.create(
+        name="Pliego", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE"
+    )
     category = ProductCategory.objects.create(name="Papeles")
     gramaje = ProductAttribute.objects.create(name="Gramaje")
     color = ProductAttribute.objects.create(name="Color")
 
     def make(name, gross=1190, mode="FIXED", **extra):
         product = Product.objects.create(
-            name=name, category=category, uom=uom, sale_uom=uom, purchase_uom=uom,
-            product_type="STORABLE", **extra,
+            name=name,
+            category=category,
+            uom=uom,
+            sale_uom=uom,
+            purchase_uom=uom,
+            product_type="STORABLE",
+            **extra,
         )
         set_base_price(product, gross, mode=mode)
         return product
@@ -42,15 +50,25 @@ def catalog(db):
         template = make(name, has_variants=True)
         for index, price in enumerate(prices):
             # ADR-0151: el bruto manda; `price` es el neto de lista.
-            variant = make(f"{name} v{index}", gross=gross_from_net(Decimal(price)), parent_template=template)
+            variant = make(
+                f"{name} v{index}", gross=gross_from_net(Decimal(price)), parent_template=template
+            )
             for attribute in attributes:
-                value, _ = ProductAttributeValue.objects.get_or_create(attribute=attribute, value=f"{attribute.name}-{index}")
+                value, _ = ProductAttributeValue.objects.get_or_create(
+                    attribute=attribute, value=f"{attribute.name}-{index}"
+                )
                 variant.attribute_values.add(value)
         return template
 
     client = APIClient()
     client.force_authenticate(user=user)
-    return {"client": client, "make": make, "make_template": make_template, "gramaje": gramaje, "color": color}
+    return {
+        "client": client,
+        "make": make,
+        "make_template": make_template,
+        "gramaje": gramaje,
+        "color": color,
+    }
 
 
 def rows_by_name(client):
@@ -114,7 +132,9 @@ def test_list_query_count_does_not_grow_with_templates(catalog):
 
 def _surcharge_variant(catalog, template_name):
     template = catalog["make"](template_name, gross=1000, has_variants=True)
-    return catalog["make"](f"{template_name} V", gross=500, mode="SURCHARGE", parent_template=template), template
+    return catalog["make"](
+        f"{template_name} V", gross=500, mode="SURCHARGE", parent_template=template
+    ), template
 
 
 @pytest.mark.django_db
@@ -158,13 +178,17 @@ def test_template_reports_variants_qty_available(catalog):
 @pytest.mark.django_db
 def test_variant_rows_expose_their_attribute_values_without_n_plus_one(catalog):
     """The variant selector (POS, sales) reads the list: each variant brings its attribute chips."""
-    template = catalog["make_template"]("Impresión", ["150", "400"], [catalog["gramaje"], catalog["color"]])
+    template = catalog["make_template"](
+        "Impresión", ["150", "400"], [catalog["gramaje"], catalog["color"]]
+    )
     url = f"{LIST_URL}?parent_template={template.id}&show_technical_variants=true&is_active=true"
 
     with CaptureQueriesContext(connection) as small:
         rows = catalog["client"].get(url).data["results"]
     assert {
-        tuple(sorted(f"{av['attribute_name']}:{av['value']}" for av in row["attribute_values_data"]))
+        tuple(
+            sorted(f"{av['attribute_name']}:{av['value']}" for av in row["attribute_values_data"])
+        )
         for row in rows
     } == {("Color:Color-0", "Gramaje:Gramaje-0"), ("Color:Color-1", "Gramaje:Gramaje-1")}
 
@@ -175,3 +199,16 @@ def test_variant_rows_expose_their_attribute_values_without_n_plus_one(catalog):
     with CaptureQueriesContext(connection) as grown:
         assert len(catalog["client"].get(url).data["results"]) == 6
     assert len(grown) == len(small)
+
+
+@pytest.mark.django_db
+def test_a_listed_variant_says_its_template(catalog):
+    """El carrito del POS lo usa para ofrecer «Cambiar variante»."""
+    template = catalog["make_template"]("Papel bond", ["480", "650"], [catalog["gramaje"]])
+
+    response = catalog["client"].get(
+        LIST_URL, {"parent_template": template.pk, "show_technical_variants": "true"}
+    )
+
+    assert [row["parent_template"] for row in response.data["results"]] == [template.pk] * 2
+    assert rows_by_name(catalog["client"])["Papel bond"]["parent_template"] is None

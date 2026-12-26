@@ -394,7 +394,7 @@ export function ProductSelector({
                 onSelect={handleVariantSelect}
                 context={context}
                 excludeIds={excludeIds}
-                isVariantDisabled={(v) => isStockRestricted(v as unknown as Product)}
+                variantBlockReason={(v) => isStockRestricted(v as unknown as Product) ? (v.has_active_bom ? "Sin insumos" : "Sin stock") : null}
                 extraApiParams={VARIANT_PARAMS[`${canBeSold}-${canBePurchased}`]}
                 // El foco vuelve al campo: en una fila editable, perderlo la da por terminada.
                 onCloseAutoFocus={(event) => { event.preventDefault(); triggerRef.current?.focus() }}

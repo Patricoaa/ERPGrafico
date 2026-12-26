@@ -19,7 +19,7 @@ import type { PricingAdjustmentRead } from "@/types/entities"
 import { PricingRuleFieldsSection, type PricingRuleUoM } from "../pricing/PricingRuleFieldsSection"
 import type { PricingAdjustmentFormValues, ProductFormValues } from "./schema"
 import { useVariantPrices, variantLabel, type VariantPrices } from "./useVariantPrices"
-import { VariantPriceBar, VariantPriceSection } from "./VariantPriceRows"
+import { PriceGroupRow, VariantPriceBar, VariantPriceSection } from "./VariantPriceRows"
 
 export interface ProductPriceEditorProps {
     control: Control<ProductFormValues>
@@ -245,6 +245,13 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
                         </TableRow>
                     ) : (
                         <>
+                            {prices && (
+                                <PriceGroupRow
+                                    title="Reglas de precio"
+                                    description="Cambian el precio según cantidad o fechas. Las usan las variantes con «Hereda» o «Recargo»; las de precio propio, no."
+                                    columns={PRICE_COLUMNS.length}
+                                />
+                            )}
                             {fields.map((item, i) => {
                                 const rule = adjustments[i] ?? item
                                 const key = item._key

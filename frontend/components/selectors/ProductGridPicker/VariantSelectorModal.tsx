@@ -18,6 +18,7 @@ import { BaseModal, Chip, DynamicIcon, EmptyState } from '@/components/shared'
 import { resolveMediaUrl } from '@/lib/media-url'
 import type { BaseProduct, ProductCategory } from '@/features/inventory'
 import { useVariants } from '@/hooks/useVariants'
+import { PRODUCT_TYPE_ICON } from './productTypeIcon'
 import { variantMatrix } from './variantMatrix'
 
 export interface VariantSelectorModalProps {
@@ -25,8 +26,10 @@ export interface VariantSelectorModalProps {
     onOpenChange: (open: boolean) => void
     product: BaseProduct | null
     onSelect: (variant: BaseProduct) => void
-    /** Strategy to determine if a variant should be disabled. Returns boolean. */
-    isVariantDisabled?: (variant: BaseProduct) => boolean
+    /** Por qué no se puede elegir una variante (se muestra en ella), o `null`. `limit` es lo que dio `getVariantLimit`. */
+    variantBlockReason?: (variant: BaseProduct, limit?: number) => string | null
+    /** Variante ya elegida, al cambiarla por otra: se marca como actual. */
+    currentVariantId?: number | null
     /** Function to get dynamic limit/stock display for a variant. Returns number or undefined. */
     getVariantLimit?: (variant: BaseProduct) => Promise<number | undefined>
     /** Extra params to pass to the variant fetch API (e.g. pos_session_id) */
@@ -45,7 +48,8 @@ export function VariantSelectorModal({
     onOpenChange,
     product,
     onSelect,
-    isVariantDisabled = () => false,
+    variantBlockReason = () => null,
+    currentVariantId,
     getVariantLimit,
     extraApiParams,
     categories = [],
@@ -111,27 +115,25 @@ export function VariantSelectorModal({
                 variantLabel(v).toLowerCase().includes(q) ||
                 v.attribute_values_data?.some(av => String(av.value).toLowerCase().includes(q)))
             : variants
-        return [...matches].sort((a, b) => Number(isVariantDisabled(a)) - Number(isVariantDisabled(b)))
+        return [...matches].sort((a, b) => Number(variantBlockReason(a) !== null) - Number(variantBlockReason(b) !== null))
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [variants, query])
 
-    const availableCount = useMemo(
-        () => variants.filter(v => !isVariantDisabled(v)).length,
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-        [variants]
-    )
+    const blockReasonOf = (v: BaseProduct) => variantBlockReason(v, variantLimits[v.id])
+    const availableCount = variants.filter(v => blockReasonOf(v) === null).length
 
     const handleSelect = (variant: BaseProduct) => {
-        const disabled = isVariantDisabled(variant)
-        if (!disabled) {
+        if (blockReasonOf(variant) === null) {
             onSelect(variant)
             onOpenChange(false)
         }
     }
 
     const stockChip = (v: BaseProduct) => {
-        const limit = variantLimits[v.id]
-        if (isVariantDisabled(v)) return <Chip size="xs" intent="destructive">{v.has_active_bom ? "Sin insumos" : "Sin stock"}</Chip>
+        // Un límite infinito significa «sin dato», no una cantidad.
+        const limit = Number.isFinite(variantLimits[v.id]) ? variantLimits[v.id] : undefined
+        const reason = blockReasonOf(v)
+        if (reason) return <Chip size="xs" intent="destructive">{reason}</Chip>
         if (v.product_type === 'SERVICE') return null
         if (v.has_active_bom) {
             const makeable = limit ?? v.manufacturable_quantity ?? 0
@@ -140,6 +142,23 @@ export function VariantSelectorModal({
         if (v.product_type === 'MANUFACTURABLE') return <Chip size="xs" intent="primary">Disponible</Chip>
         const stock = limit !== undefined ? limit : v.qty_available ?? 0
         return <Chip size="xs" intent={stock > 0 ? "success" : "neutral"}>{stock} stock</Chip>
+    }
+
+    /** Foto de la variante o de su plantilla; si no, el icono de la categoría o el del tipo de producto. */
+    const picture = (v: BaseProduct, className: string, iconClassName: string) => {
+        const photo = v.image || product?.image
+        const TypeIcon = PRODUCT_TYPE_ICON[v.product_type ?? product?.product_type ?? ""] ?? Package
+        return (
+            <span className={cn("relative flex shrink-0 items-center justify-center overflow-hidden rounded-sm bg-muted text-muted-foreground", className)}>
+                {photo ? (
+                    <Image src={resolveMediaUrl(photo) ?? ""} alt="" fill sizes="48px" className="object-cover" />
+                ) : categoryIcon ? (
+                    <DynamicIcon name={categoryIcon} className={iconClassName} aria-hidden />
+                ) : (
+                    <TypeIcon className={iconClassName} aria-hidden />
+                )}
+            </span>
+        )
     }
 
     const amount = (v: BaseProduct, className: string) => {
@@ -210,11 +229,16 @@ export function VariantSelectorModal({
                                                 key={column.id}
                                                 type="button"
                                                 variant="ghost"
-                                                disabled={isVariantDisabled(v)}
+                                                disabled={blockReasonOf(v) !== null}
+                                                aria-current={v.id === currentVariantId || undefined}
                                                 onClick={() => handleSelect(v)}
                                                 aria-label={`Elegir ${variantLabel(v)}`}
-                                                className="h-auto min-h-16 flex-col gap-1 rounded-none bg-card px-2 py-2 hover:bg-muted active:bg-muted/70 disabled:pointer-events-none disabled:opacity-50"
+                                                className={cn(
+                                                    "h-auto min-h-16 flex-col gap-1 rounded-none bg-card px-2 py-2 hover:bg-muted active:bg-muted/70 disabled:pointer-events-none disabled:opacity-50",
+                                                    v.id === currentVariantId && "ring-2 ring-inset ring-primary"
+                                                )}
                                             >
+                                                {picture(v, "size-8", "size-4")}
                                                 {amount(v, "font-mono text-sm font-black tabular-nums")}
                                                 {stockChip(v)}
                                             </Button>
@@ -228,35 +252,28 @@ export function VariantSelectorModal({
                     <div className="max-h-[55vh] w-full overflow-y-auto rounded-sm border border-border">
                         <ul className="w-full divide-y divide-border">
                             {visibleVariants.map((v) => {
-                                const disabled = isVariantDisabled(v)
-                                const photo = v.image || product.image
-
+                                const isCurrent = v.id === currentVariantId
                                 return (
                                     <li key={v.id}>
                                         <Button
                                             type="button"
                                             variant="ghost"
-                                            disabled={disabled}
+                                            disabled={blockReasonOf(v) !== null}
+                                            aria-current={isCurrent || undefined}
                                             onClick={() => handleSelect(v)}
                                             className={cn(
                                                 "h-auto min-h-16 w-full justify-start gap-3 rounded-none px-3 py-2.5 text-left font-normal whitespace-normal",
-                                                "hover:bg-muted active:bg-muted/70 disabled:pointer-events-none disabled:opacity-50"
+                                                "hover:bg-muted active:bg-muted/70 disabled:pointer-events-none disabled:opacity-50",
+                                                isCurrent && "bg-primary/5"
                                             )}
                                         >
-                                            <span className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-muted text-muted-foreground">
-                                                {photo ? (
-                                                    <Image src={resolveMediaUrl(photo) ?? ""} alt="" fill sizes="48px" className="object-cover" />
-                                                ) : categoryIcon ? (
-                                                    <DynamicIcon name={categoryIcon} className="size-6" />
-                                                ) : (
-                                                    <Package className="size-6" aria-hidden />
-                                                )}
-                                             </span>
+                                            {picture(v, "size-12", "size-6")}
                                              <span className="min-w-0 flex-1">
                                                  <span className="block truncate text-base font-medium">{variantLabel(v)}</span>
-                                                 {!!v.attribute_values_data?.length && (
+                                                 {(isCurrent || !!v.attribute_values_data?.length) && (
                                                      <span className="mt-1 flex flex-wrap gap-1">
-                                                         {v.attribute_values_data.map((av) => (
+                                                         {isCurrent && <Chip size="xs" intent="primary">Actual</Chip>}
+                                                         {v.attribute_values_data?.map((av) => (
                                                              <Chip key={av.id} size="xs" intent="neutral">{av.value}</Chip>
                                                          ))}
                                                      </span>

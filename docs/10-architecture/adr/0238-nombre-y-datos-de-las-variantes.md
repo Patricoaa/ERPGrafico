@@ -42,3 +42,5 @@ La lógica vive en `inventory/variant_naming.py`, `inventory/variant_sharing.py`
 - Una variante de entrega inmediata nace sin LdM: se puede guardar, y no se puede vender hasta tenerla.
 
 > **Enmienda (2026-12-25): más datos propios.** `variant_updates[i]` acepta también `can_be_sold`, `receiving_warehouse` y `preferred_supplier`, para editarlos desde la plantilla. Pasar una variante a «en venta» exige un precio base, propio o de la plantilla, como en `pricing`. La bodega debe estar activa solo al cambiarla: la que ya tiene puede haberse archivado después. No se filtra el proveedor por rol (todo contacto puede serlo).
+
+> **Enmienda (2026-12-26): `parent_template` en el listado.** `ProductListSerializer` expone el id de la plantilla (`null` si no es variante), sin consultas nuevas. El carrito del POS lo usa para ofrecer «Cambiar variante».
