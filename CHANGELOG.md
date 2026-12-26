@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.368](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.367...v0.4.368) (2026-12-26)
+
+
+### 🐛 Bug Fixes
+
+* **ui:** SkeletonShell inerte al cargar y una sola silueta en Perfil (ADR-0247) ([7e6495a](https://github.com/Patricoaa/ERPGrafico/commit/7e6495a241dd6300c2d31ce7ffc6cf9dbedca6a9))
+
 ### [0.4.367](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.366...v0.4.367) (2026-12-26)
 
 
