@@ -4,7 +4,7 @@ import { EntityPanelTab } from "@/components/providers"
 
 import type React from "react";
 import { lazy, Suspense } from "react"
-import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection } from "@/components/entity-view"
+import { Collection, useCollectionQuery, useCollectionViewMode, useEntityCollection, useServerPage } from "@/components/entity-view"
 import { contactActions } from "@/features/contacts/contactActions"
 import { useContacts } from "../hooks/useContacts"
 import { useRecordActions } from "@/features/_shared"
@@ -17,6 +17,10 @@ import { contactEntity, contactViews } from "../entity-view/contact.entity"
 const ContactDrawer = lazy(() => import("./ContactDrawer"))
 
 
+const DEFAULT_PAGE = { pageIndex: 0, pageSize: 50 }
+/** Rows loaded while grouping (the server maximum); the list says when the group is partial. */
+const GROUPED_ROWS = 200
+
 interface ContactsClientViewProps {
     isNewModalOpen?: boolean
     createAction?: React.ReactNode
@@ -25,9 +29,13 @@ interface ContactsClientViewProps {
 export function ContactsClientView({ isNewModalOpen = false, createAction }: ContactsClientViewProps) {
     const query = useCollectionQuery(contactEntity, { sorting: "client" })
     const { search, groupBy } = query
-    const { contacts, isLoading, isRefetching, isError, refetch } = useContacts({
+    const [pageState, setPageState] = useServerPage([query.params, groupBy], DEFAULT_PAGE)
+    // Grouping needs several rows at once: it takes the first GROUPED_ROWS and warns that it is partial.
+    const { contacts, total, isLoading, isRefetching, isError, refetch } = useContacts({
         filters: query.params as ContactFilters,
-   })
+        pageIndex: groupBy ? 0 : pageState.pageIndex,
+        pageSize: groupBy ? GROUPED_ROWS : pageState.pageSize,
+    })
     // Esta pestaña de página queda solo para crear: `resolved: false` ignora `?selected`.
     const panel = useCreatePanelRoute({ external: { open: isNewModalOpen } })
 
@@ -35,12 +43,12 @@ export function ContactsClientView({ isNewModalOpen = false, createAction }: Con
     const recordActions = useContactRecordActions()
     const rowActions = useRecordActions(contactActions, recordActions.ctx, "contacts.contact")
 
-    const { view, onViewChange } = useCollectionViewMode("contacts.contact", "card")
+    const { view, onViewChange } = useCollectionViewMode("contacts.contact", "table")
     const collection = useEntityCollection(
         contactEntity,
-        { rows: contacts, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
-        // Groups span the whole list, not one page.
-        { pagination: groupBy ? { mode: "none" } : { mode: "client", pageSize: 20 }, groupBy, sorting: query.sorting },
+        { rows: contacts, rowCount: total, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
+        // The server pages through every contact (pagination-contract); sorting orders the loaded page.
+        { pagination: groupBy ? { mode: "none" } : { mode: "server", state: pageState, onChange: setPageState }, groupBy, sorting: query.sorting },
     )
 
     return (

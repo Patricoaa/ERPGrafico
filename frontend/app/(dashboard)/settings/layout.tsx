@@ -1,6 +1,7 @@
 import { type Metadata } from "next"
 import { PageContainer } from "@/components/shared"
 import { SettingsHeader } from "./SettingsHeader"
+import { SettingsContentWidth } from "./SettingsContentWidth"
 
 export const metadata: Metadata = {
     title: "Configuración Global | ERPGrafico",
@@ -12,7 +13,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
         <PageContainer className="flex flex-col">
             <SettingsHeader />
             <div className="flex-1 min-h-0 flex flex-col">
-                {children}
+                <SettingsContentWidth>{children}</SettingsContentWidth>
             </div>
         </PageContainer>
     )

@@ -3125,19 +3125,21 @@ class BankLoan(models.Model):
     @property
     def outstanding_balance(self) -> Decimal:
         """
-        Saldo insoluto de capital = outstanding_balance del primer
-        pending/overdue installment. Retorna 0 si el préstamo está pagado.
+        Saldo insoluto de capital = capital - capital de las cuotas pagadas.
+
+        Es el único cálculo del saldo (lista, resumen de bancos y detalle lo comparten). El saldo de
+        la primera cuota pendiente no sirve: ya descuenta el capital de esa cuota y mostraba menos
+        deuda de la real. Lee `installments.all()`, así que usa el prefetch si lo hay.
         """
-        first_pending = (
-            self.installments.filter(
-                status__in=[LoanInstallment.Status.PENDING, LoanInstallment.Status.OVERDUE],
-            )
-            .order_by("number")
-            .first()
+        paid_principal = sum(
+            (
+                inst.principal_amount or Decimal("0")
+                for inst in self.installments.all()
+                if inst.status == LoanInstallment.Status.PAID
+            ),
+            Decimal("0"),
         )
-        if first_pending:
-            return first_pending.outstanding_balance
-        return Decimal("0")
+        return max(self.principal - paid_principal, Decimal("0")).quantize(Decimal("0.01"))
 
     def clean(self):
         """

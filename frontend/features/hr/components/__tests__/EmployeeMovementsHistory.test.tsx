@@ -57,7 +57,7 @@ describe("EmployeeMovementsHistory", () => {
         m.state = { movements: [], isLoading: false, isError: true }
         render(<EmployeeMovementsHistory employeeId={5} onOpen={vi.fn()} />)
         expect(screen.queryAllByRole("row")).toHaveLength(0)
-        expect(screen.getByText(/error|No se pudo|Reintentar/i)).toBeInTheDocument()
+        expect(screen.getAllByText(/error|No se pudo|Reintentar/i).length).toBeGreaterThan(0)
     })
 
     it("opens a movement and starts the new advance / loan flows", async () => {

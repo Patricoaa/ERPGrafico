@@ -25,11 +25,11 @@ export function CreditUtilizationRing({
     return (
         <div className={cn('flex items-center gap-5', className)}>
             <svg width="120" height="120" viewBox="0 0 100 100" className="shrink-0">
-                <circle cx="50" cy="50" r="42" fill="none" stroke="hsl(var(--muted))" strokeWidth="8" />
+                <circle cx="50" cy="50" r="42" fill="none" stroke="var(--muted)" strokeWidth="8" />
                 {unbilled > 0 && (
                     <circle
                         cx="50" cy="50" r="42" fill="none"
-                        stroke="hsl(var(--warning))"
+                        stroke="var(--warning)"
                         strokeWidth="8"
                         strokeDasharray={circumference}
                         strokeDashoffset={unbilledOffset}

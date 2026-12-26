@@ -51,6 +51,8 @@ export function ModuleSidebarPanel({ currentModuleId, navigation, onNavigate, on
     // Todos los módulos del primer nivel son acordeones sin redirección (Enmienda 1, ADR-0162).
     // Solo uno abierto a la vez; el activo arranca abierto (`undefined` = aún sin interacción).
     const [openModule, setOpenModule] = useState<string | null | undefined>(undefined)
+    // Riel colapsado: el módulo cuyo panel flotante está abierto (uno solo).
+    const [railOpenId, setRailOpenId] = useState<string | null>(null)
     const expandedModule = openModule === undefined ? currentModuleId : openModule
     const toggleModule = (modId: string) => setOpenModule(expandedModule === modId ? null : modId)
 
@@ -104,7 +106,17 @@ export function ModuleSidebarPanel({ currentModuleId, navigation, onNavigate, on
                                 if (collapsed) {
                                     return (
                                         <Can key={modId} permission={mod.permission}>
-                                            <RailModuleMenu label={mod.label} icon={Icon} isActive={isActive} navigation={moduleNav} onNavigate={onNavigate} />
+                                            <RailModuleMenu
+                                                label={mod.label}
+                                                icon={Icon}
+                                                isActive={isActive}
+                                                navigation={moduleNav}
+                                                onNavigate={onNavigate}
+                                                open={railOpenId === modId}
+                                                // Cerrar solo vale si sigue abierto este mismo: el cierre diferido de un módulo
+                                                // no debe cerrar el que se abrió después.
+                                                onOpenChange={(next) => setRailOpenId((current) => next ? modId : current === modId ? null : current)}
+                                            />
                                         </Can>
                                     )
                                 }

@@ -34,6 +34,7 @@ const CLASSIFICATION: Record<string, Entry> = {
     "components/selectors/ProductGridPicker/VariantSelectorModal.tsx": { kind: "primitive" },
     "components/shared/ActionConfirmModal.tsx": { kind: "primitive" },
     "components/shared/DatePicker.tsx": { kind: "primitive" },
+    "components/auth/SessionExpiredModal.tsx": { kind: "operation", form: "action" },
     "components/shared/DocumentCompletionModal.tsx": { kind: "operation", form: "action" },
     "components/shared/GenericWizard.tsx": { kind: "primitive" },
     "components/shared/NumpadModal.tsx": { kind: "primitive" },

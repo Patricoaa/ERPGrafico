@@ -58,12 +58,14 @@ export const MoneyDisplay: React.FC<MoneyDisplayProps> = ({
         minimumFractionDigits: digits,
         maximumFractionDigits: digits,
     })
-    const formatted = formatter.format(numericAmount)
+    // El signo va delante del símbolo (`-$4.590`), no después (`$-4.590`) como lo deja es-CL.
+    const sign = isNegative && Number(formatter.format(Math.abs(numericAmount)).replace(/\D/g, "")) !== 0 ? "-" : ""
+    const formatted = sign + formatter.format(Math.abs(numericAmount))
     const body = dimSymbol
-        ? formatter.formatToParts(numericAmount).map((part, i) =>
+        ? [sign, ...formatter.formatToParts(Math.abs(numericAmount)).map((part, i) =>
             part.type === "currency"
                 ? <span key={i} className="text-muted-foreground">{part.value}</span>
-                : part.value)
+                : part.value)]
         : formatted
 
     return (

@@ -301,6 +301,7 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0240](0240-las-plantillas-no-se-usan-en-documentos.md) | Las plantillas no se compran ni se usan como material | Accepted |
 | [0241](0241-convertir-un-producto-en-plantilla.md) | Convertir un producto existente en uno con variantes | Accepted |
 | [0242](0242-inicio-segun-permisos.md) | El inicio depende de los permisos de la persona | Proposed |
+| [0243](0243-pestanas-texto-neutro-tinta-en-la-barra.md) | Las pestañas tiñen solo la barra; el texto usa `foreground` | Accepted |
 | [0244](0244-modo-tactil-con-cualquier-puntero-tactil.md) | El modo táctil se activa con cualquier puntero táctil, también en teléfonos | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

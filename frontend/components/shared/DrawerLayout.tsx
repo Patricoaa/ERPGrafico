@@ -166,7 +166,7 @@ export function DrawerLayout({
             )}
 
             {/* ── 2. Workspace Central ─────── */}
-            <main className="flex-1 min-w-0 h-full flex flex-col min-h-0 overflow-hidden bg-card">
+            <div className="flex-1 min-w-0 h-full flex flex-col min-h-0 overflow-hidden bg-card">
                 <WorkspaceFieldset disabled={contentDisabled}>
                 {tabs && tabs.length > 0 ? (
                     tabs.map((t) => (
@@ -201,7 +201,7 @@ export function DrawerLayout({
                     </div>
                 )}
                 </WorkspaceFieldset>
-            </main>
+            </div>
 
             {/* ── 3. Right Rail (bajo las pestañas) ────────────── */}
             {showRightRail && (

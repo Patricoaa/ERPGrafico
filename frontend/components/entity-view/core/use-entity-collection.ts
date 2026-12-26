@@ -192,6 +192,8 @@ export interface EntityCollection<T extends CollectionRow, F extends FieldMap<T>
     /** Rows added per "Mostrar más" click. */
     moreStep: number
     refetch?: () => void
+    /** The failed request behind `status: "error"` (for per-kind copy). */
+    error?: unknown
     isFiltered: boolean
     /** Row groups when `groupBy` is set (in display order), otherwise `null`. */
     groups: CollectionGroup<T>[] | null
@@ -437,6 +439,7 @@ export function useEntityCollection<T extends CollectionRow, F extends FieldMap<
         paging: pagination.mode,
         moreStep,
         refetch: source.refetch,
+        error: source.error,
         isFiltered: !!source.isFiltered,
         rowTone: options.rowTone ?? null,
         openable: options.openable ?? null,

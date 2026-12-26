@@ -9,7 +9,7 @@ import { useNotifications, type NotificationPayload } from "@/features/notificat
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Blobatar } from "@/components/ui/blobatar"
-import { TabBar, TabBarContent, type TabItem, SkeletonShell, EmptyState, fadeInClass } from "@/components/shared"
+import { ActionConfirmModal, TabBar, TabBarContent, type TabItem, SkeletonShell, EmptyState, fadeInClass } from "@/components/shared"
 import {
     CheckCircle2, ListTodo, ChevronDown, ChevronRight, Package, FileText,
     Wallet, TrendingUp, CreditCard, Wrench, ShoppingCart, Receipt,
@@ -401,13 +401,33 @@ export function TaskInbox({ onCountChange, onClose }: TaskInboxProps) {
     const { completeTask } = useCompleteTask()
     const { rejectTask } = useRejectTask()
 
+    // Rechazar detiene el trabajo de otros: pide un motivo antes (P1-2), nunca con un solo clic.
+    const [rejectTarget, setRejectTarget] = useState<Task | null>(null)
+
     const handleApprovalAction = async (e: React.MouseEvent, task: Task, action: 'APPROVE' | 'REJECT') => {
         e.stopPropagation()
+        if (action === 'REJECT') {
+            setRejectTarget(task)
+            return
+        }
         try {
             setActioningTask(task.id)
-            const notes = action === 'APPROVE' ? 'Aprobado desde Bandeja' : 'Rechazado desde Bandeja'
-            if (action === 'APPROVE') await completeTask({ id: task.id, notes })
-            else await rejectTask({ id: task.id, notes })
+            await completeTask({ id: task.id, notes: 'Aprobado desde Bandeja' })
+            void refetch()
+        } catch {
+            // Mutation hooks display the error toast.
+        } finally {
+            setActioningTask(null)
+        }
+    }
+
+    const confirmReject = async (reason?: string) => {
+        const task = rejectTarget
+        if (!task || !reason?.trim()) return
+        try {
+            setActioningTask(task.id)
+            await rejectTask({ id: task.id, notes: reason.trim() })
+            setRejectTarget(null)
             void refetch()
         } catch {
             // Mutation hooks display the error toast.
@@ -512,7 +532,7 @@ export function TaskInbox({ onCountChange, onClose }: TaskInboxProps) {
                                     <dl className="flex flex-wrap gap-x-3 gap-y-0">
                                         {contextItems.map(({ label, value }) => (
                                             <div key={label} className="flex items-baseline gap-1">
-                                                <dt className="text-2xs text-muted-foreground/40 font-medium">{label}:</dt>
+                                                <dt className="text-2xs text-muted-foreground font-medium">{label}:</dt>
                                                 <dd className="text-2xs text-foreground/65 tabular-nums">{value}</dd>
                                             </div>
                                         ))}
@@ -541,10 +561,16 @@ export function TaskInbox({ onCountChange, onClose }: TaskInboxProps) {
                                         onClick={(e) => handleApprovalAction(e, task, 'REJECT')}
                                         disabled={actioningTask === task.id}
                                     >
-                                        Rechazar
+                                        Rechazar…
                                     </Button>
                                     {isWorkOrderApproval(task) ? (
-                                        <p className="text-2xs text-muted-foreground/55 flex-1 italic">Abre la OT para aprobar.</p>
+                                        <Button
+                                            size="sm"
+                                            className="flex-1 text-3xs h-control-xs px-2 rounded-sm font-semibold uppercase tracking-wide"
+                                            onClick={() => navigateToTask(task)}
+                                        >
+                                            Revisar OT
+                                        </Button>
                                     ) : (
                                         <Button
                                             size="sm"
@@ -643,7 +669,7 @@ export function TaskInbox({ onCountChange, onClose }: TaskInboxProps) {
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-1 text-muted-foreground/45 transition-colors group-hover:text-foreground">
                             {navigable && <ExternalLink className="h-3.5 w-3.5" aria-hidden />}
-                            <span className="text-3xs text-muted-foreground/40">{createdAt}</span>
+                            <span className="text-3xs text-muted-foreground">{createdAt}</span>
                         </div>
                     </div>
                 </div>
@@ -842,6 +868,18 @@ export function TaskInbox({ onCountChange, onClose }: TaskInboxProps) {
                     </div>
                 </TabBarContent>
             </TabBar>
+            <ActionConfirmModal
+                open={rejectTarget !== null}
+                onOpenChange={(open) => { if (!open) setRejectTarget(null) }}
+                onConfirm={confirmReject}
+                title="Rechazar solicitud"
+                description={rejectTarget ? `Quien la pidió verá este motivo: «${getCardTitle(rejectTarget)}».` : ""}
+                confirmText="Rechazar"
+                variant="destructive"
+                requireReason
+                reasonLabel="Motivo del rechazo"
+                reasonPlaceholder="Indique por qué se rechaza…"
+            />
         </div>
     )
 }

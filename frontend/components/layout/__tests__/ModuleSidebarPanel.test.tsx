@@ -158,6 +158,34 @@ describe("ModuleSidebarPanel", () => {
         expect(screen.getByRole("button", { name: "Expandir menú" })).toBeInTheDocument()
     })
 
+    /** P1-4: pasar de un módulo a otro con el riel colapsado abre el segundo y cierra el primero. */
+    it("colapsado, abrir otro módulo cierra el anterior y abre el nuevo", async () => {
+        const user = userEvent.setup()
+        renderPanel({ collapsed: true, onToggleCollapsed: vi.fn() })
+        await user.click(screen.getByRole("button", { name: "Ventas" }))
+        expect(screen.getByRole("link", { name: "Documentos" })).toBeInTheDocument()
+        await user.click(screen.getByRole("button", { name: "Compras" }))
+        // El panel de Compras queda abierto (su cabecera) y el de Ventas ya no.
+        expect(await screen.findByText("Compras", { selector: "p" })).toBeInTheDocument()
+        expect(screen.queryByRole("link", { name: "Documentos" })).toBeNull()
+    })
+
+    it("el cierre diferido de un módulo no cierra el que se abrió después", async () => {
+        vi.useFakeTimers({ shouldAdvanceTime: true })
+        try {
+            const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+            renderPanel({ collapsed: true, onToggleCollapsed: vi.fn() })
+            const ventas = screen.getByRole("button", { name: "Ventas" })
+            await user.hover(ventas)
+            await user.unhover(ventas)
+            await user.hover(screen.getByRole("button", { name: "Compras" }))
+            vi.advanceTimersByTime(400)
+            expect(await screen.findByText("Compras", { selector: "p" })).toBeInTheDocument()
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
     it("el botón de contraer solo existe cuando el riel es colapsable", () => {
         const onToggle = vi.fn()
         renderPanel({ onToggleCollapsed: onToggle })

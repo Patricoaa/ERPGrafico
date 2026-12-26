@@ -6,16 +6,16 @@ import { test, expect } from '@playwright/test';
  */
 test.describe('Flujo Compra Completo', () => {
   test('la lista de Órdenes de Compra carga sin error', async ({ page }) => {
-    await page.goto('/compras/ordenes');
+    await page.goto('/purchasing/dtes/orders');
     await page.waitForLoadState('networkidle');
 
-    await expect(page).toHaveURL(/compras\/ordenes/);
+    await expect(page).toHaveURL(/purchasing\/dtes\/orders/);
     // Sin errores visibles
     await expect(page.getByText(/error 500|internal server error/i)).not.toBeVisible();
   });
 
   test('crear una OCS abre el formulario o ruta de creación', async ({ page }) => {
-    await page.goto('/compras/ordenes');
+    await page.goto('/purchasing/dtes/orders');
     await page.waitForLoadState('networkidle');
 
     const createBtn = page.getByRole('button', { name: /nueva|crear|nuevo/i }).first();
@@ -40,16 +40,16 @@ test.describe('Flujo Compra Completo', () => {
   });
 
   test('la sección de movimientos de inventario carga', async ({ page }) => {
-    await page.goto('/inventario/movimientos');
+    await page.goto('/inventory/operations/stock');
     await page.waitForLoadState('networkidle');
-    await expect(page).toHaveURL(/inventario\/movimientos/);
+    await expect(page).toHaveURL(/inventory\/operations\/stock/);
     await expect(page.getByText(/error 500|internal server error/i)).not.toBeVisible();
   });
 
   test('Mayor Contable es accesible', async ({ page }) => {
-    await page.goto('/contabilidad/libro-mayor');
+    await page.goto('/accounting/ledger');
     await page.waitForLoadState('networkidle');
-    await expect(page).toHaveURL(/libro-mayor|ledger/i);
+    await expect(page).toHaveURL(/accounting\/ledger/);
     await expect(page.getByText(/error 500|internal server error/i)).not.toBeVisible();
   });
 });

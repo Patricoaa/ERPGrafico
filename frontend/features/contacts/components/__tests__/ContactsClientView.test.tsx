@@ -8,6 +8,8 @@ const m = vi.hoisted(() => ({
     panelOptions: undefined as unknown,
     rootProps: {} as Record<string, unknown>,
     actionsCtx: undefined as unknown,
+    collectionSource: undefined as unknown,
+    collectionOptions: undefined as unknown,
 }))
 
 const ana = { id: 1, name: "Ana", is_active: true }
@@ -23,7 +25,7 @@ vi.mock("@/hooks/useCreatePanelRoute", () => ({
     },
 }))
 vi.mock("../../hooks/useContacts", () => ({
-    useContacts: () => ({ contacts: [ana], isLoading: false, isRefetching: false, isError: false, refetch: vi.fn(), archiveContact: vi.fn() }),
+    useContacts: () => ({ contacts: [ana], total: 1, isLoading: false, isRefetching: false, isError: false, refetch: vi.fn(), archiveContact: vi.fn() }),
 }))
 vi.mock("../../entity-view/contact.entity", () => ({ contactEntity: { fields: {} }, contactViews: { table: { defaultSort: undefined }, card: {} } }))
 vi.mock("../ContactDrawer", () => ({ default: () => null }))
@@ -39,7 +41,8 @@ vi.mock("@/components/entity-view", () => {
         Collection: Object.assign(Root, { Root, Toolbar: () => null, View: () => null }),
         useCollectionQuery: () => ({ params: {}, groupBy: null, sorting: undefined, search: { isFiltered: false, clearAll: vi.fn() } }),
         useCollectionViewMode: () => ({ view: "table", onViewChange: vi.fn() }),
-        useEntityCollection: () => ({}),
+        useEntityCollection: (_entity: unknown, source: unknown, options: unknown) => { m.collectionSource = source; m.collectionOptions = options; return {} },
+        useServerPage: (_shape: unknown, initial: unknown) => [initial, vi.fn()],
     }
 })
 vi.mock("@/features/contacts/contactActions", () => ({ contactActions: {} }))
@@ -68,5 +71,12 @@ describe("ContactsClientView (ADR-0152)", () => {
         render(<ContactsClientView isNewModalOpen />)
         expect(m.panelOptions).toEqual({ external: { open: true } })
         expect(screen.getByTestId("panel-tab")).toHaveTextContent("contacts.contact")
+    })
+
+    /** P1-17: la lista pagina en el servidor y muestra el total real, no el largo de la página. */
+    it("pagina en el servidor con el total de contactos", () => {
+        render(<ContactsClientView />)
+        expect(m.collectionSource).toMatchObject({ rowCount: 1 })
+        expect(m.collectionOptions).toMatchObject({ pagination: { mode: "server" } })
     })
 })

@@ -75,7 +75,7 @@ class AccountingConfig(AppConfig):
                 search_fields=("year",),
                 short_display_template=f"{EntityPrefix.FISCAL_YEAR}-{{year}}",
                 display_template="Ejercicio {year}",
-                subtitle_template="{status}",
+                subtitle_template="{get_status_display}",
                 extra_info_template="{start_date} / {end_date}",
                 list_url="/accounting/closures",
                 permission="accounting.view_fiscalyear",

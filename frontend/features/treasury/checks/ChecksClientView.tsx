@@ -47,7 +47,7 @@ export function ChecksClientView({ bankId, direction }: ChecksClientViewProps = 
     }, [query.params, bankId, direction])
 
     const { checks = [], isLoading, isRefetching, isError, refetch } = useChecks(queryParams)
-    const { view, onViewChange } = useCollectionViewMode("treasury.check", "card")
+    const { view, onViewChange } = useCollectionViewMode("treasury.check", "table")
 
     const { clear, bounce, void: voidCheck, markCashed } = useCheckMutations()
 

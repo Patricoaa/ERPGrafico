@@ -136,7 +136,12 @@ export function SearchablePopover<TItem>({
                         </div>
                     )}
 
-                    <div ref={listRef} className="max-h-[300px] overflow-y-auto space-y-1">
+                    <div
+                        ref={listRef}
+                        role="listbox"
+                        aria-label={searchPlaceholder}
+                        className="max-h-[300px] overflow-y-auto space-y-1"
+                    >
                         {isLoading ? (
                             <CardSkeleton count={loadingCount} variant="compact" />
                         ) : items.length === 0 ? (
@@ -152,11 +157,20 @@ export function SearchablePopover<TItem>({
                                 return (
                                     <div
                                         key={id}
+                                        role="option"
+                                        aria-selected={isSelected}
+                                        tabIndex={0}
                                         className={cn(
-                                            "relative flex cursor-pointer select-none items-center rounded-sm px-2 py-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground",
+                                            "relative flex cursor-pointer select-none items-center rounded-sm px-2 py-2 text-sm outline-none hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring",
                                             isSelected && "bg-accent"
                                         )}
                                         onClick={() => onSelect(item)}
+                                        onKeyDown={(e) => {
+                                            if (e.key === "Enter" || e.key === " ") {
+                                                e.preventDefault()
+                                                onSelect(item)
+                                            }
+                                        }}
                                     >
                                         {renderItem(item)}
                                     </div>

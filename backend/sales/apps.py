@@ -63,7 +63,7 @@ class SalesConfig(AppConfig):
                     short_display_template=f"{EntityPrefix.SALE_DELIVERY}-{{number}}",
                     display_template=f"{EntityPrefix.SALE_DELIVERY}-{{number}}",
                     subtitle_template="{customer_name}",
-                    extra_info_template="{status}",
+                    extra_info_template="{get_status_display}",
                     list_url="/sales/dtes/fulfillment",  # ADR-0090
                     permission="sales.view_saledelivery",
                 )
@@ -79,7 +79,7 @@ class SalesConfig(AppConfig):
                     short_display_template=f"{EntityPrefix.SALE_RETURN}-{{number}}",
                     display_template=f"{EntityPrefix.SALE_RETURN}-{{number}}",
                     subtitle_template="{sale_order.customer.name} · {sale_order.customer.tax_id}",
-                    extra_info_template="{status}",
+                    extra_info_template="{get_status_display}",
                     list_url="/sales/dtes/fulfillment",  # ADR-0090
                     permission="sales.view_salereturn",
                 )
