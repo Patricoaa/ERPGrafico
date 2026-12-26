@@ -16,6 +16,9 @@ interface WorkOrderFilters {
     due_date_after?: string
     due_date_before?: string
     my_tasks?: boolean
+    /** In progress and past the estimated date / due today (ADR-0246). The URL brings them as text. */
+    overdue?: boolean | string
+    due_today?: boolean | string
     current_stage?: string
     page?: number
     page_size?: number
@@ -35,6 +38,8 @@ export function workOrderListParams(filters: Omit<WorkOrderFilters, 'page' | 'pa
     if (filters.due_date_after) params.append('due_date_after', String(filters.due_date_after))
     if (filters.due_date_before) params.append('due_date_before', String(filters.due_date_before))
     if (filters.my_tasks) params.append('my_tasks', 'true')
+    if (filters.overdue) params.append('overdue', 'true')
+    if (filters.due_today) params.append('due_today', 'true')
     if (filters.ordering) params.append('ordering', String(filters.ordering))
     return params
 }

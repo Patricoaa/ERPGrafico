@@ -123,6 +123,9 @@ export const workOrderEntity = defineEntity<WorkOrder>()((f) => ({
                 ],
             },
             my_tasks: { label: "Mis OTs", control: "toggle" },
+            // Server filters of «Hoy» (ADR-0246): in progress and past / on the estimated date.
+            overdue: { label: "Atrasadas", control: "toggle" },
+            due_today: { label: "Para hoy", control: "toggle" },
             due_date: { field: "dueDate", control: "date" },
         },
         groupBy: { fields: ["status", "currentStage", "customer"] },
@@ -130,6 +133,8 @@ export const workOrderEntity = defineEntity<WorkOrder>()((f) => ({
             { id: "all", label: "Todas" },
             { id: "in_progress", label: "En proceso", filters: { status: "IN_PROGRESS" } },
             { id: "mine", label: "Mis OTs", filters: { my_tasks: "true" } },
+            { id: "overdue", label: "Atrasadas", filters: { overdue: "true" } },
+            { id: "due_today", label: "Para hoy", filters: { due_today: "true" } },
         ],
     },
 }))
