@@ -20,6 +20,7 @@ import {
     validateFiscalMatchSettings,
     type FiscalMatchSettingsFormValues,
 } from "./FiscalMatchSettingsView.schema"
+import { RCV_SETTINGS_PLACEHOLDER } from "./rcvSettingsPlaceholder"
 
 const SETTINGS_PERMISSION = "accounting.change_rcvsettings"
 
@@ -140,7 +141,7 @@ export function FiscalMatchSettingsView() {
     }
     return (
         <SkeletonShell isLoading={isLoading || !settings} ariaLabel="Cargando configuración del Cuadre">
-            {settings && <FiscalMatchSettingsPanel settings={settings} />}
+            <FiscalMatchSettingsPanel settings={settings ?? RCV_SETTINGS_PLACEHOLDER} />
         </SkeletonShell>
     )
 }

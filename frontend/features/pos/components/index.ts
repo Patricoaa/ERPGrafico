@@ -13,7 +13,7 @@ export { ScannerFeedback } from './ScannerFeedback'
 export { SessionCloseModal } from './SessionCloseModal'
 export { GatedSessionCloseModal } from './GatedSessionCloseModal'
 export { SessionControl } from './SessionControl'
-export { POSCartItemsSkeleton, POSGridSkeleton, POSLayoutSkeleton, POSSearchSkeleton } from './skeletons/POSLayoutSkeleton'
+export { POSLayoutSkeleton } from './skeletons/POSLayoutSkeleton'
 
 // Deprecated shims — re-export from selectors for backwards compat
 export { CategoryFilter } from '@/components/selectors/ProductGridPicker'

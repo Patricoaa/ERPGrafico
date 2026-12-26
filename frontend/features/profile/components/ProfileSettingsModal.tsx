@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { Blobatar } from "@/components/ui/blobatar"
-import { BaseModal, DrawerLayout, SkeletonShell, StaleDataBanner } from "@/components/shared"
+import { BaseModal, DrawerLayout, RouteLoading, StaleDataBanner } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { ProfileProvider } from "../context/ProfileProvider"
 import { useProfile } from "../hooks/useProfile"
@@ -42,23 +42,23 @@ export function ProfileSettingsModal({ onOpenChange, initialSection = "preferenc
                 contentClassName="p-4 sm:p-8"
             >
                 <div className="flex-1 min-h-0 min-w-0 flex flex-col">
-                    <SkeletonShell isLoading={isLoading} ariaLabel="Cargando perfil">
-                        {!profile ? (
-                            <div className="flex flex-col items-center justify-center gap-4 py-16">
-                                <p className="text-sm text-muted-foreground">
-                                    No se pudo cargar el perfil. Intenta nuevamente.
-                                </p>
-                                <Button type="button" variant="outline" onClick={() => refetch()}>
-                                    Reintentar
-                                </Button>
-                            </div>
-                        ) : (
-                            <ProfileProvider profile={profile}>
-                                {isError && <StaleDataBanner onRetry={() => refetch()} className="mb-4" />}
-                                <ProfileView activeSection={activeSection} initialProfile={profile} onSectionChange={setActiveSection} />
-                            </ProfileProvider>
-                        )}
-                    </SkeletonShell>
+                    {isLoading ? (
+                        <RouteLoading label="Cargando perfil" />
+                    ) : !profile ? (
+                        <div className="flex flex-col items-center justify-center gap-4 py-16">
+                            <p className="text-sm text-muted-foreground">
+                                No se pudo cargar el perfil. Intenta nuevamente.
+                            </p>
+                            <Button type="button" variant="outline" onClick={() => refetch()}>
+                                Reintentar
+                            </Button>
+                        </div>
+                    ) : (
+                        <ProfileProvider profile={profile}>
+                            {isError && <StaleDataBanner onRetry={() => refetch()} className="mb-4" />}
+                            <ProfileView activeSection={activeSection} initialProfile={profile} onSectionChange={setActiveSection} />
+                        </ProfileProvider>
+                    )}
                 </div>
             </DrawerLayout>
         </BaseModal>

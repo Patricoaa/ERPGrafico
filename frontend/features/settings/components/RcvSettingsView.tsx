@@ -27,6 +27,7 @@ import type { RcvApiKey, RcvSettings } from "@/features/accounting"
 
 import { RcvApiKeyModal } from "./RcvApiKeyModal"
 import { rcvSettingsSchema, validateRcvSettings, type RcvSettingsFormValues } from "./RcvSettingsView.schema"
+import { RCV_SETTINGS_PLACEHOLDER } from "./rcvSettingsPlaceholder"
 
 const SETTINGS_PERMISSION = "accounting.change_rcvsettings"
 
@@ -395,7 +396,7 @@ export function RcvSettingsView() {
     }
     return (
         <SkeletonShell isLoading={isLoading || !settings} ariaLabel="Cargando configuración de SimpleAPI">
-            {settings && <RcvSettingsPanel settings={settings} />}
+            <RcvSettingsPanel settings={settings ?? RCV_SETTINGS_PLACEHOLDER} />
         </SkeletonShell>
     )
 }

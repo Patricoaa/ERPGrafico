@@ -5,7 +5,7 @@ import { Controller, useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { showApiError } from "@/lib/errors"
 
-import { BaseModal, Banner, CancelButton, Chip, FormFooter, LabeledInput, LabeledSelect, PeriodValidationDateInput, SkeletonShell, SubmitButton, FormStack, FormGrid } from '@/components/shared'
+import { BaseModal, Banner, CancelButton, Chip, FormFooter, LabeledInput, LabeledSelect, PeriodValidationDateInput, RouteLoading, SubmitButton, FormStack, FormGrid } from '@/components/shared'
 import { EditableCollection, editableErrorsFromForm, focusFirstEditableError, initialEditableValues } from "@/components/entity-view"
 import { hasPartialLines, linePending, matchesLineType, receiptLinesEditable, returnLinesEditable, toReceiptLineData, type LineTypeFilter } from "@/features/_shared"
 import type { OrderLine } from "@/features/orders"
@@ -73,8 +73,9 @@ export function ReceiptModal({
                 />
             }
         >
-            <SkeletonShell isLoading={isLoading} ariaLabel="Cargando datos de orden">
-                {order && !isLoading && (
+            {isLoading ? (
+                <RouteLoading label="Cargando orden" />
+            ) : order && (
                     // Mounted once the order and the warehouses are loaded: the defaults come from both.
                     <ReceiptForm
                         key={order.id}
@@ -88,8 +89,7 @@ export function ReceiptModal({
                             onSuccess?.()
                         }}
                     />
-                )}
-            </SkeletonShell>
+            )}
         </BaseModal>
     )
 }

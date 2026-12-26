@@ -9,7 +9,7 @@ import {
     EmptyState,
     FormStack,
     Section,
-    SkeletonShell,
+    RouteLoading,
     StatusBadge,
 } from "@/components/shared"
 import { formatDate } from "@/components/entity-view"
@@ -188,14 +188,13 @@ export function FiscalMatchDrawer({ id, open, onOpenChange, onGroupChange }: Fis
             variant="compact"
             action={<Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>Reintentar</Button>}
         />
+    ) : isLoading || !group ? (
+        // Venta o compra cambian las columnas: hasta tener el grupo no hay forma que dibujar.
+        <RouteLoading label="Cargando cuadre" />
     ) : (
-        <SkeletonShell isLoading={isLoading || !group} ariaLabel="Cargando cuadre">
-            {group && (
-                <FollowGroupContext.Provider value={follow}>
-                    <FiscalMatchBody group={group} draft={draft} readOnly={readOnly} saving={apply.isPending} />
-                </FollowGroupContext.Provider>
-            )}
-        </SkeletonShell>
+        <FollowGroupContext.Provider value={follow}>
+            <FiscalMatchBody group={group} draft={draft} readOnly={readOnly} saving={apply.isPending} />
+        </FollowGroupContext.Provider>
     )
 
     return (

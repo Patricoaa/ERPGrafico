@@ -126,7 +126,7 @@ describe("EntityDrawer — marco (ADR-0170)", () => {
 
     it("estados de carga y error", () => {
         const { rerender } = render(<EntityDrawer {...base} archetype="catalog" record={wh} isLoading>{nameInput}</EntityDrawer>)
-        expect(screen.getByLabelText("Cargando bodega")).toBeInTheDocument()
+        expect(screen.getByText("Cargando bodega")).toBeInTheDocument()
         rerender(<EntityDrawer {...base} archetype="catalog" record={wh} error={new Error("boom")}>{nameInput}</EntityDrawer>)
         expect(screen.getByText(/No se pudo cargar bodega/)).toBeInTheDocument()
     })
