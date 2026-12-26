@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.363](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.362...v0.4.363) (2026-12-26)
+
+
+### 🐛 Bug Fixes
+
+* **hoy:** los enlaces abren la vista guardada; /profile/account y /profile/personal redirigen ([c0f68c2](https://github.com/Patricoaa/ERPGrafico/commit/c0f68c293c59c1b126ac3825150bcaf62fb9052c))
+
+
+### ✨ Features
+
+* **hoy:** «Hoy» es el primer elemento del riel de módulos ([e7ab1b3](https://github.com/Patricoaa/ERPGrafico/commit/e7ab1b30ee0201d86b35bf5883cbb736fe819c73))
+
+
+### 📚 Documentation
+
+* **adr-0245:** alturas reales de fila medidas en staging ([87f3bf5](https://github.com/Patricoaa/ERPGrafico/commit/87f3bf50ebd576461ed44ecb5d5e45b19a78f7a3))
+
 ### [0.4.362](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.361...v0.4.362) (2026-12-26)
 
 
