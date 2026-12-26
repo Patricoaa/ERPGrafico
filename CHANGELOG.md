@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.355](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.354...v0.4.355) (2026-12-26)
+
+
+### 🐛 Bug Fixes
+
+* **táctil:** el modo táctil sigue a cualquier puntero táctil, teléfonos incluidos (P2-19, ADR-0244) ([dfbb5a6](https://github.com/Patricoaa/ERPGrafico/commit/dfbb5a655d66f5c149077fd7c548db07c7c031b4))
+
 ### [0.4.354](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.353...v0.4.354) (2026-12-26)
 
 ### [0.4.353](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.352...v0.4.353) (2026-12-26)
