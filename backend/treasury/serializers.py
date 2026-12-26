@@ -1335,18 +1335,14 @@ class BankLoanSerializer(serializers.ModelSerializer):
 
     def _get_aggregates(self, obj):
         if not hasattr(obj, "_loan_aggregates_cache"):
-            from decimal import Decimal
-
             from .models import LoanInstallment
 
             installments = list(obj.installments.all())
-            paid_principal = Decimal("0")
             paid_count = 0
             pending_sorted = []
 
             for inst in installments:
                 if inst.status == LoanInstallment.Status.PAID:
-                    paid_principal += inst.principal_amount or Decimal("0")
                     paid_count += 1
                 elif inst.status == LoanInstallment.Status.PENDING:
                     pending_sorted.append(inst)
@@ -1356,9 +1352,7 @@ class BankLoanSerializer(serializers.ModelSerializer):
             obj._loan_aggregates_cache = {
                 "installments_count": len(installments),
                 "paid_installments_count": paid_count,
-                "outstanding_balance": str(
-                    (obj.principal - paid_principal).quantize(Decimal("0.01"))
-                ),
+                "outstanding_balance": str(obj.outstanding_balance),
                 "next_due_date": str(pending_sorted[0].due_date) if pending_sorted else None,
                 "next_installment_amount": pending_sorted[0].total_amount
                 if pending_sorted
