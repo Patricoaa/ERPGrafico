@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.361](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.360...v0.4.361) (2026-12-26)
+
+
+### 🐛 Bug Fixes
+
+* **infra:** staging sirve las imágenes sin el optimizador de Next ([c0c33e2](https://github.com/Patricoaa/ERPGrafico/commit/c0c33e21b527b61c720f1603daf8c66520e538e4))
+
 ### [0.4.360](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.359...v0.4.360) (2026-12-26)
 
 ### [0.4.359](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.358...v0.4.359) (2026-12-26)
