@@ -39,6 +39,9 @@ export function getBrowserSessionKey(): string {
     return key
 }
 
+const RECONNECT_BASE_MS = 3000
+const RECONNECT_MAX_MS = 30_000
+
 // ── Hook ─────────────────────────────────────────────────────────
 
 export function useDraftSync({
@@ -193,19 +196,22 @@ export function useDraftSync({
         const baseUrl = process.env.NEXT_PUBLIC_API_URL || ''
         const wsProtocol = baseUrl.startsWith('https') ? 'wss' : 'ws'
         const wsHost = baseUrl.replace(/^https?:\/\//, '').replace(/\/api\/?$/, '')
-        const wsUrl = `${wsProtocol}://${wsHost}/ws/sales/pos/${posSessionId}/?token=${encodeURIComponent(getClientToken() ?? '')}`
+        const wsUrl = `${wsProtocol}://${wsHost}/ws/sales/pos/${posSessionId}/`
 
-        console.log('[DraftSync] Connecting to WebSocket:', wsUrl)
-        
         // Cerrar el socket dispara onclose: sin esta marca se reconectaría tras desmontar.
         let disposed = false
         let retry: ReturnType<typeof setTimeout> | undefined
 
+        let failures = 0
+
         const connect = () => {
-            const socket = new WebSocket(wsUrl)
+            // El token se lee en cada intento: el de acceso vence (60 min) con la caja abierta y el
+            // respaldo por consultas lo renueva mientras el socket está caído.
+            const socket = new WebSocket(`${wsUrl}?token=${encodeURIComponent(getClientToken() ?? '')}`)
             socketRef.current = socket
 
             socket.onopen = () => {
+                failures = 0
                 console.log('[DraftSync] WebSocket Connected')
                 setIsSocketConnected(true)
                 // Fetch initial state once connected
@@ -224,8 +230,9 @@ export function useDraftSync({
             socket.onclose = () => {
                 console.log('[DraftSync] WebSocket Disconnected')
                 setIsSocketConnected(false)
-                // Attempt to reconnect after 3 seconds
-                if (!disposed) retry = setTimeout(connect, 3000)
+                if (disposed) return
+                retry = setTimeout(connect, Math.min(RECONNECT_BASE_MS * 2 ** failures, RECONNECT_MAX_MS))
+                failures += 1
             }
 
             socket.onerror = (err) => {
