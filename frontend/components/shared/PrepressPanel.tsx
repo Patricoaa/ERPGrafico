@@ -7,6 +7,8 @@ interface PrepressPanelProps {
   children: React.ReactNode
   className?: string
   id?: string
+  /** `main` marks the page content landmark (one per page). Default `div`. */
+  as?: "div" | "main"
 }
 
 /**
@@ -15,10 +17,10 @@ interface PrepressPanelProps {
  * Renders the dot‑grid background via the `.canvas‑prepress` CSS class.
  * Pass `className` for panel‑surface, rounded corners, shadows, etc.
  */
-export function PrepressPanel({ children, className, id }: PrepressPanelProps) {
+export function PrepressPanel({ children, className, id, as: Tag = "div" }: PrepressPanelProps) {
   return (
-    <div id={id} className={cn("relative", className)}>
+    <Tag id={id} className={cn("relative", className)}>
       {children}
-    </div>
+    </Tag>
   )
 }
