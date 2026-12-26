@@ -52,7 +52,7 @@ class ProductionConfig(AppConfig):
                 display_template="{name}",
                 subtitle_template="{product.name}",
                 extra_info_template="",
-                list_url="/inventory/products?v=manufacturable",
+                list_url="/inventory/products?v=manufacturable&product_type=MANUFACTURABLE",
                 permission="production.view_billofmaterials",
             )
         )

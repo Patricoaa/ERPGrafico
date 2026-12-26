@@ -317,7 +317,7 @@ const REGISTRY = {
     feminine: true,
     description: 'Lista de materiales y componentes',
     shortTemplate: 'LDM-{id}',
-    listUrl: '/inventory/products?v=manufacturable',
+    listUrl: '/inventory/products?v=manufacturable&product_type=MANUFACTURABLE',
     changePermission: 'production.change_billofmaterials',
   },
   'inventory.stockmove': {
