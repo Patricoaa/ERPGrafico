@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { SkeletonShell } from "@/components/shared"
+import { RecordLoading } from "@/components/shared"
 import { useRecordById } from "@/hooks/useRecordById"
 import { FINANCE_KEYS } from "../hooks/queryKeys"
 import type { Budget } from "../hooks/useBudgets"
@@ -27,7 +27,7 @@ export function BudgetRecordEditor({ id, data, open, onOpenChange, view }: Budge
     const queryClient = useQueryClient()
     const { record, isError } = useRecordById<Budget>("/accounting/budgets", data ? null : id)
     const budget = (data as Budget | undefined) ?? record
-    if (!budget) return isError ? null : <SkeletonShell isLoading ariaLabel="Cargando presupuesto" />
+    if (!budget) return isError ? null : <RecordLoading label="presupuesto" />
     if (view === "execution") return <BudgetExecutionPanel budget={budget} open={open} onOpenChange={onOpenChange} />
     return (
         <BudgetEditor

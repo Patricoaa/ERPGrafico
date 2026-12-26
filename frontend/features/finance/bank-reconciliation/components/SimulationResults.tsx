@@ -1,6 +1,6 @@
 "use client"
 
-import { SkeletonShell, StaleDataBanner } from '@/components/shared'
+import { StaleDataBanner } from '@/components/shared'
 import { Collection, useEntityCollection } from "@/components/entity-view"
 import { simulationMatchEntity, simulationMatchViews, type SimulationMatchRow } from "../entity-view/simulationMatch.entity"
 import { useSimulationQuery } from "../hooks/useReconciliationQueries"
@@ -9,11 +9,9 @@ export function SimulationResults({ rule }: { rule: Record<string, unknown> }) {
     const { data: results, isLoading, isError } = useSimulationQuery(rule)
     const collection = useEntityCollection(
         simulationMatchEntity,
-        { rows: (results ?? []) as SimulationMatchRow[] },
+        { rows: (results ?? []) as SimulationMatchRow[], isLoading },
         { pagination: { mode: "none" } }
     )
-
-    if (isLoading) return <SkeletonShell isLoading ariaLabel="Cargando..." />
 
     return (
         <>

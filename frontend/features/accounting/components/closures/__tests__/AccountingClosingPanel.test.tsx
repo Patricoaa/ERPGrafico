@@ -224,7 +224,9 @@ describe("AccountingClosingPanel", () => {
         m.status = null
         m.isLoading = true
         render(panel())
-        expect(screen.getByLabelText(/Verificando estado del período/)).toBeInTheDocument()
+        const shell = screen.getByLabelText(/Verificando estado del período/)
+        expect(shell).toHaveTextContent("Sin asientos en borrador")
+        expect(shell).not.toHaveTextContent("Resuelve los obligatorios")
         expect(closeButton()).toBeDisabled()
     })
 

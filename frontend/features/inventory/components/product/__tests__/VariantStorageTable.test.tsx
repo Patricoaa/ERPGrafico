@@ -12,7 +12,8 @@ const { variants, findByCode } = vi.hoisted(() => ({
         { id: 13, name: "Kraft", barcodes: [], current_stock: 0 },
     ],
 }))
-vi.mock("@/hooks/useVariants", () => ({ useVariants: () => ({ variants, isLoading: false }) }))
+const loading = vi.hoisted(() => ({ value: false }))
+vi.mock("@/hooks/useVariants", () => ({ useVariants: () => (loading.value ? { variants: [], isLoading: true } : { variants, isLoading: false }) }))
 vi.mock("../../../hooks/useProductByCode", () => ({ useProductByCode: () => findByCode }))
 const { toastError } = vi.hoisted(() => ({ toastError: vi.fn() }))
 vi.mock("@/components/selectors", () => ({
@@ -105,4 +106,13 @@ describe("VariantStorageTable (#851)", () => {
         await userEvent.click(screen.getByRole("button", { name: "Proveedor preferencial" }))
         expect(form.getValues("variant_edits")).toEqual({ v12: { receiving_warehouse: 7, preferred_supplier: null } })
     }, 15000)
+
+    it("mientras cargan las variantes, la silueta es la propia tabla", () => {
+        loading.value = true
+        show()
+        loading.value = false
+        const shell = screen.getByLabelText("Cargando existencias y códigos de las variantes")
+        expect(within(shell).getByText("Existencias y códigos")).toBeInTheDocument()
+        expect(shell.querySelectorAll("tr[data-row-key]")).toHaveLength(3)
+    })
 })

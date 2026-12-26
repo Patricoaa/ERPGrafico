@@ -13,6 +13,7 @@ import type { Product, ProductBarcode } from "@/types/entities"
 import { variantStorageEditable } from "../../entity-view/variantStorage.editable"
 import type { VariantStorageRow } from "../../entity-view/variantStorage.entity"
 import { useProductByCode } from "../../hooks/useProductByCode"
+import { VARIANT_PLACEHOLDERS } from "../../utils/variantPlaceholders"
 import { normalizeCode, sameBarcodes, withBarcode } from "../../utils/variantBarcodes"
 import type { ProductFormValues, VariantEdits } from "./schema"
 import { patchVariantEdit, variantKey } from "./variantPricing"
@@ -30,7 +31,7 @@ interface VariantStorageTableProps {
  */
 export function VariantStorageTable({ control, templateId, disabled }: VariantStorageTableProps) {
     const { variants: listed, isLoading } = useVariants({ productId: templateId })
-    const variants = listed as Product[]
+    const variants = isLoading ? VARIANT_PLACEHOLDERS : listed as Product[]
     const { field } = useController({ control, name: "variant_edits" })
     // `useController` no se entera de los errores anidados (`variant_edits.v12.barcodes`).
     const { errors: formErrors } = useFormState({ control, name: "variant_edits" })
@@ -122,58 +123,58 @@ export function VariantStorageTable({ control, templateId, disabled }: VariantSt
         return next
     })
 
-    if (isLoading) return <SkeletonShell isLoading ariaLabel="Cargando existencias y códigos de las variantes" />
-
     return (
-        <FormStack>
-            <Section.Header
-                title="Existencias y códigos"
-                icon={Boxes}
-                count={missing > 0 ? `${missing} sin código` : undefined}
-                description={variants.length > 0 ? `Total del producto: ${onHand} a mano, ${available} disponibles. Con el lector, cada escaneo pasa a la siguiente variante sin código.` : undefined}
-                actions={missing > 0 ? (
-                    <Section.Action text="Escanear las que faltan" icon={ScanBarcode} variant="outline" onClick={() => focusNextEmpty()} disabled={disabled} />
-                ) : undefined}
-            />
-            <div ref={tableRef} onKeyDown={onKeyDown}>
-                <EditableCollection
-                    definition={variantStorageEditable}
-                    rows={rows}
-                    value={rows.map((r) => ({ key: r.key, values: {}, textValues: { code: r.codes.find((c) => c.trim() !== "") ?? r.codes[0] ?? "" } }))}
-                    onChange={(next) => {
-                        const i = next.findIndex((row, index) => row.textValues?.code !== (rows[index].codes.find((c) => c.trim() !== "") ?? rows[index].codes[0] ?? ""))
-                        if (i >= 0) setBarcodes(rows[i].variant, withBarcode(barcodesOf(rows[i].variant), 0, next[i].textValues?.code ?? ""))
-                    }}
-                    errors={tableErrors}
-                    label="Existencias y códigos de cada variante"
-                    disabled={disabled}
-                    emptyText="Este producto aún no tiene variantes activas."
-                    rowActions={(r) => (
-                        <DataCell.Action
-                            icon={opened.has(r.key) ? ChevronDown : ChevronRight}
-                            title={`Códigos, bodega y proveedor de ${r.variant.variant_display_name || r.variant.name}`}
-                            onClick={() => toggle(r.key)}
-                        />
-                    )}
-                    detail={{
-                        open: opened,
-                        render: (r) => (
-                            <VariantStorageDetail
-                                name={r.variant.variant_display_name || r.variant.name}
-                                codes={barcodesOf(r.variant).map((b) => b.code)}
-                                codeErrors={codeErrors[r.key] ?? {}}
-                                warehouse={warehouseOf(r.variant)}
-                                supplier={supplierOf(r.variant)}
-                                disabled={disabled}
-                                onCode={(index, code) => setBarcodes(r.variant, withBarcode(barcodesOf(r.variant), index, code))}
-                                onAddCode={() => setBarcodes(r.variant, [...barcodesOf(r.variant), { code: "", description: "" }])}
-                                onWarehouse={(id) => setReference(r.variant, "receiving_warehouse", id)}
-                                onSupplier={(id) => setReference(r.variant, "preferred_supplier", id)}
-                            />
-                        ),
-                    }}
+        <SkeletonShell isLoading={isLoading} ariaLabel="Cargando existencias y códigos de las variantes">
+            <FormStack>
+                <Section.Header
+                    title="Existencias y códigos"
+                    icon={Boxes}
+                    count={missing > 0 ? `${missing} sin código` : undefined}
+                    description={variants.length > 0 ? `Total del producto: ${onHand} a mano, ${available} disponibles. Con el lector, cada escaneo pasa a la siguiente variante sin código.` : undefined}
+                    actions={missing > 0 ? (
+                        <Section.Action text="Escanear las que faltan" icon={ScanBarcode} variant="outline" onClick={() => focusNextEmpty()} disabled={disabled} />
+                    ) : undefined}
                 />
-            </div>
-        </FormStack>
+                <div ref={tableRef} onKeyDown={onKeyDown}>
+                    <EditableCollection
+                        definition={variantStorageEditable}
+                        rows={rows}
+                        value={rows.map((r) => ({ key: r.key, values: {}, textValues: { code: r.codes.find((c) => c.trim() !== "") ?? r.codes[0] ?? "" } }))}
+                        onChange={(next) => {
+                            const i = next.findIndex((row, index) => row.textValues?.code !== (rows[index].codes.find((c) => c.trim() !== "") ?? rows[index].codes[0] ?? ""))
+                            if (i >= 0) setBarcodes(rows[i].variant, withBarcode(barcodesOf(rows[i].variant), 0, next[i].textValues?.code ?? ""))
+                        }}
+                        errors={tableErrors}
+                        label="Existencias y códigos de cada variante"
+                        disabled={disabled}
+                        emptyText="Este producto aún no tiene variantes activas."
+                        rowActions={(r) => (
+                            <DataCell.Action
+                                icon={opened.has(r.key) ? ChevronDown : ChevronRight}
+                                title={`Códigos, bodega y proveedor de ${r.variant.variant_display_name || r.variant.name}`}
+                                onClick={() => toggle(r.key)}
+                            />
+                        )}
+                        detail={{
+                            open: opened,
+                            render: (r) => (
+                                <VariantStorageDetail
+                                    name={r.variant.variant_display_name || r.variant.name}
+                                    codes={barcodesOf(r.variant).map((b) => b.code)}
+                                    codeErrors={codeErrors[r.key] ?? {}}
+                                    warehouse={warehouseOf(r.variant)}
+                                    supplier={supplierOf(r.variant)}
+                                    disabled={disabled}
+                                    onCode={(index, code) => setBarcodes(r.variant, withBarcode(barcodesOf(r.variant), index, code))}
+                                    onAddCode={() => setBarcodes(r.variant, [...barcodesOf(r.variant), { code: "", description: "" }])}
+                                    onWarehouse={(id) => setReference(r.variant, "receiving_warehouse", id)}
+                                    onSupplier={(id) => setReference(r.variant, "preferred_supplier", id)}
+                                />
+                            ),
+                        }}
+                    />
+                </div>
+            </FormStack>
+        </SkeletonShell>
     )
 }

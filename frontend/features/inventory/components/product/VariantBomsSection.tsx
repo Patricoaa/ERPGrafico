@@ -3,7 +3,7 @@
 import { lazy, Suspense, useMemo, useState } from "react"
 import { Archive, Copy, ListChecks, Pencil, Plus, Trash2 } from "lucide-react"
 import { Collection, useEntityCollection } from "@/components/entity-view"
-import { Banner, DataCell, FormStack, Section, SkeletonShell } from "@/components/shared"
+import { Banner, DataCell, FormStack, Section } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import type { ProductMinimal } from "@/features/production"
 import { useVariants } from "@/hooks/useVariants"
@@ -34,8 +34,9 @@ interface VariantBomsSectionProps {
  * vigente o copiar una LdM a las elegidas. No espera a «Guardar»: cada cambio se guarda al hacerlo.
  */
 export function VariantBomsSection({ template, templateProduct, disabled }: VariantBomsSectionProps) {
-    const { variants: listed, isLoading } = useVariants({ productId: template.id })
+    const { variants: listed, isLoading: loadingVariants } = useVariants({ productId: template.id })
     const { bomOf, versionsOf, isLoading: loadingBoms, isError, refresh, activate, archive, remove } = useVariantBoms(template.id)
+    const isLoading = loadingVariants || loadingBoms
     const { copyBom } = useCopyBom(template.id)
     const [removal, setRemoval] = useState<BomRemoval | null>(null)
     const [selected, setSelected] = useState<Record<string, boolean>>({})
@@ -49,7 +50,7 @@ export function VariantBomsSection({ template, templateProduct, disabled }: Vari
     ], [listed, bomOf, versionsOf, template.id])
     const variantRows = rows.filter((r) => !r.model)
     const selection = useMemo(() => ({ state: selected, onChange: setSelected }), [selected])
-    const collection = useEntityCollection(variantBomEntity, { rows, rowCount: rows.length }, { pagination: { mode: "none" }, selection })
+    const collection = useEntityCollection(variantBomEntity, { rows, rowCount: rows.length, isLoading }, { pagination: { mode: "none" }, selection })
     const editedProduct = useMemo(
         () => (editing?.model
             ? templateProduct ?? ({ id: template.id, name: template.name } as ProductMinimal)
@@ -57,10 +58,9 @@ export function VariantBomsSection({ template, templateProduct, disabled }: Vari
         [listed, editing, templateProduct, template],
     )
 
-    if (isLoading || loadingBoms) return <SkeletonShell isLoading ariaLabel="Cargando LdM de las variantes" />
     if (isError) return <Banner tone="destructive">No se pudieron cargar las LdM de las variantes. Cierre la ficha y vuelva a abrirla.</Banner>
 
-    const missing = variantRows.filter((r) => !r.bom)
+    const missing = isLoading ? [] : variantRows.filter((r) => !r.bom)
     const targets = variantRows.filter((r) => selected[String(r.id)])
     /** Abre el editor con una LdM de la fila; sin ella, para crear una nueva. */
     const open = (row: VariantBomRow, bom?: BOM) => setEditing({ ...row, bom })

@@ -1,5 +1,6 @@
 "use client"
 
+import type { ReactNode } from "react"
 import { ChevronRight, Link2Off, MoreHorizontal } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -127,30 +128,17 @@ export const RELATED_ROLE_LABELS: Record<string, string> = {
     bank_transaction: "Movimiento bancario",
 }
 
-export function RelatedDocumentsTable({
-    items, isLoading, error, unresolvedCount = 0, onOpen, className,
-}: RelatedDocumentsTableProps) {
-    if (isLoading) {
-        return <SkeletonShell isLoading ariaLabel="Cargando documentos relacionados" />
-    }
-    if (error) {
-        return (
-            <p className={cn("text-sm text-destructive", className)}>
-                No se pudieron cargar los documentos relacionados: {getErrorMessage(error)}
-            </p>
-        )
-    }
-    if (!items || items.length === 0) {
-        return (
-            <EmptyState
-                variant="minimal"
-                icon={Link2Off}
-                title="Sin documentos relacionados"
-                className={className}
-            />
-        )
-    }
+const PLACEHOLDER_ITEMS: RelatedDocumentItem[] = [-1, -2].map((id) => ({
+    semantic: "derivation", direction: "outgoing", role: "source_document",
+    target: { label: "", id, display_id: "DOC-0000", title: "Documento", status: null, date: "2026-01-01", partner_name: "Contraparte", accessible: false },
+}))
 
+function RelatedDocumentGroups({ items, onOpen, className, children }: {
+    items: RelatedDocumentItem[]
+    onOpen: (item: RelatedDocumentItem) => void
+    className?: string
+    children?: ReactNode
+}) {
     return (
         <div className={cn("space-y-4", className)}>
             {SEMANTIC_GROUPS.map((group) => {
@@ -171,12 +159,47 @@ export function RelatedDocumentsTable({
                     </section>
                 )
             })}
+            {children}
+        </div>
+    )
+}
+
+export function RelatedDocumentsTable({
+    items, isLoading, error, unresolvedCount = 0, onOpen, className,
+}: RelatedDocumentsTableProps) {
+    if (isLoading) {
+        return (
+            <SkeletonShell isLoading ariaLabel="Cargando documentos relacionados">
+                <RelatedDocumentGroups items={PLACEHOLDER_ITEMS} onOpen={onOpen} className={className} />
+            </SkeletonShell>
+        )
+    }
+    if (error) {
+        return (
+            <p className={cn("text-sm text-destructive", className)}>
+                No se pudieron cargar los documentos relacionados: {getErrorMessage(error)}
+            </p>
+        )
+    }
+    if (!items || items.length === 0) {
+        return (
+            <EmptyState
+                variant="minimal"
+                icon={Link2Off}
+                title="Sin documentos relacionados"
+                className={className}
+            />
+        )
+    }
+
+    return (
+        <RelatedDocumentGroups items={items} onOpen={onOpen} className={className}>
             {unresolvedCount > 0 && (
                 <p className="text-xs text-warning-text">
                     {unresolvedCount} referencia(s) a documentos que ya no existen.
                 </p>
             )}
-        </div>
+        </RelatedDocumentGroups>
     )
 }
 
