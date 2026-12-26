@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.372](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.371...v0.4.372) (2026-12-26)
+
+
+### ✨ Features
+
+* **ui:** las siluetas de carga tienen la forma de su contenido (ADR-0247) ([913cc8a](https://github.com/Patricoaa/ERPGrafico/commit/913cc8a64b9fd700c6c30f7ced32e06b1659d0c5))
+
 ### [0.4.371](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.370...v0.4.371) (2026-12-26)
 
 
