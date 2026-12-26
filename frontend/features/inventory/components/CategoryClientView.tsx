@@ -23,7 +23,7 @@ interface CategoryClientViewProps {
 }
 
 export function CategoryClientView({ createAction }: CategoryClientViewProps) {
-    const { categories, isLoading, isRefetching, isError, refetch, archiveCategory } = useCategories()
+    const { categories, isLoading, isRefetching, error, refetch, archiveCategory } = useCategories()
     const query = useCollectionQuery(categoryEntity, { sorting: "client" })
     const { search } = query
     const { filterFn } = search
@@ -32,7 +32,7 @@ export function CategoryClientView({ createAction }: CategoryClientViewProps) {
     // Rows are filtered here: a failed refetch with cached data must read "no results", not "error".
     const collection = useEntityCollection(
         categoryEntity,
-        { rows, isLoading, isRefetching, error: isError && categories.length === 0, refetch, isFiltered: search.isFiltered },
+        { rows, isLoading, isRefetching, error: categories.length === 0 ? error : null, refetch, isFiltered: search.isFiltered },
         { rowTone: (r) => (r.is_active ? null : "muted"), sorting: query.sorting, groupBy: query.groupBy, pagination: query.groupBy ? { mode: "none" } : { mode: "client" } },
     )
 

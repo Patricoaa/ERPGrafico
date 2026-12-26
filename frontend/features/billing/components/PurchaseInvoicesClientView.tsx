@@ -44,11 +44,11 @@ export function PurchaseInvoicesClientView({ createAction }: Props) {
         enabled: groupKey === null,
     })
     const { page, invoices: documents } = list
-    const { isLoading, isRefetching, isError, refetch: fetchDocuments } = groupKey ? grouped : list
+    const { isLoading, isRefetching, error, refetch: fetchDocuments } = groupKey ? grouped : list
 
     const collection = useEntityCollection(
         purchaseInvoiceEntity,
-        { rows: documents, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch: fetchDocuments, isFiltered: search.isFiltered },
+        { rows: documents, rowCount: page?.count, isLoading, isRefetching, error, refetch: fetchDocuments, isFiltered: search.isFiltered },
         { pagination: groupBy ? { mode: "none" } : { mode: "server", state: pageState, onChange: setPageState }, sorting: query.sorting, groupBy, serverGroups: grouped.groups },
     )
 

@@ -54,7 +54,7 @@ export function TreasuryMovementsClientView({ createAction }: TreasuryMovementsC
         page_size: pageState.pageSize,
     }, groupKey === null)
     const { movements, totalCount } = list
-    const { isLoading, isRefetching, isError, refetch } = groupKey ? grouped : list
+    const { isLoading, isRefetching, error, refetch } = groupKey ? grouped : list
 
     // Only the page grouping is bounded; server groups cover the whole result.
 
@@ -105,7 +105,7 @@ export function TreasuryMovementsClientView({ createAction }: TreasuryMovementsC
 
     const collection = useEntityCollection(
         treasuryMovementEntity,
-        { rows: movements, rowCount: totalCount, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
+        { rows: movements, rowCount: totalCount, isLoading, isRefetching, error, refetch, isFiltered: search.isFiltered },
         { pagination: groupBy ? { mode: "none" } : { mode: "server", state: pageState, onChange: setPageState }, sorting: query.sorting, groupBy, serverGroups: grouped.groups },
     )
 

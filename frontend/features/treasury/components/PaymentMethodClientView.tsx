@@ -20,7 +20,7 @@ interface PaymentMethodClientViewProps {
 }
 
 export function PaymentMethodClientView({ externalOpen, onOpenChange, createAction }: PaymentMethodClientViewProps) {
-    const { methods, isLoading, isError, refetch, archiveMethod } = usePaymentMethods()
+    const { methods, isLoading, error, refetch, archiveMethod } = usePaymentMethods()
     const query = useCollectionQuery(paymentMethodEntity, { sorting: "client" })
     const { search } = query
     const [dialogOpen, setDialogOpen] = useState(false)
@@ -64,7 +64,7 @@ export function PaymentMethodClientView({ externalOpen, onOpenChange, createActi
     // Rows are filtered here: a failed refetch with cached data must read "no results", not "error".
     const collection = useEntityCollection(
         paymentMethodEntity,
-        { rows: filteredMethods, isLoading, error: isError && methods.length === 0, refetch, isFiltered: search.isFiltered },
+        { rows: filteredMethods, isLoading, error: methods.length === 0 ? error : null, refetch, isFiltered: search.isFiltered },
         { rowTone: (r) => (r.is_active ? null : "muted"), sorting: query.sorting },
     )
 

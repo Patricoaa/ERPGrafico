@@ -27,6 +27,7 @@ export function useEmployeeMovements(filters?: FilterState) {
         movements,
         isLoading: showSkeleton,
         isError: query.isError,
+        error: query.error,
         refetch: query.refetch,
         isRefetching: query.isFetching && !showSkeleton,
     }

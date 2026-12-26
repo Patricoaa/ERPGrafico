@@ -28,11 +28,11 @@ export function SalesFulfillmentView() {
         page_size: pageState.pageSize,
     }, groupKey === null)
     const { page, fulfillments } = list
-    const { isLoading, isRefetching, isError, refetch } = groupKey ? grouped : { ...list, isRefetching: list.isFetching }
+    const { isLoading, isRefetching, error, refetch } = groupKey ? grouped : { ...list, isRefetching: list.isFetching }
 
     const collection = useEntityCollection(
         saleFulfillmentEntity,
-        { rows: fulfillments, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered: query.search.isFiltered },
+        { rows: fulfillments, rowCount: page?.count, isLoading, isRefetching, error, refetch, isFiltered: query.search.isFiltered },
         {
             pagination: groupBy ? { mode: "none" } : { mode: "server", state: pageState, onChange: setPageState },
             sorting: query.sorting,

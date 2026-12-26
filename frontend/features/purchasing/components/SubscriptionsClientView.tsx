@@ -45,12 +45,12 @@ interface SubscriptionsClientViewProps {
 
 export function SubscriptionsClientView({ hideHeader = false, createAction }: SubscriptionsClientViewProps) {
     const query = useCollectionQuery(subscriptionEntity, { sorting: "client" })
-    const { subscriptions, isLoading: loading, isError, refetch: fetchSubscriptions, pauseSubscription, resumeSubscription, cancelSubscription } = useSubscriptions(query.params)
+    const { subscriptions, isLoading: loading, error, refetch: fetchSubscriptions, pauseSubscription, resumeSubscription, cancelSubscription } = useSubscriptions(query.params)
     const { groupBy } = query
     const { view, onViewChange } = useCollectionViewMode("inventory.subscription", "card")
     const collection = useEntityCollection(
         subscriptionEntity,
-        { rows: subscriptions, isLoading: loading, error: isError, refetch: fetchSubscriptions, isFiltered: query.search.isFiltered },
+        { rows: subscriptions, isLoading: loading, error, refetch: fetchSubscriptions, isFiltered: query.search.isFiltered },
         // Groups span the whole list, not one page.
         { pagination: groupBy ? { mode: "none" } : { mode: "client", pageSize: 20 }, sorting: query.sorting, groupBy },
     )

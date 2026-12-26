@@ -52,12 +52,12 @@ const GatedSessionCloseModal = lazy(() =>
 
 export const POSSessionsClientView = ({}: POSSessionsClientViewProps) => {
     const query = useCollectionQuery(posSessionEntity, { sorting: "client" })
-    const { sessions, isLoading, isError, refetch } = usePOSSessions(query.params)
+    const { sessions, isLoading, error, refetch } = usePOSSessions(query.params)
     const { groupBy } = query
     const { view, onViewChange } = useCollectionViewMode("pos.session", "table")
     const collection = useEntityCollection(
         posSessionEntity,
-        { rows: sessions, isLoading, error: isError, refetch, isFiltered: query.search.isFiltered },
+        { rows: sessions, isLoading, error, refetch, isFiltered: query.search.isFiltered },
         // Groups span the whole list, not one page.
         { pagination: groupBy ? { mode: "none" } : { mode: "client", pageSize: 10 }, sorting: query.sorting, groupBy },
     )

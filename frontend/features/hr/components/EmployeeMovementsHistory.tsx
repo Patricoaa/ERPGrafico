@@ -18,12 +18,12 @@ interface EmployeeMovementsHistoryProps {
 
 /** Historial unificado de pagos, anticipos y préstamos de un empleado, con el estado de cada uno (ADR-0156). */
 export function EmployeeMovementsHistory({ employeeId, onOpen }: EmployeeMovementsHistoryProps) {
-    const { movements, isLoading, isError, refetch } = useEmployeeMovementHistory(employeeId)
+    const { movements, isLoading, error, refetch } = useEmployeeMovementHistory(employeeId)
     const [scheduleOf, setScheduleOf] = useState<EmployeeMovement | null>(null)
     const [creating, setCreating] = useState<"ADVANCE" | "LOAN" | null>(null)
     const collection = useEntityCollection(
         employeeMovementEntity,
-        { rows: movements, isLoading, error: isError && movements.length === 0, refetch },
+        { rows: movements, isLoading, error: movements.length === 0 ? error : null, refetch },
         { pagination: { mode: "more" }, sorting: { mode: "local" } },
     )
 

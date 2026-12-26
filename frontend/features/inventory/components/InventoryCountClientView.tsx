@@ -34,7 +34,7 @@ export function InventoryCountClientView() {
 
     const [pageState, setPageState] = useServerPage([query.params], { pageIndex: 0, pageSize: 50 })
     const { view, onViewChange } = useCollectionViewMode("inventory.inventorycount")
-    const { counts, totalCount, isLoading: isLoadingCounts, isRefetching: isRefetchingCounts, isError: isCountsError, refetch: refetchCounts } = useInventoryCounts({
+    const { counts, totalCount, isLoading: isLoadingCounts, isRefetching: isRefetchingCounts, error: countsError, refetch: refetchCounts } = useInventoryCounts({
         ...query.params,
         page: pageState.pageIndex + 1,
         page_size: pageState.pageSize,
@@ -57,7 +57,7 @@ export function InventoryCountClientView() {
 
     const countsCollection = useEntityCollection(
         inventoryCountEntity,
-        { rows: counts, rowCount: totalCount, isLoading: isLoadingCounts, isRefetching: isRefetchingCounts, error: isCountsError, refetch: refetchCounts, isFiltered: search.isFiltered },
+        { rows: counts, rowCount: totalCount, isLoading: isLoadingCounts, isRefetching: isRefetchingCounts, error: countsError, refetch: refetchCounts, isFiltered: search.isFiltered },
         { pagination: { mode: "server", state: pageState, onChange: setPageState }, sorting: query.sorting },
     )
 

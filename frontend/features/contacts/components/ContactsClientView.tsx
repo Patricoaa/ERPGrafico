@@ -31,7 +31,7 @@ export function ContactsClientView({ isNewModalOpen = false, createAction }: Con
     const { search, groupBy } = query
     const [pageState, setPageState] = useServerPage([query.params, groupBy], DEFAULT_PAGE)
     // Grouping needs several rows at once: it takes the first GROUPED_ROWS and warns that it is partial.
-    const { contacts, total, isLoading, isRefetching, isError, refetch } = useContacts({
+    const { contacts, total, isLoading, isRefetching, error, refetch } = useContacts({
         filters: query.params as ContactFilters,
         pageIndex: groupBy ? 0 : pageState.pageIndex,
         pageSize: groupBy ? GROUPED_ROWS : pageState.pageSize,
@@ -46,7 +46,7 @@ export function ContactsClientView({ isNewModalOpen = false, createAction }: Con
     const { view, onViewChange } = useCollectionViewMode("contacts.contact", "table")
     const collection = useEntityCollection(
         contactEntity,
-        { rows: contacts, rowCount: total, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
+        { rows: contacts, rowCount: total, isLoading, isRefetching, error, refetch, isFiltered: search.isFiltered },
         // The server pages through every contact (pagination-contract); sorting orders the loaded page.
         { pagination: groupBy ? { mode: "none" } : { mode: "server", state: pageState, onChange: setPageState }, groupBy, sorting: query.sorting },
     )

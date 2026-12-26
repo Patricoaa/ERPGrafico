@@ -99,7 +99,7 @@ export function ProductClientView({ createAction }: ProductClientViewProps) {
         page_size: pageState.pageSize,
     })
     const { page, products, updateProduct } = list
-    const { isLoading, isRefetching, isError, refetch } = groupKey ? grouped : list
+    const { isLoading, isRefetching, error, refetch } = groupKey ? grouped : list
 
     // Restrictions state
     const [restrictions, setRestrictions] = useState<Restriction[]>([])
@@ -219,7 +219,7 @@ export function ProductClientView({ createAction }: ProductClientViewProps) {
 
     const collection = useEntityCollection(
         productEntity,
-        { rows: products, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
+        { rows: products, rowCount: page?.count, isLoading, isRefetching, error, refetch, isFiltered: search.isFiltered },
         {
             pagination: isGrouping ? { mode: "none" } : { mode: "server", state: pageState, onChange: setPageState },
             sorting: query.sorting,

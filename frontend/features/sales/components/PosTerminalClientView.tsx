@@ -19,7 +19,7 @@ interface PosTerminalClientViewProps {
 }
 
 export function PosTerminalClientView({ createAction }: PosTerminalClientViewProps) {
-    const { terminals, refetch, isLoading, isError } = usePosTerminals()
+    const { terminals, refetch, isLoading, error } = usePosTerminals()
     const query = useCollectionQuery(posTerminalEntity, { sorting: "client" })
     const { status, search: text } = query.search.filters
     const searchParams = useSearchParams()
@@ -48,7 +48,7 @@ export function PosTerminalClientView({ createAction }: PosTerminalClientViewPro
     // Rows are filtered here: a failed refetch with cached data must read "no results", not "error".
     const collection = useEntityCollection(
         posTerminalEntity,
-        { rows: filteredTerminals, isLoading, error: isError && terminals.length === 0, refetch, isFiltered: query.search.isFiltered },
+        { rows: filteredTerminals, isLoading, error: terminals.length === 0 ? error : null, refetch, isFiltered: query.search.isFiltered },
         { rowTone: (r) => (r.is_active ? null : "muted"), pagination: { mode: "client", pageSize: 20 }, sorting: query.sorting },
     )
     const toolbarAction = createAction || (

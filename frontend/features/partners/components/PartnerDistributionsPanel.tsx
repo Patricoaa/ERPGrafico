@@ -22,7 +22,7 @@ export function PartnerDistributionsPanel({ partnerId }: { partnerId: number }) 
     const filtered = useMemo(() => search.filterFn(rows), [search, rows])
     const collection = useEntityCollection(
         distributionPartnerEntity,
-        { rows: filtered, isLoading, error: !!error, refetch, isFiltered: search.isFiltered },
+        { rows: filtered, isLoading, error, refetch, isFiltered: search.isFiltered },
         { pagination: { mode: "client", pageSize: 10 } },
     )
     return (

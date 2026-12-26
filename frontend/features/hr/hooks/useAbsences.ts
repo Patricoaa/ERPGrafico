@@ -30,6 +30,7 @@ export function useAbsences(filters?: FilterState) {
         isLoading: showSkeleton,
         /** The list failed to load (the error itself is reported by the API layer). */
         isError: query.isError,
+        error: query.error,
         refetch,
         isRefetching,
     }

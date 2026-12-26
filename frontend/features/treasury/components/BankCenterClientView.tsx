@@ -22,7 +22,7 @@ interface BankCenterClientViewProps {
 }
 
 export function BankCenterClientView({ externalOpen, onOpenChange, createAction }: BankCenterClientViewProps) {
-    const { banks, isLoading, isError, refetch, archiveBank, restoreBank } = useBanks()
+    const { banks, isLoading, error, refetch, archiveBank, restoreBank } = useBanks()
     const { overviews } = useAllBanksOverview()
     const query = useCollectionQuery(bankEntity, { sorting: "client" })
     const { search } = query
@@ -79,7 +79,7 @@ export function BankCenterClientView({ externalOpen, onOpenChange, createAction 
     // Rows are filtered here: a failed refetch with cached data must read "no results", not "error".
     const collection = useEntityCollection(
         bankEntity,
-        { rows, isLoading, error: isError && banks.length === 0, refetch, isFiltered: search.isFiltered },
+        { rows, isLoading, error: banks.length === 0 ? error : null, refetch, isFiltered: search.isFiltered },
         { rowTone: (r) => (r.is_active ? null : "muted"), sorting: query.sorting },
     )
 

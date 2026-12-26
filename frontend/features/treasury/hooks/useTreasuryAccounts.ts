@@ -51,13 +51,14 @@ interface UseTreasuryAccountsReturn {
     isLoading: boolean
     isRefetching: boolean
     isError: boolean
+    error: Error | null
 }
 
 export function useTreasuryAccounts({ filters, enabled = true }: { filters?: TreasuryAccountFilters; enabled?: boolean } = {}): UseTreasuryAccountsReturn {
     const queryClient = useQueryClient()
     const { markLocalMutation } = useRealtime()
 
-    const { data: accounts, isLoading, isFetching, isError, refetch } = useQuery({
+    const { data: accounts, isLoading, isFetching, isError, error, refetch } = useQuery({
         queryKey: [...TREASURY_ACCOUNTS_KEYS.lists(), filters],
         queryFn: () => treasuryApi.getAccounts(filters),
         enabled,
@@ -133,5 +134,6 @@ export function useTreasuryAccounts({ filters, enabled = true }: { filters?: Tre
         isLoading,
         isRefetching: isFetching && !isLoading,
         isError,
+        error,
     }
 }

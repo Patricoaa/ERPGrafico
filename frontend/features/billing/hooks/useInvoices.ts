@@ -94,6 +94,7 @@ export function useInvoices({ filters, enabled = true }: UseInvoicesProps = {}) 
         isLoading: showSkeleton,
         isRefetching,
         isError: query.isError,
+        error: query.error,
         refetch,
         annulInvoice: annulMutation.mutateAsync,
         isAnnulling: annulMutation.isPending,

@@ -58,7 +58,7 @@ export function TerminalSettlementsView() {
     const { view, onViewChange } = useCollectionViewMode("treasury.terminalsettlement")
 
     const [pageState, setPageState] = useServerPage([filters], DEFAULT_PAGE)
-    const { page, settlements, isLoading, isRefetching, isError, refetch } = useTerminalSettlements({
+    const { page, settlements, isLoading, isRefetching, error, refetch } = useTerminalSettlements({
         ...filters,
         page: pageState.pageIndex + 1,
         page_size: pageState.pageSize,
@@ -66,7 +66,7 @@ export function TerminalSettlementsView() {
 
     const collection = useEntityCollection(
         terminalSettlementEntity,
-        { rows: settlements, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
+        { rows: settlements, rowCount: page?.count, isLoading, isRefetching, error, refetch, isFiltered: search.isFiltered },
         {
             pagination: { mode: "server", state: pageState, onChange: setPageState },
             sorting: query.sorting,

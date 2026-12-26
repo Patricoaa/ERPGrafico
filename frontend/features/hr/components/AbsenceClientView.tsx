@@ -19,14 +19,14 @@ export function AbsenceClientView() {
     const createAction = <ToolbarCreateButton label="Nueva Inasistencia" href="/hr/absences?modal=new" />
     const query = useCollectionQuery(absenceEntity, { sorting: "client" })
     const { search, groupBy } = query
-    const { absences, isLoading: loading, isRefetching, isError, refetch: fetchAbsences } = useAbsences(query.params)
+    const { absences, isLoading: loading, isRefetching, error, refetch: fetchAbsences } = useAbsences(query.params)
     const { filterFn } = search
     const rows = useMemo(() => filterFn(absences), [filterFn, absences])
     const { view, onViewChange } = useCollectionViewMode("hr.absence")
     // Rows are filtered here: a failed refetch with cached data must read "no results", not "error".
     const collection = useEntityCollection(
         absenceEntity,
-        { rows, isLoading: loading, isRefetching, error: isError && absences.length === 0, refetch: fetchAbsences, isFiltered: search.isFiltered },
+        { rows, isLoading: loading, isRefetching, error: absences.length === 0 ? error : null, refetch: fetchAbsences, isFiltered: search.isFiltered },
         // Groups span the whole list, not one page.
         { pagination: groupBy ? { mode: "none" } : { mode: "client", pageSize: 20 }, groupBy, sorting: query.sorting },
     )

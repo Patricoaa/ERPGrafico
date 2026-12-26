@@ -27,7 +27,7 @@ export function TuuApiKeysSection({ onNavigate }: { onNavigate?: () => void }) {
     const assignable = tuuAssignableProviders(providers)
     const collection = useEntityCollection(
         terminalProviderApiKeyEntity,
-        { rows: listed, rowCount: listed.length, isLoading, isRefetching: false, error: false, refetch },
+        { rows: listed, rowCount: listed.length, isLoading, isRefetching: false, error: null, refetch },
         { pagination: { mode: "none" } },
     )
 

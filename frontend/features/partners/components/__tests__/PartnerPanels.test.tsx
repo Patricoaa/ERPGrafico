@@ -121,7 +121,7 @@ describe("PartnerParticipationView", () => {
     })
 
     it("si las cifras fallan, ofrece reintentar en vez de quedarse cargando", () => {
-        hooks.usePartnerStatement.mockReturnValue({ data: undefined, isLoading: false, isError: true, refetch: vi.fn() })
+        hooks.usePartnerStatement.mockReturnValue({ data: undefined, isLoading: false, isError: true, error: new Error("falló"), refetch: vi.fn() })
         renderIn(<PartnerParticipationView partnerId={7} />)
         expect(screen.getByRole("button", { name: "Reintentar" })).toBeInTheDocument()
         expect(shells()).toHaveLength(0)
@@ -214,7 +214,7 @@ describe("PartnerCapitalMovementsPanel", () => {
     })
     it("error con reintento", async () => {
         const refetch = vi.fn()
-        hooks.usePartnerStatement.mockReturnValue({ data: undefined, isLoading: false, isError: true, refetch })
+        hooks.usePartnerStatement.mockReturnValue({ data: undefined, isLoading: false, isError: true, error: new Error("falló"), refetch })
         renderIn(<PartnerCapitalMovementsPanel partner={partner} />)
         await userEvent.click(screen.getAllByRole("button", { name: "Reintentar" })[0])
         expect(refetch).toHaveBeenCalled()

@@ -16,7 +16,7 @@ export function useRcvDocuments(filters: RcvDocumentFilters = {}) {
     const { page = 1, page_size = 50, ...rest } = filters
     const params: RcvDocumentFilters = { ...cleanParams(rest), page, page_size }
 
-    const { data, isLoading, isFetching, isError, refetch } = useQuery({
+    const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
         queryKey: [...RCV_KEYS.documents(), 'list', params],
         queryFn: ({ signal }) => rcvApi.getDocuments(params, signal),
         staleTime: staleTime.standard,
@@ -29,6 +29,7 @@ export function useRcvDocuments(filters: RcvDocumentFilters = {}) {
         isLoading,
         isRefetching: isFetching && !isLoading,
         isError,
+        error,
         refetch,
     }
 }

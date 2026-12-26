@@ -110,5 +110,5 @@ export function useSaleOrderAnalytics({ filters, granularity, enabled = true }: 
         select: toSalesAnalyticsData,
         placeholderData: (prev) => prev,
     })
-    return { analytics: query.data ?? null, isLoading: query.isLoading, isError: query.isError, refetch: query.refetch }
+    return { analytics: query.data ?? null, isLoading: query.isLoading, isError: query.isError, error: query.error, refetch: query.refetch }
 }

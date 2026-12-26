@@ -18,12 +18,12 @@ interface ProductSubscriptionsPanelProps {
  * en su propia ficha y «Nueva suscripción» la crea con el servicio ya elegido.
  */
 export function ProductSubscriptionsPanel({ productId }: ProductSubscriptionsPanelProps) {
-    const { subscriptions, isLoading, isError, refetch } = useSubscriptions(undefined, { productId })
+    const { subscriptions, isLoading, error, refetch } = useSubscriptions(undefined, { productId })
     const { openEntity } = useGlobalModals()
     const [creating, setCreating] = useState(false)
     const collection = useEntityCollection(
         subscriptionEntity,
-        { rows: subscriptions, isLoading, error: isError, refetch },
+        { rows: subscriptions, isLoading, error, refetch },
         { pagination: { mode: "none" } },
     )
 

@@ -5,12 +5,12 @@ import type { TaxDeclaration } from '../types'
 import { staleTime } from '@/lib/query-config'
 
 export function useTaxPeriods() {
-  const { data: taxPeriods, isLoading, isError, refetch } = useQuery({
+  const { data: taxPeriods, isLoading, isError, error, refetch } = useQuery({
     queryKey: TAX_KEYS.periods.lists(),
     queryFn: () => taxApi.getPeriods(),
     staleTime: staleTime.stable,
   })
-  return { taxPeriods: taxPeriods ?? null, isLoading, isError, refetch }
+  return { taxPeriods: taxPeriods ?? null, isLoading, isError, error, refetch }
 }
 
 export function useTaxPeriod(id: number | string | undefined) {

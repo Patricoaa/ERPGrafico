@@ -37,7 +37,7 @@ export function DocumentsClientView({ documentTypeFilter, createAction }: Docume
         page_size: pageState.pageSize,
     }, groupKey === null)
     const { documents, totalCount } = list
-    const { isLoading, isRefetching, isError, refetch } = groupKey ? grouped : list
+    const { isLoading, isRefetching, error, refetch } = groupKey ? grouped : list
 
     // Only the page grouping is bounded; server groups cover the whole result.
 
@@ -70,7 +70,7 @@ export function DocumentsClientView({ documentTypeFilter, createAction }: Docume
 
     const collection = useEntityCollection(
         inventoryDocumentEntity,
-        { rows: documents, rowCount: totalCount, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
+        { rows: documents, rowCount: totalCount, isLoading, isRefetching, error, refetch, isFiltered: search.isFiltered },
         { pagination: groupBy ? { mode: "none" } : { mode: "server", state: pageState, onChange: setPageState }, sorting: query.sorting, groupBy, serverGroups: grouped.groups },
     )
 

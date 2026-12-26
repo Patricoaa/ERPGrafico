@@ -117,12 +117,12 @@ function SiiPasswordField({ hasPassword }: { hasPassword: boolean }) {
 }
 
 function ApiKeysCard() {
-    const { apiKeys, isLoading, isError, refetch } = useRcvApiKeys()
+    const { apiKeys, isLoading, error, refetch } = useRcvApiKeys()
     const [selected, setSelected] = useState<RcvApiKey | null>(null)
     const [creating, setCreating] = useState(false)
     const collection = useEntityCollection(
         rcvApiKeyEntity,
-        { rows: apiKeys, rowCount: apiKeys.length, isLoading, isRefetching: false, error: isError, refetch },
+        { rows: apiKeys, rowCount: apiKeys.length, isLoading, isRefetching: false, error, refetch },
         { pagination: { mode: "none" } },
     )
 

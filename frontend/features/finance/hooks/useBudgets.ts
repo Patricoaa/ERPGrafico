@@ -67,7 +67,7 @@ export function useBudgets(params: Record<string, string> = {}) {
     const queryClient = useQueryClient()
     const { markLocalMutation } = useRealtime()
 
-    const { data, isLoading, isError, refetch } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: FINANCE_KEYS.budgets.list(params),
         queryFn: () => financeApi.getBudgets(params),
         staleTime: staleTime.stable,
@@ -105,6 +105,7 @@ export function useBudgets(params: Record<string, string> = {}) {
         budgets: data?.results ?? [],
         isLoading,
         isError,
+        error,
         refetch,
         createBudget: createMutation.mutateAsync,
         updateBudget: updateMutation.mutateAsync,

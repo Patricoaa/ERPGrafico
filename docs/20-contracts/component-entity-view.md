@@ -108,7 +108,7 @@ Reglas:
 |---|---|---|
 | `rows` | `readonly T[] \| undefined` | **obligatorio**; viene de un hook de feature (invariante #5) |
 | `isLoading` / `isRefetching` | `boolean` | carga inicial / refetch con datos visibles |
-| `error` | `unknown` | cualquier valor no nulo activa el estado de error **si no hay filas** (con filas en caché se siguen mostrando) |
+| `error` | `Error \| null` | el error de la consulta, no un booleano: de él sale el mensaje (sin conexión, sin permiso, no encontrado, servidor) y si se ofrece "Reintentar". Activa el estado de error **si no hay filas** (con filas en caché se siguen mostrando) ([ADR-0251](../10-architecture/adr/0251-las-colecciones-reciben-el-error.md)) |
 | `rowCount` | `number` | total del servidor; **obligatorio** con paginación en servidor (conteo de resultados de la barra) |
 | `refetch` | `() => void` | habilita "Reintentar" en el estado de error |
 | `isFiltered` | `boolean` | cambia el copy del vacío ("Ningún resultado para el filtro") |

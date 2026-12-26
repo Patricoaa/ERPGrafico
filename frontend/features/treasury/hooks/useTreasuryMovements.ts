@@ -43,7 +43,7 @@ export function useTreasuryMovements(filters: TreasuryMovementFilters = {}, enab
 
     const params = { page, page_size, ...movementListParams(rest) }
 
-    const { data: page_, isLoading, isFetching, isError, refetch } = useQuery({
+    const { data: page_, isLoading, isFetching, isError, error, refetch } = useQuery({
         queryKey: [...MOVEMENTS_KEYS.lists(), { page, page_size, ...rest }],
         queryFn: ({ signal }) => treasuryApi.getMovements(params, signal),
         staleTime: staleTime.standard,
@@ -69,6 +69,7 @@ export function useTreasuryMovements(filters: TreasuryMovementFilters = {}, enab
         isLoading,
         isRefetching: isFetching && !isLoading,
         isError,
+        error,
         refetch,
         createMovement: createMovement.mutateAsync,
         isCreating: createMovement.isPending,

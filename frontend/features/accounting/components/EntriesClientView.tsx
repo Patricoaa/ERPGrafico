@@ -36,7 +36,7 @@ export function EntriesClientView({ createAction }: EntriesClientViewProps) {
         page_size: pageState.pageSize,
     } as unknown as Parameters<typeof useJournalEntries>[0], groupKey === null)
     const { page, entries } = list
-    const { isLoading, isRefetching, isError, refetch } = groupKey ? grouped : list
+    const { isLoading, isRefetching, error, refetch } = groupKey ? grouped : list
 
     const totalCount = page?.count ?? 0
     // Only the page grouping is bounded; server groups cover the whole result.
@@ -90,7 +90,7 @@ export function EntriesClientView({ createAction }: EntriesClientViewProps) {
 
     const collection = useEntityCollection(
         journalEntryEntity,
-        { rows: entries, rowCount: totalCount, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
+        { rows: entries, rowCount: totalCount, isLoading, isRefetching, error, refetch, isFiltered: search.isFiltered },
         { pagination: groupBy ? { mode: "none" } : { mode: "server", state: pageState, onChange: setPageState }, sorting: query.sorting, groupBy, serverGroups: grouped.groups },
     )
 

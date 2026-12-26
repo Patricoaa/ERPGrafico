@@ -52,7 +52,7 @@ export function TerminalSalesClientView() {
     const { view, onViewChange } = useCollectionViewMode("treasury.terminalsale")
 
     const [pageState, setPageState] = useServerPage([filters, query.ordering], DEFAULT_PAGE)
-    const { page, sales, isLoading, isRefetching, isError, refetch } = useTerminalSales({
+    const { page, sales, isLoading, isRefetching, error, refetch } = useTerminalSales({
         ...filters,
         ordering: query.ordering,
         page: pageState.pageIndex + 1,
@@ -61,7 +61,7 @@ export function TerminalSalesClientView() {
 
     const collection = useEntityCollection(
         terminalSaleEntity,
-        { rows: sales, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered: search.isFiltered },
+        { rows: sales, rowCount: page?.count, isLoading, isRefetching, error, refetch, isFiltered: search.isFiltered },
         {
             pagination: { mode: "server", state: pageState, onChange: setPageState },
             sorting: query.sorting,

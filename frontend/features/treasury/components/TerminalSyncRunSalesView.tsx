@@ -20,14 +20,14 @@ export function TerminalSyncRunSalesView({ run }: { run: TerminalSyncRun }) {
     const [outcome, setOutcome] = useState<TerminalSyncRunSaleOutcome | undefined>(undefined)
     const [pageState, setPageState] = useServerPage([outcome], DEFAULT_PAGE)
     const running = run.status === "RUNNING"
-    const { page, sales, isLoading, isRefetching, isError, refetch } = useTerminalSyncRunSales(
+    const { page, sales, isLoading, isRefetching, error, refetch } = useTerminalSyncRunSales(
         run.id,
         { outcome, page: pageState.pageIndex + 1, page_size: pageState.pageSize },
         running,
     )
     const collection = useEntityCollection(
         terminalSyncRunSaleEntity,
-        { rows: sales, rowCount: page?.count, isLoading, isRefetching, error: isError, refetch, isFiltered: outcome !== undefined },
+        { rows: sales, rowCount: page?.count, isLoading, isRefetching, error, refetch, isFiltered: outcome !== undefined },
         { pagination: { mode: "server", state: pageState, onChange: setPageState } },
     )
     // Imports older than the per-sale record fetched rows but have none to list.

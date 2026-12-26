@@ -12,7 +12,7 @@ export function useGroups() {
     const queryClient = useQueryClient()
     const { markLocalMutation } = useRealtime()
 
-    const { data: groups = [], isLoading, isError, refetch } = useQuery({
+    const { data: groups = [], isLoading, isError, error, refetch } = useQuery({
         queryKey: GROUPS_QUERY_KEY,
         queryFn: settingsApi.getGroups,
         staleTime: staleTime.slow,
@@ -35,6 +35,7 @@ export function useGroups() {
         loading: isLoading,
         /** The list failed to load (the error itself is reported by the API layer). */
         isError,
+        error,
         refetch,
         fetchGroups: () => invalidateCrossFeature(queryClient, [GROUPS_QUERY_KEY]),
         deleteGroup: deleteMutation.mutateAsync,

@@ -89,6 +89,7 @@ export function useSaleFulfillment(filters?: Record<string, unknown>, enabled = 
         isLoading: query.isLoading,
         isFetching: query.isFetching,
         isError: query.isError,
+        error: query.error,
         refetch: query.refetch,
     }
 }

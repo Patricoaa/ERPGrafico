@@ -29,6 +29,7 @@ export interface ServerGroupsResult<T> {
     isLoading: boolean
     isRefetching: boolean
     isError: boolean
+    error: Error | null
     refetch: () => void
 }
 
@@ -115,6 +116,7 @@ export function useServerGroups<T>({ groupKey, params, queryKey, fetchGroups, fe
         isLoading: enabled && groupsQuery.isLoading,
         isRefetching: enabled && groupsQuery.isFetching && !groupsQuery.isLoading,
         isError: enabled && groupsQuery.isError,
+        error: enabled ? groupsQuery.error : null,
         refetch: () => void groupsQuery.refetch(),
     }
 }

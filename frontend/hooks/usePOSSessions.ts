@@ -38,7 +38,7 @@ export async function fetchPOSSessions(params?: Record<string, unknown>): Promis
 }
 
 export function usePOSSessions(filters?: FilterState) {
-    const { data: sessions, isLoading, isError, refetch } = useQuery({
+    const { data: sessions, isLoading, isError, error, refetch } = useQuery({
         queryKey: [...POS_SESSIONS_QUERY_KEY, filters],
         queryFn: async (): Promise<POSSession[]> => {
             const params: Record<string, unknown> = {}
@@ -56,6 +56,7 @@ export function usePOSSessions(filters?: FilterState) {
         isLoading,
         /** The list failed to load (the error itself is reported by the API layer). */
         isError,
+        error,
         refetch,
     }
 }

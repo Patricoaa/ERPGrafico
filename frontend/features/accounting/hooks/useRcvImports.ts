@@ -41,7 +41,7 @@ export function useRcvImports(filters: RcvImportFilters = {}) {
     const { page = 1, page_size = 20, ...rest } = filters
     const params: RcvImportFilters = { ...rest, page, page_size }
 
-    const { data, isLoading, isFetching, isError, refetch } = useQuery({
+    const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
         queryKey: [...RCV_KEYS.imports(), 'list', params],
         queryFn: () => rcvApi.getImports(params),
         staleTime: staleTime.volatile,
@@ -56,13 +56,14 @@ export function useRcvImports(filters: RcvImportFilters = {}) {
         isLoading,
         isRefetching: isFetching && !isLoading,
         isError,
+        error,
         refetch,
     }
 }
 
 /** Documentos de una importación; se refrescan mientras está en cola o corriendo. */
 export function useRcvImportDocuments(id: number, filters: RcvImportDocumentFilters, running: boolean) {
-    const { data, isLoading, isFetching, isError, refetch } = useQuery({
+    const { data, isLoading, isFetching, isError, error, refetch } = useQuery({
         queryKey: [...RCV_KEYS.importDocuments(id), filters],
         queryFn: () => rcvApi.getImportDocuments(id, filters),
         staleTime: staleTime.volatile,
@@ -75,6 +76,7 @@ export function useRcvImportDocuments(id: number, filters: RcvImportDocumentFilt
         isLoading,
         isRefetching: isFetching && !isLoading,
         isError,
+        error,
         refetch,
     }
 }

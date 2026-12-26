@@ -20,7 +20,7 @@ interface Props {
 /** Search group keys → entity field ids (grouping uses the formatted cell text). */
 
 export function CreditLinesClientView({ bankId }: Props) {
-    const { data: creditLines, isLoading, isError, refetch } = useCreditLines({ bank_id: bankId })
+    const { data: creditLines, isLoading, isError, error, refetch } = useCreditLines({ bank_id: bankId })
     const [drawerOpen, setDrawerOpen] = useState(false)
     const [editingLine, setEditingLine] = useState<CreditLine | null>(null)
     const [bankCheckingAccounts, setBankCheckingAccounts] = useState<TreasuryAccount[]>([])
@@ -33,7 +33,7 @@ export function CreditLinesClientView({ bankId }: Props) {
     // Rows are filtered here: a failed refetch with cached data must read "no results", not "error".
     const collection = useEntityCollection(
         creditLineEntity,
-        { rows: filteredData, isLoading, error: isError && (creditLines ?? []).length === 0, refetch, isFiltered: search.isFiltered },
+        { rows: filteredData, isLoading, error: (creditLines ?? []).length === 0 ? error : null, refetch, isFiltered: search.isFiltered },
         { pagination: groupBy ? { mode: 'none' } : { mode: 'client' }, groupBy, sorting: query.sorting },
     )
 

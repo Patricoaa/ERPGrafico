@@ -15,7 +15,7 @@ interface GroupsClientViewProps {
 }
 
 export function GroupsClientView({ externalOpen, onExternalOpenChange, createAction }: GroupsClientViewProps) {
-    const { groups, loading, isError, refetch, fetchGroups } = useGroups()
+    const { groups, loading, error, refetch, fetchGroups } = useGroups()
     const query = useCollectionQuery(groupEntity, { sorting: "client" })
     const { search } = query
     const { filterFn } = search
@@ -24,7 +24,7 @@ export function GroupsClientView({ externalOpen, onExternalOpenChange, createAct
     // Rows are filtered here: a failed refetch with cached data must read "no results", not "error".
     const collection = useEntityCollection(
         groupEntity,
-        { rows, isLoading: loading, error: isError && groups.length === 0, refetch, isFiltered: search.isFiltered },
+        { rows, isLoading: loading, error: groups.length === 0 ? error : null, refetch, isFiltered: search.isFiltered },
         { sorting: query.sorting },
     )
     const [showCreateModal, setShowCreateModal] = useState(false)

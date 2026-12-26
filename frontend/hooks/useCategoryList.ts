@@ -50,6 +50,7 @@ export function useCategoryList(initialData?: Category[]) {
         isRefetching: query.isFetching && !showSkeleton,
         /** The list failed to load (the error itself is reported by the API layer). */
         isError: query.isError,
+        error: query.error,
         refetch,
     }
 }
