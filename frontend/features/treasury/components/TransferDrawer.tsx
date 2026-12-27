@@ -1,8 +1,9 @@
 "use client"
 
-import React, { useState, useEffect, useId } from "react"
+import React, { useState, useEffect, useId, useRef } from "react"
 import { useForm, useWatch } from "react-hook-form"
 import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
+import { shouldKeepIdempotencyKey } from "@/lib/idempotency"
 import { generateUuidV4 } from "@/lib/uuid"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
@@ -78,10 +79,13 @@ export function TransferDrawer({ open, onOpenChange, onSuccess }: TransferDrawer
         }
     }, [serverDate, form])
 
-    // Un Idempotency-Key por intención de traspaso: se reutiliza en reintentos y se renueva al completar
-    const [idempotencyKey, setIdempotencyKey] = useState(() => generateUuidV4())
+    // Una clave por intención de traspaso, junto con la hora enviada: un reintento sin respuesta debe
+    // repetir clave y cuerpo exactos. Se descarta al completar o si el servidor rechaza el traspaso.
+    const attemptRef = useRef<{ key: string; time: string } | null>(null)
 
     const onSubmit = async (values: TransferFormValues) => {
+        attemptRef.current ??= { key: generateUuidV4(), time: new Date().toTimeString().split(' ')[0] ?? "" }
+        const { key, time } = attemptRef.current
         try {
             await createTransfer({
                 payload: {
@@ -89,15 +93,16 @@ export function TransferDrawer({ open, onOpenChange, onSuccess }: TransferDrawer
                     to_account_id: values.to_account_id,
                     amount: parseFloat(values.amount),
                     notes: values.notes,
-                    date: values.date.toISOString().split('T')[0] + 'T' + new Date().toTimeString().split(' ')[0],
+                    date: values.date.toISOString().split('T')[0] + 'T' + time,
                 },
-                idempotencyKey,
+                idempotencyKey: key,
             })
-            setIdempotencyKey(generateUuidV4())
+            attemptRef.current = null
             onOpenChange(false)
             onSuccess?.()
             form.reset()
         } catch (error: unknown) {
+            if (!shouldKeepIdempotencyKey(error)) attemptRef.current = null
             showApiError(error, "Error al realizar traspaso")
         }
     }
@@ -121,7 +126,7 @@ export function TransferDrawer({ open, onOpenChange, onSuccess }: TransferDrawer
         >
             <>
                         <Form {...form}>
-                            <form id={formId} onSubmit={form.handleSubmit(onSubmit)}>
+                            <form id={formId} onSubmit={(event) => void form.handleSubmit(onSubmit)(event)}>
                                 
                                     {/* Section 1: Accounts */}
                                     <FormStack>

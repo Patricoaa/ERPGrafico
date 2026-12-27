@@ -14,6 +14,7 @@ import { type PurchaseOrderAPI, type PurchaseOrderLineAPI, type CheckoutLine, ty
 import { type PaymentData } from "@/features/treasury"
 
 import { PricingUtils } from '@/lib/pricing-utils'
+import { shouldKeepIdempotencyKey } from '@/lib/idempotency'
 import { generateUuidV4 } from '@/lib/uuid'
 import { Step0_Supplier } from "./checkout/Step0_Supplier"
 import { Step1_ProductSelection } from "./checkout/Step1_ProductSelection"
@@ -464,6 +465,8 @@ export function PurchaseCheckoutWizard({
             onComplete()
             onOpenChange(false)
         } catch (error: unknown) {
+            // The rejected attempt stays stored under its key: a corrected retry needs a new one or gets 409.
+            if (!shouldKeepIdempotencyKey(error)) idempotencyKeyRef.current = generateUuidV4()
             console.error("Checkout error:", error)
             showApiError(error, "Error al procesar la compra")
         } finally {

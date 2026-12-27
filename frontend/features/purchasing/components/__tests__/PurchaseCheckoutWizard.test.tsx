@@ -1,10 +1,11 @@
-import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react"
+import { act, render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { vi, describe, it, expect, beforeEach, afterEach } from "vitest"
 import React from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { PurchaseCheckoutWizard } from "../PurchaseCheckoutWizard"
-import { type PurchaseOrderAPI } from "../../types"
+import { purchasingApi } from "../../api/purchasingApi"
+import { type DTEData, type PurchaseOrderAPI } from "../../types"
 
 // Polyfills
 global.ResizeObserver = class ResizeObserver {
@@ -90,7 +91,12 @@ vi.mock("../checkout/Step1_ProductSelection", () => ({
 }))
 
 vi.mock("../checkout/Step2_PurchaseDTE", () => ({
-    Step2_PurchaseDTE: () => <div data-testid="step-2-dte">DTE Step Content</div>,
+    Step2_PurchaseDTE: ({ dteData, setDteData }: { dteData: DTEData; setDteData: (data: DTEData) => void }) => (
+        <div data-testid="step-2-dte">
+            DTE Step Content
+            <button type="button" onClick={() => setDteData({ ...dteData, isPending: true })}>Registrar después</button>
+        </div>
+    ),
 }))
 
 vi.mock("../checkout/Step3_PurchasePayment", () => ({
@@ -254,5 +260,49 @@ describe("PurchaseCheckoutWizard with DrawerLayout and Tab system", () => {
 
         // Should now show expand button
         expect(screen.getByRole("button", { name: /expandir etapas/i })).toBeInTheDocument()
+    })
+
+    it.each([
+        ["renews the idempotency key after the server rejects the purchase", { response: { status: 400, data: { error: "Folio duplicado" } } }, false],
+        ["keeps the idempotency key when no response arrived", new Error("Network Error"), true],
+    ])("%s", async (_name, failure, keepsKey) => {
+        const createOrder = vi.spyOn(purchasingApi, "createOrder").mockRejectedValue(failure)
+        renderWithProviders(
+            <PurchaseCheckoutWizard
+                open={true}
+                onOpenChange={vi.fn()}
+                order={null}
+                orderLines={[{ product: "1", product_name: "Papel Couché", quantity: 1, uom: "1", uom_name: "resma", unit_cost: 0, tax_rate: 0.19 }]}
+                total={0}
+                initialSupplierId="1"
+                initialWarehouseId="1"
+                onComplete={vi.fn()}
+            />
+        )
+
+        // The wizard goes back to step 1 on the frame after it opens.
+        await act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+        const next = () => fireEvent.click(screen.getByRole("button", { name: /siguiente/i }))
+        next()
+        await screen.findByTestId("step-1-products")
+        next()
+        await screen.findByTestId("step-2-dte")
+        fireEvent.click(screen.getByRole("button", { name: "Registrar después" }))
+        next()
+        await screen.findByTestId("step-4-receipt")
+        next()
+        await screen.findByTestId("step-3-payment")
+
+        const finish = () => screen.getByRole("button", { name: "Finalizar Compra" })
+        fireEvent.click(finish())
+        await waitFor(() => expect(createOrder).toHaveBeenCalledTimes(1))
+        await waitFor(() => expect(finish()).toBeEnabled())
+        fireEvent.click(finish())
+        await waitFor(() => expect(createOrder).toHaveBeenCalledTimes(2))
+
+        const [first, second] = createOrder.mock.calls.map((call) => call[1])
+        expect(first).toBeTruthy()
+        expect(first === second).toBe(keepsKey)
+        createOrder.mockRestore()
     })
 })
