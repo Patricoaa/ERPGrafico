@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.383](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.382...v0.4.383) (2026-12-27)
+
+
+### 🐛 Bug Fixes
+
+* **ui:** cierres y botones de icono en teléfono, gráficos legibles ([613214d](https://github.com/Patricoaa/ERPGrafico/commit/613214d2aa2feb9b2be99fd28f8fa12c46131b0d))
+
 ### [0.4.382](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.381...v0.4.382) (2026-12-26)
 
 ### [0.4.381](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.380...v0.4.381) (2026-12-26)
