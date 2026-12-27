@@ -2,7 +2,8 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { UnifiedNoteWizard } from '../UnifiedNoteWizard'
+import { PersistentPanelContext } from '@/components/shared'
+import { UnifiedNoteWizard, type UnifiedNoteWizardProps } from '../UnifiedNoteWizard'
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
 vi.mock('@/hooks/useVatRate', () => ({ useVatRate: () => ({ rate: 19, multiplier: 1.19, isLoading: false }) }))
@@ -19,7 +20,44 @@ const fetchSource = async () => ({
     }],
 })
 
+const renderWizard = (props: Partial<UnifiedNoteWizardProps> = {}) => render(
+    <QueryClientProvider client={new QueryClient()}>
+        <PersistentPanelContext.Provider value={true}>
+            <UnifiedNoteWizard
+                open
+                onOpenChange={() => {}}
+                initialType="NOTA_CREDITO"
+                fetchSource={fetchSource}
+                onSubmit={async () => {}}
+                {...props}
+            />
+        </PersistentPanelContext.Provider>
+    </QueryClientProvider>,
+)
+
 describe('UnifiedNoteWizard', () => {
+    it('es un modal con bordes en encabezado y pie, también dentro de una pestaña', async () => {
+        renderWizard()
+
+        const dialog = await screen.findByRole('dialog')
+        expect(dialog.querySelector('[data-slot="dialog-header"]')).toHaveClass('border-b')
+        expect(dialog.querySelector('[data-slot="dialog-footer"]')).toHaveClass('border-t')
+    })
+
+    it('en compras dice «Registrar» y no «Emitir»', async () => {
+        renderWizard({ fetchSource: async () => ({ ...(await fetchSource()), mode: 'purchase' as const }) })
+
+        expect(await screen.findByText('Registrar Nota de Crédito')).toBeInTheDocument()
+        expect(screen.queryByText(/emitir/i)).not.toBeInTheDocument()
+    })
+
+    it('mientras carga el documento no adelanta si se emite o se registra', () => {
+        renderWizard({ fetchSource: () => new Promise(() => {}) })
+
+        expect(screen.getByText('Nota de Crédito')).toBeInTheDocument()
+        expect(screen.queryByText(/emitir|registrar/i)).not.toBeInTheDocument()
+    })
+
     it('muestra el contador del paso y bloquea "Siguiente" sin ítems seleccionados', async () => {
         render(
             <QueryClientProvider client={new QueryClient()}>

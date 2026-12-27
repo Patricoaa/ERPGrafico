@@ -587,6 +587,8 @@ export function PurchaseCheckoutWizard({
             variant="wizard"
             size="full"
             hideScrollArea
+            headerClassName="border-b border-border"
+            footerClassName="border-t border-border"
             // Un clic fuera del modal no debe descartar la compra a medio ingresar.
             onInteractOutside={(event) => event.preventDefault()}
             icon={ShoppingCart}
