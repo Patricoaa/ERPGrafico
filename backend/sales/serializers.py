@@ -60,6 +60,11 @@ class SaleLineSerializer(serializers.ModelSerializer):
         max_digits=5, decimal_places=2, required=False, default=19.00
     )
 
+    # ADR-0253: lo anota el selector de lectura; `null` = esta respuesta no lo cargó.
+    quantity_issued = serializers.DecimalField(
+        source="issued_quantity", max_digits=10, decimal_places=2, read_only=True, default=None
+    )
+
     class Meta:
         model = SaleLine
         fields = [
@@ -83,6 +88,7 @@ class SaleLineSerializer(serializers.ModelSerializer):
             "subtotal",
             "quantity_delivered",
             "quantity_invoiced",
+            "quantity_issued",
             "quantity_pending",
             "manufacturing_data",
             "is_production_finished",

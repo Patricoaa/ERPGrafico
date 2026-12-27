@@ -40,14 +40,21 @@ class SaleOrderSelector:
         Line products carry a stock snapshot, so write actions must keep `get_base_queryset`.
         Pair it with `preload_reserved_stock`, which needs the fetched orders.
         """
+        from billing.invoicing import InvoicingService
         from inventory.selectors import products_with_availability_data
         from production.models import WorkOrder
 
         from .models import SaleLine, SaleOrder
 
-        lines = SaleLine.objects.select_related("uom").prefetch_related(
-            Prefetch("product", queryset=products_with_availability_data()),
-            Prefetch("work_orders", queryset=WorkOrder.objects.select_related("related_contact")),
+        lines = (
+            SaleLine.objects.select_related("uom")
+            .annotate(issued_quantity=InvoicingService.issued_quantity("sale_line"))
+            .prefetch_related(
+                Prefetch("product", queryset=products_with_availability_data()),
+                Prefetch(
+                    "work_orders", queryset=WorkOrder.objects.select_related("related_contact")
+                ),
+            )
         )
         work_orders = WorkOrder.objects.select_related(
             "sale_line__product",

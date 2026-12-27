@@ -12,7 +12,8 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import TYPE_CHECKING
 
 from django.core.exceptions import ValidationError
-from django.db.models import Sum
+from django.db.models import DecimalField, OuterRef, Subquery, Sum, Value
+from django.db.models.functions import Coalesce
 
 from .models import Invoice, InvoiceLine
 
@@ -43,20 +44,23 @@ class InvoicingService:
         is_sale = _is_sale_order(order)
         lines = []
         for line in order.lines.filter(related_note__isnull=True).select_related("product"):
-            lines.append(InvoiceLine(
-                invoice=invoice,
-                sale_line=line if is_sale else None,
-                purchase_line=None if is_sale else line,
-                product=line.product,
-                description=getattr(line, "description", "") or (line.product.name if line.product else ""),
-                quantity=line.quantity,
-                uom_id=line.uom_id,
-                unit_price=line.unit_price if is_sale else line.unit_cost,
-                unit_price_gross=getattr(line, "unit_price_gross", None),
-                tax_rate=line.tax_rate or 0,
-                discount_amount=getattr(line, "discount_amount", 0) or 0,
-                subtotal=line.subtotal or 0,
-            ))
+            lines.append(
+                InvoiceLine(
+                    invoice=invoice,
+                    sale_line=line if is_sale else None,
+                    purchase_line=None if is_sale else line,
+                    product=line.product,
+                    description=getattr(line, "description", "")
+                    or (line.product.name if line.product else ""),
+                    quantity=line.quantity,
+                    uom_id=line.uom_id,
+                    unit_price=line.unit_price if is_sale else line.unit_cost,
+                    unit_price_gross=getattr(line, "unit_price_gross", None),
+                    tax_rate=line.tax_rate or 0,
+                    discount_amount=getattr(line, "discount_amount", 0) or 0,
+                    subtotal=line.subtotal or 0,
+                )
+            )
         return InvoiceLine.objects.bulk_create(lines)
 
     @staticmethod
@@ -83,19 +87,21 @@ class InvoicingService:
                 discount = (discount * share.quantity / line.quantity).quantize(
                     Decimal("1"), rounding=ROUND_HALF_UP
                 )
-            lines.append(InvoiceLine(
-                invoice=invoice,
-                sale_line=line,
-                product=line.product,
-                description=line.description or (line.product.name if line.product else ""),
-                quantity=share.quantity,
-                uom_id=line.uom_id,
-                unit_price=line.unit_price,
-                unit_price_gross=line.unit_price_gross,
-                tax_rate=line.tax_rate or 0,
-                discount_amount=discount,
-                subtotal=share.subtotal,
-            ))
+            lines.append(
+                InvoiceLine(
+                    invoice=invoice,
+                    sale_line=line,
+                    product=line.product,
+                    description=line.description or (line.product.name if line.product else ""),
+                    quantity=share.quantity,
+                    uom_id=line.uom_id,
+                    unit_price=line.unit_price,
+                    unit_price_gross=line.unit_price_gross,
+                    tax_rate=line.tax_rate or 0,
+                    discount_amount=discount,
+                    subtotal=share.subtotal,
+                )
+            )
         return InvoiceLine.objects.bulk_create(lines)
 
     @staticmethod
@@ -134,11 +140,36 @@ class InvoicingService:
             order.invoicing_status = status
 
     @staticmethod
+    def issued_quantity(line_field: str):
+        """
+        Anotación para líneas de orden: Σ de sus facturas principales emitidas (ADR-0253).
+        Un borrador o una factura sin folio reserva cantidad (`quantity_invoiced`), no la emite.
+        """
+        issued = (
+            InvoiceLine.objects.filter(
+                **{line_field: OuterRef("pk")}, invoice__dte_type__in=PRIMARY_DTE_TYPES
+            )
+            .exclude(invoice__status__in=[Invoice.Status.CANCELLED, Invoice.Status.DRAFT])
+            .exclude(invoice__number__in=["", "Draft"])
+            .order_by()
+            .values(line_field)
+            .annotate(total=Sum("quantity"))
+            .values("total")
+        )
+        return Coalesce(
+            Subquery(issued), Value(0), output_field=DecimalField(max_digits=10, decimal_places=2)
+        )
+
+    @staticmethod
     def orders_of(invoice: Invoice) -> list:
         """Órdenes que factura la factura: las de sus líneas, o la FK principal (N:M, D1)."""
         orders = {}
         for line in invoice.lines.select_related("sale_line__order", "purchase_line__order"):
-            order = line.sale_line.order if line.sale_line_id else (line.purchase_line.order if line.purchase_line_id else None)
+            order = (
+                line.sale_line.order
+                if line.sale_line_id
+                else (line.purchase_line.order if line.purchase_line_id else None)
+            )
             if order is not None:
                 orders[(order._meta.label_lower, order.pk)] = order
         primary = invoice.sale_order or invoice.purchase_order
@@ -150,8 +181,12 @@ class InvoicingService:
     def invoices_of(order):
         """Facturas de la orden: FK principal ∪ facturas cuyas líneas facturan la orden (N:M, D1)."""
         line_field = "sale_line" if _is_sale_order(order) else "purchase_line"
-        via_lines = Invoice.objects.filter(**{f"lines__{line_field}__order": order}).values_list("pk", flat=True)
-        return Invoice.objects.filter(pk__in=set(order.invoices.values_list("pk", flat=True)) | set(via_lines)).order_by("id")
+        via_lines = Invoice.objects.filter(**{f"lines__{line_field}__order": order}).values_list(
+            "pk", flat=True
+        )
+        return Invoice.objects.filter(
+            pk__in=set(order.invoices.values_list("pk", flat=True)) | set(via_lines)
+        ).order_by("id")
 
     @staticmethod
     def build_note_lines(note: Invoice, items: list[dict]) -> list[InvoiceLine]:
@@ -174,18 +209,22 @@ class InvoicingService:
             quantity = Decimal(str(item["quantity"]))
             if quantity <= 0:
                 continue
-            order_line = line_model.objects.filter(pk=item.get("line_id")).first() if item.get("line_id") else None
+            order_line = (
+                line_model.objects.filter(pk=item.get("line_id")).first()
+                if item.get("line_id")
+                else None
+            )
             corrected_line = None
             if corrected is not None and order_line is not None:
                 target = order_line if order_line.related_note_id is None else None
                 if target is not None:
                     corrected_line = corrected.lines.filter(**{line_field: target}).first()
             if is_credit and corrected_line is not None:
-                credited = (
-                    InvoiceLine.objects.filter(corrected_line=corrected_line, invoice__dte_type=Invoice.DTEType.NOTA_CREDITO)
-                    .exclude(invoice=note).exclude(invoice__status=Invoice.Status.CANCELLED)
-                    .aggregate(t=Sum("quantity"))["t"] or Decimal("0")
-                )
+                credited = InvoiceLine.objects.filter(
+                    corrected_line=corrected_line, invoice__dte_type=Invoice.DTEType.NOTA_CREDITO
+                ).exclude(invoice=note).exclude(invoice__status=Invoice.Status.CANCELLED).aggregate(
+                    t=Sum("quantity")
+                )["t"] or Decimal("0")
                 if credited + quantity > corrected_line.quantity:
                     from django.core.exceptions import ValidationError
 
@@ -195,27 +234,40 @@ class InvoicingService:
                     )
             unit_price = Decimal(str(item.get("unit_price", 0)))
             unit_tax = Decimal(str(item.get("tax_amount", 0)))
-            tax_rate = (unit_tax * 100 / unit_price).quantize(Decimal("0.01")) if unit_price else Decimal("0")
-            rows.append(InvoiceLine(
-                invoice=note,
-                **{line_field: order_line},
-                corrected_line=corrected_line,
-                product_id=item.get("product_id") or item.get("product"),
-                description=item.get("product_name", "") or (order_line.description if order_line and hasattr(order_line, "description") else ""),
-                quantity=quantity,
-                uom_id=order_line.uom_id if order_line else None,
-                unit_price=unit_price,
-                tax_rate=tax_rate,
-                subtotal=(quantity * unit_price).quantize(Decimal("1")),
-            ))
+            tax_rate = (
+                (unit_tax * 100 / unit_price).quantize(Decimal("0.01"))
+                if unit_price
+                else Decimal("0")
+            )
+            rows.append(
+                InvoiceLine(
+                    invoice=note,
+                    **{line_field: order_line},
+                    corrected_line=corrected_line,
+                    product_id=item.get("product_id") or item.get("product"),
+                    description=item.get("product_name", "")
+                    or (
+                        order_line.description
+                        if order_line and hasattr(order_line, "description")
+                        else ""
+                    ),
+                    quantity=quantity,
+                    uom_id=order_line.uom_id if order_line else None,
+                    unit_price=unit_price,
+                    tax_rate=tax_rate,
+                    subtotal=(quantity * unit_price).quantize(Decimal("1")),
+                )
+            )
         return InvoiceLine.objects.bulk_create(rows)
 
     @staticmethod
     def _order_line_model(is_sale: bool):
         if is_sale:
             from sales.models import SaleLine
+
             return SaleLine
         from purchasing.models import PurchaseLine
+
         return PurchaseLine
 
     @staticmethod
@@ -232,9 +284,14 @@ class InvoicingService:
         released = PaymentAllocation.objects.filter(invoice=invoice).delete()[0]
         if not (released and reverse_entry):
             return
-        for entry in JournalEntry.objects.filter(reference=f"RECO-{invoice.id}", status=JournalEntry.State.POSTED):
-            JournalEntryService.reverse_entry(entry, description=f"Anulación conciliación {invoice.display_id}",
-                                              allow_automatic=True)
+        for entry in JournalEntry.objects.filter(
+            reference=f"RECO-{invoice.id}", status=JournalEntry.State.POSTED
+        ):
+            JournalEntryService.reverse_entry(
+                entry,
+                description=f"Anulación conciliación {invoice.display_id}",
+                allow_automatic=True,
+            )
 
     @staticmethod
     def recompute_invoice_orders(invoice: Invoice) -> None:

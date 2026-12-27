@@ -22,14 +22,16 @@ export function getOrderLifecycle(order: Order, kind: "sale" | "purchase"): Life
 
     const ordered = lines.reduce((sum, l) => sum + toNumber(l.quantity), 0)
     const processed = lines.reduce((sum, l) => sum + toNumber(kind === "sale" ? (l.quantity_delivered ?? l.delivered_quantity) : (l.quantity_received ?? l.received_quantity)), 0)
-    const invoicedQty = lines.reduce((sum, l) => sum + toNumber(l.quantity_invoiced), 0)
+    const invoicedQty = lines.reduce((sum, l) => sum + toNumber(l.quantity_issued ?? l.quantity_invoiced), 0)
     const logisticsPct = ordered > 0 ? pct(processed, ordered) : (lines.length > 0 ? 100 : 0)
 
     // Misma regla que la tarjeta de la lista (lib/workflow-status · billingStage)
     const billing = hub.billing as LifecycleStepStatus
     // Sin facturas emitidas el paso queda vacío (los borradores sin folio no cuentan)
     const billingPct = billing === "neutral" ? 0 : pct(invoicedQty, ordered)
-    const billingDetail = hub.billingFolioPending ? "Folio pendiente" : `${billingPct}% facturado`
+    const billingDetail = !hub.billingFolioPending
+        ? `${billingPct}% facturado`
+        : billingPct > 0 ? `${billingPct}% · folio pendiente` : "Folio pendiente"
 
     const workOrders = (order.work_orders ?? []).filter((ot) => ot.status !== "CANCELLED")
     const productionPct = workOrders.length > 0
