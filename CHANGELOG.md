@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.387](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.386...v0.4.387) (2026-12-27)
+
+
+### 🐛 Bug Fixes
+
+* **finanzas:** el alza de los resultados ya no se pinta como mala noticia ([76c0115](https://github.com/Patricoaa/ERPGrafico/commit/76c0115e8b1098c8106f7fda5500878441db16a8))
+
 ### [0.4.386](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.385...v0.4.386) (2026-12-27)
 
 
