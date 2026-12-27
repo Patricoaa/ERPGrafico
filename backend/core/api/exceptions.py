@@ -12,18 +12,18 @@ from core.exceptions import ERPGraficoError
 logger = logging.getLogger(__name__)
 
 
-def _flatten_messages(data):
+def flatten_messages(data):
     """Turn DRF error payloads (nested dicts/lists of ErrorDetail) into readable text."""
     if isinstance(data, dict):
         parts = []
         for field, value in data.items():
-            text = _flatten_messages(value)
+            text = flatten_messages(value)
             if not text:
                 continue
             parts.append(text if field == "non_field_errors" else f"{field}: {text}")
         return "; ".join(parts)
     if isinstance(data, (list, tuple)):
-        return "; ".join(text for text in (_flatten_messages(item) for item in data) if text)
+        return "; ".join(text for text in (flatten_messages(item) for item in data) if text)
     return str(data) if data is not None else ""
 
 
@@ -35,9 +35,7 @@ def erpgrafico_exception_handler(exc, context):
     # Los servicios lanzan ValidationError de Django para reglas de negocio: son mensajes
     # pensados para el usuario, se responden como 400 (nunca como 500).
     if isinstance(exc, DjangoValidationError) and not isinstance(exc, ERPGraficoError):
-        exc = DRFValidationError(
-            exc.message_dict if hasattr(exc, "error_dict") else exc.messages
-        )
+        exc = DRFValidationError(exc.message_dict if hasattr(exc, "error_dict") else exc.messages)
 
     # Call DRF's default exception handler first to get the standard error response.
     response = exception_handler(exc, context)
@@ -61,9 +59,9 @@ def erpgrafico_exception_handler(exc, context):
         # raised with a plain string/list) or a bare ErrorDetail.
         data = response.data
         if isinstance(data, dict):
-            message = data.get("detail") or _flatten_messages(data) or str(data)
+            message = data.get("detail") or flatten_messages(data) or str(data)
         elif isinstance(data, (list, tuple)):
-            message = _flatten_messages(data) or str(data)
+            message = flatten_messages(data) or str(data)
         else:
             message = str(data)
         code = "API_ERROR"

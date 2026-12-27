@@ -5,6 +5,7 @@ import { Chip, fadeInClass } from "@/components/shared"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { ShoppingBag } from "lucide-react"
 import { formatCurrency } from "@/lib/money"
+import { purchaseLineNet } from "../../utils/purchaseTotals"
 import { PricingUtils } from '@/lib/pricing-utils'
 import { useVatRate } from '@/hooks/useVatRate'
 import { type CheckoutLine } from "../../types"
@@ -56,7 +57,7 @@ export function PurchaseOrderSummaryCard({
                                         </div>
                                     </div>
                                     <p className="text-xs font-medium whitespace-nowrap pt-0.5">
-                                        {formatCurrency(Math.round((line.qty || line.quantity) * (line.unit_cost || 0)))}
+                                        {formatCurrency(purchaseLineNet({ quantity: Number(line.qty || line.quantity), unitCost: Number(line.unit_cost) }))}
                                     </p>
                                 </div>
                             ))}

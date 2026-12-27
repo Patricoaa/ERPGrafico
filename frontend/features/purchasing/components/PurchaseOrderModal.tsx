@@ -1,5 +1,6 @@
 "use client"
 
+import { parseUnitCost, purchaseLineNet, purchaseTotals } from "../utils/purchaseTotals"
 import { suggestedUnitCost } from "../utils/suggestedUnitCost"
 import { usePurchasableProducts } from "../hooks/usePurchasableProducts"
 import { showApiError } from "@/lib/errors"
@@ -54,12 +55,11 @@ const OrderTotals = ({ control }: { control: Control<PurchaseOrderModalValues> }
         name: "lines",
     })
 
-    const subtotal = lines?.reduce((sum, line) => sum + (Number(line.quantity) * Number(line.unit_cost) || 0), 0) || 0
-    const tax = lines?.reduce((sum, line) => {
-        const lineNet = Number(line.quantity) * Number(line.unit_cost) || 0
-        return sum + (lineNet * (Number(line.tax_rate) / 100))
-    }, 0) || 0
-    const total = subtotal + tax
+    // La tasa sale de la primera línea, como en el servidor (`NetFirstTotals`).
+    const { net: subtotal, tax, total } = purchaseTotals(
+        (lines ?? []).map(line => ({ quantity: Number(line.quantity), unitCost: Number(line.unit_cost) })),
+        Number(lines?.[0]?.tax_rate ?? rate),
+    )
 
     return (
         <div className="space-y-1 text-right pt-4 border-t flex flex-col items-end">
@@ -285,15 +285,15 @@ export function PurchaseOrderModal({ onSuccess, initialData, open: openProp, onO
                                             render={({ field }) => (
                                                 <LabeledInput
                                                     type="number"
-                                                    step="1"
+                                                    step="0.01"
                                                     {...field}
-                                                    onChange={(e) => field.onChange(Math.ceil(parseFloat(e.target.value) || 0))}
+                                                    onChange={(e) => field.onChange(parseUnitCost(e.target.value))}
                                                 />
                                             )}
                                         />
                                     </TableCell>
                                     <TableCell className="text-right font-medium">
-                                        <MoneyDisplay amount={Number(form.watch(`lines.${index}.quantity`)) * Number(form.watch(`lines.${index}.unit_cost`)) || 0} />
+                                        <MoneyDisplay amount={purchaseLineNet({ quantity: Number(form.watch(`lines.${index}.quantity`)), unitCost: Number(form.watch(`lines.${index}.unit_cost`)) })} />
                                     </TableCell>
                                     <TableCell>
                                         <DataCell.ActionGroup>

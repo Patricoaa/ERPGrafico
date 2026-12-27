@@ -689,7 +689,7 @@ Request schema (create/update via `WritePurchaseOrderSerializer`):
   "supplier_reference": "string | null",
   "payment_method": "string | null",
   "lines": [
-    { "product": "number", "quantity": "decimal", "uom": "number", "unit_cost": "decimal", "tax_rate": "decimal" }
+    { "product": "number", "quantity": "decimal", "uom": "number", "unit_cost": "decimal (2 dp, ADR-0254)", "tax_rate": "decimal" }
   ]
 }
 ```

@@ -19,6 +19,7 @@ import { useUoMs } from '@/features/inventory'
 import { toast } from "sonner"
 
 import { type CheckoutLine } from "../../types"
+import { parseUnitCost, purchaseLineNet } from "../../utils/purchaseTotals"
 import { suggestedUnitCost } from "../../utils/suggestedUnitCost"
 import { usePurchasableProducts } from "../../hooks/usePurchasableProducts"
 import { type ProductMinimal, type UoM } from "@/types/entities"
@@ -269,14 +270,15 @@ export function Step1_ProductSelection({
                             <TableCell className="py-2 px-3">
                                 <Input
                                     type="number"
-                                    step="1"
+                                    step="0.01"
+                                    min="0"
                                     className="w-full h-control-sm bg-background"
                                     value={lineCost}
-                                    onChange={(e) => form.setValue(`lines.${index}.unit_cost`, parseFloat(e.target.value) || 0)}
+                                    onChange={(e) => form.setValue(`lines.${index}.unit_cost`, parseUnitCost(e.target.value))}
                                 />
                             </TableCell>
                             <TableCell className="py-2 px-3 text-right font-medium">
-                                <MoneyDisplay amount={Number(lineQty) * Number(lineCost)} />
+                                <MoneyDisplay amount={purchaseLineNet({ quantity: Number(lineQty), unitCost: Number(lineCost) })} />
                             </TableCell>
                             <TableCell className="py-2 px-3 text-center">
                                 <DataCell.Action

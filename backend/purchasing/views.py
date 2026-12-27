@@ -104,9 +104,17 @@ class PurchaseOrderFilterSet(FilterSet):
         return filter_by_payment_status(queryset.exclude(status="CANCELLED"), value)
 
 
-class PurchaseOrderViewSet(NoDestroyModelMixin, EditPolicyMixin, GroupedListMixin, FacetedListMixin, viewsets.ModelViewSet, AuditHistoryMixin):
+class PurchaseOrderViewSet(
+    NoDestroyModelMixin,
+    EditPolicyMixin,
+    GroupedListMixin,
+    FacetedListMixin,
+    viewsets.ModelViewSet,
+    AuditHistoryMixin,
+):
     def get_queryset(self):
         return PurchaseOrderSelector.get_base_queryset()
+
     pagination_class = StandardResultsSetPagination
     # DistinctSearchFilter: searching by product name joins the lines (one row per matching line).
     filter_backends = [DjangoFilterBackend, DistinctSearchFilter, filters.OrderingFilter]
@@ -220,11 +228,13 @@ class PurchaseOrderViewSet(NoDestroyModelMixin, EditPolicyMixin, GroupedListMixi
         try:
             invoice = PurchasingService.register_note_from_request(request, order)
             from billing.serializers import InvoiceSerializer
+
             return Response(InvoiceSerializer(invoice).data, status=status.HTTP_201_CREATED)
         except ValidationError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             import traceback
+
             traceback.print_exc()
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -233,9 +243,11 @@ class PurchaseOrderViewSet(NoDestroyModelMixin, EditPolicyMixin, GroupedListMixi
     def purchase_checkout(self, request):
         try:
             result = PurchasingService.purchase_checkout_from_request(request)
-            return Response(PurchasingService.purchase_checkout_response(result), status=status.HTTP_201_CREATED)
+            return Response(
+                PurchasingService.purchase_checkout_response(result), status=status.HTTP_201_CREATED
+            )
         except ValidationError as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": " ".join(e.messages)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -257,7 +269,14 @@ class PurchaseOrderViewSet(NoDestroyModelMixin, EditPolicyMixin, GroupedListMixi
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-class PurchaseReceiptViewSet(NoDestroyModelMixin, EditPolicyMixin, GroupedListMixin, FacetedListMixin, viewsets.ModelViewSet, AuditHistoryMixin):
+class PurchaseReceiptViewSet(
+    NoDestroyModelMixin,
+    EditPolicyMixin,
+    GroupedListMixin,
+    FacetedListMixin,
+    viewsets.ModelViewSet,
+    AuditHistoryMixin,
+):
     serializer_class = PurchaseReceiptSerializer
     pagination_class = StandardResultsSetPagination
     # ADR-0090: la lista de recepciones es una vista documental propia (orden por columna).
@@ -279,7 +298,9 @@ class PurchaseReceiptViewSet(NoDestroyModelMixin, EditPolicyMixin, GroupedListMi
     # ADR-0158 §7: groups/ for the server grouping (each group lists its rows with existing filters).
     group_fields = {
         "date": GroupField("receipt_date", param=("date_after", "date_before")),
-        "supplier": GroupField("purchase_order__supplier", label="purchase_order__supplier__name", param="supplier_id"),
+        "supplier": GroupField(
+            "purchase_order__supplier", label="purchase_order__supplier__name", param="supplier_id"
+        ),
         "status": GroupField("status"),
     }
     group_aggregates = {"cost": "lines__total_cost"}
@@ -305,13 +326,21 @@ class PurchaseReceiptViewSet(NoDestroyModelMixin, EditPolicyMixin, GroupedListMi
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
-class PurchaseReturnViewSet(NoDestroyModelMixin, EditPolicyMixin, GroupedListMixin, FacetedListMixin, viewsets.ModelViewSet, AuditHistoryMixin):
+class PurchaseReturnViewSet(
+    NoDestroyModelMixin,
+    EditPolicyMixin,
+    GroupedListMixin,
+    FacetedListMixin,
+    viewsets.ModelViewSet,
+    AuditHistoryMixin,
+):
     def get_queryset(self):
-        return PurchaseReturn.objects.select_related(
-            "purchase_order__supplier", "warehouse"
-        ).prefetch_related(
-            "lines__product", "lines__uom", "lines__stock_move"
-        ).all()
+        return (
+            PurchaseReturn.objects.select_related("purchase_order__supplier", "warehouse")
+            .prefetch_related("lines__product", "lines__uom", "lines__stock_move")
+            .all()
+        )
+
     serializer_class = PurchaseReturnSerializer
     pagination_class = StandardResultsSetPagination
     # ADR-0090: la lista de devoluciones de compra es una vista documental propia (filtros + orden).
@@ -322,7 +351,9 @@ class PurchaseReturnViewSet(NoDestroyModelMixin, EditPolicyMixin, GroupedListMix
     # ADR-0158 §7: groups/ for the server grouping (each group lists its rows with existing filters).
     group_fields = {
         "date": GroupField("date", param=("date_after", "date_before")),
-        "supplier": GroupField("purchase_order__supplier", label="purchase_order__supplier__name", param="supplier_id"),
+        "supplier": GroupField(
+            "purchase_order__supplier", label="purchase_order__supplier__name", param="supplier_id"
+        ),
         "status": GroupField("status"),
     }
     group_aggregates = {"cost": "total_cost"}
@@ -353,12 +384,33 @@ class PurchaseFulfillmentViewSet(UnionListViewSet):
     order and grouping over both, each filtered and serialized by its own list."""
 
     union_sources = [
-        UnionSource("RECEIPT", "Recepción", PurchaseReceiptViewSet, {
-            "date": "receipt_date", "number": "number", "party": "purchase_order__supplier__name", "cost": receipt_cost_expression(),
-        }),
-        UnionSource("RETURN", "Devolución", PurchaseReturnViewSet, {
-            "date": "date", "number": "number", "party": "purchase_order__supplier__name", "cost": "total_cost",
-        }),
+        UnionSource(
+            "RECEIPT",
+            "Recepción",
+            PurchaseReceiptViewSet,
+            {
+                "date": "receipt_date",
+                "number": "number",
+                "party": "purchase_order__supplier__name",
+                "cost": receipt_cost_expression(),
+            },
+        ),
+        UnionSource(
+            "RETURN",
+            "Devolución",
+            PurchaseReturnViewSet,
+            {
+                "date": "date",
+                "number": "number",
+                "party": "purchase_order__supplier__name",
+                "cost": "total_cost",
+            },
+        ),
     ]
-    union_ordering = {"date": "u_date", "number": "u_number", "purchase_order__supplier__name": "u_party", "total_cost": "u_cost"}
+    union_ordering = {
+        "date": "u_date",
+        "number": "u_number",
+        "purchase_order__supplier__name": "u_party",
+        "total_cost": "u_cost",
+    }
     union_aggregate = "cost"
