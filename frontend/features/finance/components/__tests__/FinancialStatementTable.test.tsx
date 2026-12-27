@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
+import { incomeStatementDirection } from "../../entity-view/financialStatement.entity"
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { FinancialStatementTable } from "../FinancialStatementTable"
@@ -18,6 +19,16 @@ const data: ReportNode[] = [
 ]
 
 const rowOf = (text: string) => screen.getByText(text).closest("tr") as HTMLElement
+
+describe("incomeStatementDirection", () => {
+    it.each(["Resultado Bruto", "Resultado Operacional", "Resultado No Operacional", "Utilidad Antes de Impuestos", "Utilidad Neta"])("%s: subir es bueno", (name) => {
+        expect(incomeStatementDirection({ name, is_total: true })).toBe("higher-is-better")
+    })
+
+    it.each([["Ingresos No Operacionales", "higher-is-better"], ["Costo de Ventas", "lower-is-better"], ["Impuesto a la Renta", "lower-is-better"]])("%s: %s", (name, direction) => {
+        expect(incomeStatementDirection({ name, is_total: false })).toBe(direction)
+    })
+})
 
 describe("FinancialStatementTable (ReportTable on entity-view)", () => {
     it("tones sections and totals, and opens the ledger of account rows only", async () => {
