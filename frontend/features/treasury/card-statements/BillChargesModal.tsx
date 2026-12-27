@@ -185,7 +185,7 @@ export function BillChargesModal({
                 <FormStack>
                     <Metric
                         label="Total a facturar"
-                        value={<MoneyDisplay amount={total} currency={currency} />}
+                        value={<MoneyDisplay showColor={false} amount={total} currency={currency} />}
                     />
 
                     {/* ── Desglose por grupo de compra ── */}
@@ -226,7 +226,7 @@ export function BillChargesModal({
                                                     </div>
                                                 </div>
                                                 <div className="text-sm font-semibold tabular-nums shrink-0">
-                                                    <MoneyDisplay amount={g.subtotal} currency={currency} />
+                                                    <MoneyDisplay showColor={false} amount={g.subtotal} currency={currency} />
                                                 </div>
                                             </Button>
 

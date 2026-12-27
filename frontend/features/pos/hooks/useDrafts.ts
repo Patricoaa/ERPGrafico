@@ -14,7 +14,7 @@ import { toast } from 'sonner'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { invalidateCrossFeature } from '@/lib/invalidation'
 import { POS_KEYS } from './queryKeys'
-import { formatTimeWith } from '@/lib/utils'
+import { formatPlainDate, formatTimeWith } from '@/lib/utils'
 import { useOperatorGate } from '../operator'
 
 const DRAFT_TARGET_TYPE = 'sales.draftcart'
@@ -152,7 +152,7 @@ export function useDrafts(options: UseDraftsOptions = {}) {
         try {
             const draftData: Record<string, unknown> = {
                 pos_session_id: currentSession?.id,
-                name: name || (currentDraftId ? undefined : `Borrador ${new Date().toLocaleString()}`),
+                name: name || (currentDraftId ? undefined : `Borrador ${formatPlainDate(new Date())} ${formatTimeWith(new Date())}`),
                     items: items.map(item => ({
                     product_id: item.id,
                     quantity: item.qty,

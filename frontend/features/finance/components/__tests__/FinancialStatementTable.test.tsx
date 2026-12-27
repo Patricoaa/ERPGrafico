@@ -43,7 +43,7 @@ describe("FinancialStatementTable (ReportTable on entity-view)", () => {
         expect(screen.getByRole("columnheader", { name: "Var." })).toBeInTheDocument()
         // Liabilities went up: bad news for a lower-is-better section, inherited by its accounts.
         const account = within(rowOf("Proveedores"))
-        expect(account.getByText("20.0%")).toBeInTheDocument()
-        expect(account.getByText("20.0%").previousElementSibling).toHaveClass("text-destructive")
+        expect(account.getByText("20,0%")).toBeInTheDocument()
+        expect(account.getByText("20,0%").previousElementSibling).toHaveClass("text-destructive")
     })
 })

@@ -167,14 +167,14 @@ function RowTable({ partners, projectedTotal, newAmount }: { partners: Partner[]
             const contributions = typeof p.partner_total_contributions === "string"
                 ? parseFloat(p.partner_total_contributions)
                 : (p.partner_total_contributions || 0)
-            const projectedPerc = projectedTotal > 0 ? (contributions / projectedTotal * 100).toFixed(2) : "0.00"
+            const projectedPerc = projectedTotal > 0 ? contributions / projectedTotal * 100 : 0
             return {
                 id: `existing-${p.id}`,
                 name: p.name,
                 type: "existing" as const,
                 capital: contributions,
-                currentPerc: `${subscribedPctById[p.id] ?? "0.00"}%`,
-                projectedPerc: `${projectedPerc}%`,
+                currentPerc: formatPercent(subscribedPctById[p.id] ?? 0, 2),
+                projectedPerc: formatPercent(projectedPerc, 2),
             }
         })
 

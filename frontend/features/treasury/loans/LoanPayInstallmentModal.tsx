@@ -106,7 +106,7 @@ export function LoanPayInstallmentModal({ installment, loanCurrency, penaltyRate
                             <LabeledInput label="Multa por mora" type="number" value={penaltyAmount} onChange={(e) => setPenaltyAmount(e.target.value)} placeholder="0" />
                             <div className="flex justify-between font-bold border-t border-border pt-2 text-sm">
                                 <span>Total {isUF ? '(UF)' : ''}</span>
-                                <MoneyDisplay amount={totalPayment} />
+                                <MoneyDisplay showColor={false} amount={totalPayment} />
                             </div>
                         </FormStack>
                     </FormStack>
@@ -125,7 +125,7 @@ export function LoanPayInstallmentModal({ installment, loanCurrency, penaltyRate
                             </div>
                             <div className="flex justify-between">
                                 <span className="text-muted-foreground">Mora estimada {isUF ? '(UF)' : ''}</span>
-                                <MoneyDisplay amount={estimatedPenalty} />
+                                <MoneyDisplay showColor={false} amount={estimatedPenalty} />
                             </div>
                         </div>
                         <p className="text-2xs text-muted-foreground">
@@ -149,7 +149,7 @@ export function LoanPayInstallmentModal({ installment, loanCurrency, penaltyRate
                                 </div>
                                 <div className="flex justify-between">
                                     <span className="text-muted-foreground">CLP a pagar</span>
-                                    <MoneyDisplay amount={parseFloat(installment.clp_amount_paid ?? '0')} className="font-bold" />
+                                    <MoneyDisplay showColor={false} amount={parseFloat(installment.clp_amount_paid ?? '0')} className="font-bold" />
                                 </div>
                             </div>
                         ) : (

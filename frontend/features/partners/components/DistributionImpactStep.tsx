@@ -3,7 +3,7 @@
 import { useMemo } from "react"
 import { Button } from "@/components/ui/button"
 import { ModalContentSkeleton, Section } from "@/components/shared"
-import { formatCurrency } from "@/lib/money"
+import { formatCurrency, formatPercent, formatQuantity } from "@/lib/money"
 import { Collection, useEntityCollection } from "@/components/entity-view"
 import { distributionPartnerEntity, impactLossViews, impactProfitViews, impactPartnerToRow } from "../entity-view/distributionPartner.entity"
 import { useProfitDistributionImpact } from "../hooks"
@@ -62,7 +62,7 @@ export function DistributionImpactStep({ resolutionId }: { resolutionId: number 
                                     <li key={p.partner} className="flex justify-between gap-4">
                                         <span>{p.partner_name}</span>
                                         <span className="tabular-nums">
-                                            {p.percentage_before}% → {p.percentage_after}% ({delta > 0 ? "+" : ""}{delta.toFixed(2)})
+                                            {formatPercent(p.percentage_before, 2)} → {formatPercent(p.percentage_after, 2)} ({delta > 0 ? "+" : ""}{formatQuantity(delta, 2)})
                                         </span>
                                     </li>
                                 )

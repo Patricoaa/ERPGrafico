@@ -94,9 +94,9 @@ export function PrepayLoanModal({ loan, open, onOpenChange }: Props) {
             <FormStack level="sections">
                 <div className="space-y-2">
                     <Section title="Saldo Insoluto" icon={Coins}>
-                        <Section.Row variant="stat" title="Capital total" value={<MoneyDisplay amount={totalPrincipal} />} />
-                        <Section.Row variant="stat" title="Interés total" value={<MoneyDisplay amount={totalInterest} />} />
-                        <Section.Row variant="stat" strong title={`Total ${isUF ? '(UF)' : ''}`} value={<MoneyDisplay amount={totalPrincipal + totalInterest} />} />
+                        <Section.Row variant="stat" title="Capital total" value={<MoneyDisplay showColor={false} amount={totalPrincipal} />} />
+                        <Section.Row variant="stat" title="Interés total" value={<MoneyDisplay showColor={false} amount={totalInterest} />} />
+                        <Section.Row variant="stat" strong title={`Total ${isUF ? '(UF)' : ''}`} value={<MoneyDisplay showColor={false} amount={totalPrincipal + totalInterest} />} />
                     </Section>
                     <p className="text-2xs text-muted-foreground">
                         Capital e interés se pagan completos (no editables).
@@ -104,12 +104,12 @@ export function PrepayLoanModal({ loan, open, onOpenChange }: Props) {
                 </div>
 
                 <Section title="Desglose del Pago" icon={Calculator}>
-                    <Section.Row variant="stat" title="Capital" value={<MoneyDisplay amount={totalPrincipal} />} />
-                    <Section.Row variant="stat" title="Interés" value={<MoneyDisplay amount={totalInterest} />} />
+                    <Section.Row variant="stat" title="Capital" value={<MoneyDisplay showColor={false} amount={totalPrincipal} />} />
+                    <Section.Row variant="stat" title="Interés" value={<MoneyDisplay showColor={false} amount={totalInterest} />} />
                     <Section.Row control={<LabeledInput label="Seguro (editable)" type="number" value={insuranceAmount} onChange={(e) => setInsuranceAmount(e.target.value)} placeholder="0" />} />
                     <Section.Row control={<LabeledInput label="Impuestos (editable)" type="number" value={taxAmount} onChange={(e) => setTaxAmount(e.target.value)} placeholder="0" />} />
                     <Section.Row control={<LabeledInput label="Multa por mora (editable)" type="number" value={penaltyAmount} onChange={(e) => setPenaltyAmount(e.target.value)} placeholder="0" />} />
-                    <Section.Row variant="stat" strong title={`Total a pagar ${isUF ? '(UF)' : ''}`} value={<MoneyDisplay amount={totalWithPenalty} />} />
+                    <Section.Row variant="stat" strong title={`Total a pagar ${isUF ? '(UF)' : ''}`} value={<MoneyDisplay showColor={false} amount={totalWithPenalty} />} />
                 </Section>
 
                 {isUF && (

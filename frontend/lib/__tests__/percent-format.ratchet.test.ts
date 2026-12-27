@@ -8,6 +8,19 @@ import { describe, expect, it } from "vitest"
  */
 const PERCENT_TOFIXED = /toFixed\(\d\)\s*\}?\s*(?:\+\s*)?[`'"]?\s*%|toFixed\(\d\)\}%/g
 
+/**
+ * The same number stored first and printed later: `const pct = x.toFixed(1)` … `{pct}%`. The first pattern
+ * missed it in the financial statements and in «% pagado».
+ */
+const STORED_TOFIXED = /const (\w+) =[^\n]*\.toFixed\(\d\)/g
+const storedPercents = (source: string): number =>
+    [...source.matchAll(STORED_TOFIXED)].filter(([, name]) => new RegExp(`\\{${name}\\}\\s*%`).test(source)).length
+
+/** Without a locale the browser decides: «26/12/2026, 3:05:00 p. m.» against the 24 h clock of the app. */
+const LOCALE_LESS = /\.toLocale(?:Date|Time)?String\(\s*\)/
+/** `data-day` is an attribute of the calendar cell, not text. */
+const LOCALE_LESS_ALLOWED = ["components/ui/calendar.tsx"]
+
 const BASELINE: Record<string, number> = {}
 
 const ROOTS = ["app", "components", "features", "lib"]
@@ -28,10 +41,19 @@ describe("porcentajes con coma decimal (P2-6)", () => {
         for (const root of ROOTS) {
             for (const file of sources(join(ROOT, root))) {
                 const rel = relative(ROOT, file).split("\\").join("/")
-                const count = (readFileSync(file, "utf8").match(PERCENT_TOFIXED) ?? []).length
+                const source = readFileSync(file, "utf8")
+                const count = (source.match(PERCENT_TOFIXED) ?? []).length + storedPercents(source)
                 if (count > (BASELINE[rel] ?? 0)) over.push(`${rel}: ${count} (base ${BASELINE[rel] ?? 0})`)
             }
         }
         expect(over, "Usa formatPercent de @/lib/money en vez de toFixed(n) + '%'").toEqual([])
+    })
+
+    it("ningún archivo da formato a fechas u horas sin locale (P2-6)", () => {
+        const found = ROOTS.flatMap((root) => sources(join(ROOT, root)))
+            .filter((file) => LOCALE_LESS.test(readFileSync(file, "utf8")))
+            .map((file) => relative(ROOT, file).split("\\").join("/"))
+            .filter((file) => !LOCALE_LESS_ALLOWED.includes(file))
+        expect(found, "Usa formatPlainDate / formatDateWith / formatTimeWith de @/lib/utils").toEqual([])
     })
 })

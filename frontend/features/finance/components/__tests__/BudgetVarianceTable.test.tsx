@@ -28,7 +28,7 @@ describe("BudgetVarianceTable on entity-view", () => {
         expect(within(rowOf("Fletes")).getByText("Sin presupuesto")).toBeInTheDocument()
 
         const rent = within(rowOf("Arriendo"))
-        expect(rent.getByText("20.0%")).toBeInTheDocument()
-        expect(rent.getByText("20.0%").previousElementSibling).toHaveClass("text-destructive")
+        expect(rent.getByText("20,0%")).toBeInTheDocument()
+        expect(rent.getByText("20,0%").previousElementSibling).toHaveClass("text-destructive")
     })
 })

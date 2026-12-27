@@ -85,7 +85,7 @@ export function BankUpcomingMaturitiesPanel({ maturities, globalBankId, maxItems
                     )}
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                    <MoneyDisplay amount={totalAmount} className="text-xs font-medium tabular-nums" />
+                    <MoneyDisplay showColor={false} amount={totalAmount} className="text-xs font-medium tabular-nums" />
                     {globalBankId != null && (
                         <Button
                             type="button"

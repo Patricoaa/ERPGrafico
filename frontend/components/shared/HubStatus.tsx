@@ -6,6 +6,7 @@ import { StatusBadge } from "./StatusBadge"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { getEntityMetadata, getDtePrefix } from "@/lib/entity-registry"
 import { getHubStatuses, getInvoiceHubStatuses, getNoteHubStatuses, nextHubStep, stageIntent } from "@/lib/workflow-status"
+import { formatPercent } from "@/lib/money"
 import { cn } from "@/lib/utils"
 import { translateStatus } from "@/lib/utils"
 
@@ -170,7 +171,7 @@ export function DomainHubStatus({ label, data, className, next }: DomainHubStatu
         const s = getHubStatuses(d)
         const pendingAmount = parseFloat(String(d.pending_amount || 0))
         const total = parseFloat(String(d.total || 0))
-        const paidPct = total > 0 ? ((1 - (pendingAmount / total)) * 100).toFixed(0) : "0"
+        const paidPct = total > 0 ? (1 - (pendingAmount / total)) * 100 : 0
 
         const showProduction = (d.work_orders?.length || 0) > 0 || (d.lines || d.items || []).some((l) => l.is_manufacturable ?? false)
         const totalOTProgress = d.production_progress || 0
@@ -197,7 +198,7 @@ export function DomainHubStatus({ label, data, className, next }: DomainHubStatu
         tooltips = {
             origin: `Origen: ${translateStatus(d.status)}`,
             billing: s.billing === 'success' ? "Facturado" : s.billingFolioPending ? "Factura en borrador: falta emitirla (folio pendiente)" : "Pendiente de Facturación",
-            treasury: `Tesorería: ${paidPct}% Pagado${s.hasPendingTransactions ? ' - falta N° de transacción' : ''}`,
+            treasury: `Tesorería: ${formatPercent(paidPct, 0)} Pagado${s.hasPendingTransactions ? ' - falta N° de transacción' : ''}`,
             production: showProduction
                 ? (s.production === 'warning' ? 'Producción: falta crear OT' : `Producción: ${totalOTProgress}%`)
                 : undefined,

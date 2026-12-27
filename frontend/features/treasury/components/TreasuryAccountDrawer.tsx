@@ -329,15 +329,15 @@ export function TreasuryAccountDrawer({ open, onOpenChange, account: entityData 
                                                     <div className="grid grid-cols-2 gap-3 text-sm">
                                                         <div>
                                                             <span className="text-muted-foreground">Límite</span>
-                                                            <p className="font-medium"><MoneyDisplay amount={parseFloat(creditLineData.credit_limit)} weight="medium" /></p>
+                                                            <p className="font-medium"><MoneyDisplay showColor={false} amount={parseFloat(creditLineData.credit_limit)} weight="medium" /></p>
                                                         </div>
                                                         <div>
                                                             <span className="text-muted-foreground">Utilizado</span>
-                                                            <p className="font-medium"><MoneyDisplay amount={parseFloat(creditLineData.used_amount)} weight="medium" /></p>
+                                                            <p className="font-medium"><MoneyDisplay showColor={false} amount={parseFloat(creditLineData.used_amount)} weight="medium" /></p>
                                                         </div>
                                                         <div>
                                                             <span className="text-muted-foreground">Disponible</span>
-                                                            <p className="font-medium text-success-text"><MoneyDisplay amount={parseFloat(creditLineData.available_amount)} weight="medium" /></p>
+                                                            <p className="font-medium text-success-text"><MoneyDisplay showColor={false} amount={parseFloat(creditLineData.available_amount)} weight="medium" /></p>
                                                         </div>
                                                         <div>
                                                             <span className="text-muted-foreground">Estado</span>

@@ -61,7 +61,7 @@ export function PayStatementModal({ statement, open, onOpenChange }: PayStatemen
             <div className="space-y-4">
                 <Metric
                     label="Total a pagar"
-                    value={<MoneyDisplay amount={parseFloat(statement.total_to_pay)} />}
+                    value={<MoneyDisplay showColor={false} amount={parseFloat(statement.total_to_pay)} />}
                 />
 
                 <div>
