@@ -18,6 +18,7 @@ import { toast } from "sonner"
 import { Package } from "lucide-react"
 import { formatEntityDisplay } from "@/lib/entity-registry"
 import { useServerDate } from "@/hooks/useServerDate"
+import { shouldKeepIdempotencyKey } from "@/lib/idempotency"
 import { generateUuidV4 } from "@/lib/uuid"
 
 interface PurchaseOrder {
@@ -175,6 +176,8 @@ function ReceiptForm({ order, warehouses, isRefund, filterType, onSubmittingChan
             toast.success(isRefund ? "Devolución registrada correctamente" : "Recepción registrada correctamente")
             onDone()
         } catch (error: unknown) {
+            // A rejected attempt stays stored under its key: reusing it would replay the same error.
+            if (!shouldKeepIdempotencyKey(error)) idempotencyAttempt.current = null
             showApiError(error, isRefund ? "Error al registrar la devolución" : "Error al registrar la recepción")
         } finally {
             onSubmittingChange(false)

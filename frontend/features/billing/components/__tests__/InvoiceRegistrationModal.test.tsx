@@ -161,4 +161,27 @@ describe("InvoiceRegistrationModal", () => {
             expect(onSuccess).toHaveBeenCalled()
         })
     })
+
+    it.each([
+        ["renews the idempotency key after the server rejects the draft", { response: { status: 400 } }, false],
+        ["keeps the idempotency key when no response arrived", new Error("Network Error"), true],
+    ])("%s", async (_name, failure, keepsKey) => {
+        getMock.mockResolvedValue({ data: ORDERS })
+        postMock.mockRejectedValue(failure)
+        wrap(<InvoiceRegistrationModal open onOpenChange={vi.fn()} side="purchase" orderId={7} partnerId={20} defaultMode="manual" />)
+        await userEvent.click(await screen.findByRole("switch"))
+
+        const submit = () => screen.getByRole("button", { name: /registrar documento/i })
+        await userEvent.click(submit())
+        await waitFor(() => expect(postMock).toHaveBeenCalledTimes(1))
+        await waitFor(() => expect(submit()).toBeEnabled())
+        await userEvent.click(submit())
+        await waitFor(() => expect(postMock).toHaveBeenCalledTimes(2))
+
+        const [first, second] = postMock.mock.calls.map(
+            (call) => (call[2] as { headers: Record<string, string> }).headers["Idempotency-Key"],
+        )
+        expect(first).toBeTruthy()
+        expect(first === second).toBe(keepsKey)
+    })
 })
