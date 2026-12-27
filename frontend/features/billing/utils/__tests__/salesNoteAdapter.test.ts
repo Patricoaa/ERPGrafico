@@ -91,7 +91,7 @@ describe('buildSalesNoteFormData', () => {
         const fd = buildSalesNoteFormData(7, payload)
         expect(fd.get('original_invoice_id')).toBe('7')
         expect(fd.get('note_type')).toBe('NOTA_CREDITO')
-        expect(fd.get('fiscal_match_id')).toBe('9')
+        expect(JSON.parse(String(fd.get('registration_data')))).toMatchObject({ document_number: '55', fiscal_match_id: 9 })
         expect(fd.has('payment_data')).toBe(false)
         const items = JSON.parse(String(fd.get('selected_items'))) as Record<string, unknown>[]
         expect(items[0]).toMatchObject({ line_id: 1, quantity: 1, tax_amount: 190 })

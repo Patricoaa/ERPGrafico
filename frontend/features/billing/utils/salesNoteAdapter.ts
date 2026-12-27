@@ -151,7 +151,6 @@ export function buildSalesNoteFormData(invoiceId: number, payload: NoteWizardPay
         fiscal_match_id: reg.pickedFiscalMatchId ?? null,
     }))
     if (reg.attachment) formData.append('document_attachment', reg.attachment)
-    if (reg.pickedFiscalMatchId) formData.append('fiscal_match_id', String(reg.pickedFiscalMatchId))
     if (payload.payment.method) formData.append('payment_data', JSON.stringify(paymentData(payload.payment)))
     return formData
 }

@@ -1390,6 +1390,11 @@ class NoteCheckoutService:
             workflow.save()
             NoteCheckoutService.process_payment(workflow.id, payment_data)
 
+        # 8. Unir la nota al documento del SII elegido en el paso de registro
+        from tax.fiscal_match.services import link_picked_group
+
+        link_picked_group(registration_data.get("fiscal_match_id"), invoice)
+
         # Reload workflow in case it was modified by process_payment
         workflow.refresh_from_db()
         workflow.current_stage = NoteWorkflow.Stage.COMPLETED
