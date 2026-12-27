@@ -8,10 +8,11 @@ from tax.services import AccountingPeriodService, TaxPeriodService
 class PurchaseOrderSelector:
     @staticmethod
     def get_base_queryset():
+        from billing.invoicing import InvoicingService
         from treasury.models import TreasuryMovement
         from treasury.selectors import MOVEMENT_SERIALIZER_RELATIONS
 
-        from .models import PurchaseOrder
+        from .models import PurchaseLine, PurchaseOrder
 
         return (
             PurchaseOrder.objects.select_related(
@@ -26,8 +27,12 @@ class PurchaseOrderSelector:
                 ),
                 "payment_allocations__treasury_movement",
                 "invoices",
-                "lines__product__category",
-                "lines__uom",
+                Prefetch(
+                    "lines",
+                    queryset=PurchaseLine.objects.select_related("uom")
+                    .annotate(issued_quantity=InvoicingService.issued_quantity("purchase_line"))
+                    .prefetch_related("product__category"),
+                ),
                 "receipts__lines__stock_move__product",
                 "receipts__lines__product",
             )

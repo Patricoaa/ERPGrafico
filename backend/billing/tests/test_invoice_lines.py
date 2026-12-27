@@ -240,3 +240,91 @@ def test_sale_invoice_without_folio_is_born_draft(env):
     invoice = BillingService.create_sale_invoice(order, Invoice.DTEType.FACTURA)
     assert invoice.status == Invoice.Status.DRAFT
     assert invoice.journal_entry is None or invoice.journal_entry.status != "POSTED"
+
+
+def _read_lines(kind, order):
+    """Líneas tal como las entrega el detalle de la orden."""
+    from purchasing.selectors import PurchaseOrderSelector
+    from purchasing.serializers import PurchaseOrderSerializer
+    from sales.selectors import SaleOrderSelector
+    from sales.serializers import SaleOrderSerializer
+
+    if kind == "sale":
+        loaded = SaleOrderSelector.get_read_queryset().get(pk=order.pk)
+        SaleOrderSelector.preload_reserved_stock([loaded])
+        return SaleOrderSerializer(loaded).data["lines"]
+    loaded = PurchaseOrderSelector.get_base_queryset().get(pk=order.pk)
+    return PurchaseOrderSerializer(loaded).data["lines"]
+
+
+def _quantities(lines):
+    return [
+        (Decimal(line["quantity_invoiced"]), Decimal(line["quantity_issued"])) for line in lines
+    ]
+
+
+@pytest.mark.django_db
+def test_a_draft_reserves_the_quantity_but_does_not_issue_it(env):
+    """P1-6 / ADR-0252: el borrador bloquea volver a facturar; emitido solo cuenta con folio."""
+    order = _sale_order(env)
+    invoice = BillingService.create_sale_invoice(
+        order, Invoice.DTEType.FACTURA, status=Invoice.Status.DRAFT
+    )
+    assert _quantities(_read_lines("sale", order)) == [(2, 0), (3, 0)]
+
+    # Emitida pero sin folio: sigue pendiente (misma regla que la cabecera de la orden).
+    Invoice.objects.filter(pk=invoice.pk).update(status=Invoice.Status.POSTED, number="")
+    assert _quantities(_read_lines("sale", order)) == [(2, 0), (3, 0)]
+
+    Invoice.objects.filter(pk=invoice.pk).update(number="9101")
+    assert _quantities(_read_lines("sale", order)) == [(2, 2), (3, 3)]
+
+    Invoice.objects.filter(pk=invoice.pk).update(status=Invoice.Status.CANCELLED)
+    assert [issued for _, issued in _quantities(_read_lines("sale", order))] == [0, 0]
+
+
+@pytest.mark.django_db
+def test_issued_adds_up_invoices_and_ignores_notes(env):
+    order = _sale_order(env)
+    first = order.lines.order_by("id").first()
+    for dte, number, qty in (("FACTURA", "1", 1), ("BOLETA", "2", 1), ("NOTA_CREDITO", "3", 1)):
+        invoice = Invoice.objects.create(
+            dte_type=dte, number=number, status=Invoice.Status.POSTED, contact=env["customer"]
+        )
+        InvoiceLine.objects.create(
+            invoice=invoice, sale_line=first, product=first.product, quantity=Decimal(qty)
+        )
+    InvoicingService.recompute_order(order)
+
+    assert _quantities(_read_lines("sale", order)) == [(2, 2), (0, 0)]
+
+
+@pytest.mark.django_db
+def test_purchase_lines_expose_the_issued_quantity(env):
+    po = PurchaseOrder.objects.create(
+        supplier=env["supplier"],
+        warehouse=Warehouse.objects.create(name="Bodega 252", code="B252"),
+        date=date(2026, 10, 1),
+    )
+    PurchaseLine.objects.create(
+        order=po,
+        product=env["products"][0],
+        quantity=Decimal("4"),
+        unit_cost=Decimal("500"),
+        uom=env["uom"],
+    )
+    invoice = BillingService.create_purchase_bill(
+        po, dte_type=Invoice.DTEType.PURCHASE_INV, status=Invoice.Status.DRAFT
+    )
+    assert _quantities(_read_lines("purchase", po)) == [(4, 0)]
+    Invoice.objects.filter(pk=invoice.pk).update(status=Invoice.Status.POSTED, number="77")
+    assert _quantities(_read_lines("purchase", po)) == [(4, 4)]
+
+
+@pytest.mark.django_db
+def test_issued_quantity_is_null_when_the_response_did_not_load_it(env):
+    """`null` se distingue de 0: el cliente no debe leer «nada emitido»."""
+    from sales.serializers import SaleLineSerializer
+
+    line = _sale_order(env).lines.first()
+    assert SaleLineSerializer(line).data["quantity_issued"] is None

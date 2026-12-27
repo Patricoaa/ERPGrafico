@@ -310,5 +310,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0249](0249-alcance-de-la-analitica-al-pie.md) | El alcance de la analítica va al pie y solo con filtros | Accepted |
 | [0250](0250-tamano-workspace-para-modales.md) | Tamaño `workspace` para configuración, perfil y analítica | Accepted |
 | [0251](0251-las-colecciones-reciben-el-error.md) | Las colecciones reciben el error, no un booleano | Accepted |
+| [0252](0252-emitido-separado-de-reservado.md) | Las líneas de orden separan lo emitido de lo reservado | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

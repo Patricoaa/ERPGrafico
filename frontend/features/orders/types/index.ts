@@ -51,7 +51,10 @@ export interface OrderLine {
     quantity: number | string
     quantity_received?: number | string
     quantity_delivered?: number | string
+    /** Reservado por facturas no anuladas, borradores incluidos: tope para volver a facturar. */
     quantity_invoiced?: number | string
+    /** Ya emitido, con folio (ADR-0252). `null`: la respuesta no lo cargó. */
+    quantity_issued?: number | string | null
     /** Pendiente de despachar/recibir, calculado por el backend. */
     quantity_pending?: number | string
     received_quantity?: number | string

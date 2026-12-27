@@ -27,6 +27,11 @@ class PurchaseLineSerializer(serializers.ModelSerializer):
     track_inventory = serializers.SerializerMethodField()
     has_bom = serializers.SerializerMethodField()
 
+    # ADR-0252: lo anota el selector de lectura; `null` = esta respuesta no lo cargó.
+    quantity_issued = serializers.DecimalField(
+        source="issued_quantity", max_digits=10, decimal_places=2, read_only=True, default=None
+    )
+
     class Meta:
         model = PurchaseLine
         fields = [
@@ -44,6 +49,7 @@ class PurchaseLineSerializer(serializers.ModelSerializer):
             "subtotal",
             "quantity_received",
             "quantity_invoiced",
+            "quantity_issued",
             "quantity_pending",
             "track_inventory",
             "has_bom",

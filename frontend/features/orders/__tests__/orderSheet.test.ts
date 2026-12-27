@@ -144,6 +144,21 @@ describe("ciclo: fuente única tarjeta/ficha", () => {
         expect(billing).toMatchObject({ status: "neutral", detail: "Folio pendiente" })
     })
 
+    it("la ficha y sus líneas cuentan lo mismo: un borrador no está facturado (P1-6, ADR-0252)", async () => {
+        const { lineInvoiced } = await import("@/features/_shared/entity-view/orderLine.entity")
+        const line = { id: 1, quantity: 2010, quantity_invoiced: "2010.00", quantity_issued: "0.00", price_unit: 0, subtotal: 0 }
+        expect(lineInvoiced(line)).toEqual({ issued: 0, drafted: 2010, total: 2010 })
+        expect(lineInvoiced({ ...line, quantity_issued: "2010.00" })).toEqual({ issued: 2010, drafted: 0, total: 2010 })
+        expect(lineInvoiced({ ...line, quantity_issued: null })).toEqual({ issued: 2010, drafted: 0, total: 2010 })
+
+        const order = {
+            id: 4, status: "CONFIRMED", invoicing_status: "INVOICED", total: 100, pending_amount: 100,
+            invoices: [{ id: 1, status: "POSTED", number: "9101" }, { id: 2, status: "DRAFT", number: "" }],
+            lines: [{ ...line, quantity_issued: "1005.00" }],
+        } as unknown as Order
+        expect(getOrderLifecycle(order, "sale").find((s) => s.id === "billing")).toMatchObject({ status: "active", progress: 50, detail: "50% · folio pendiente" })
+    })
+
     it("maps stage statuses to badge intents (in progress is not green)", async () => {
         const { stageIntent } = await import("@/lib/workflow-status")
         expect(stageIntent("active")).toBe("warning")

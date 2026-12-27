@@ -1,5 +1,6 @@
 import { defineEntity, formatNumber, registerValueKind, toNumber, type StatusValue, type ValueRenderProps } from "@/components/entity-view"
 import { docRef, DocumentRefLink } from "@/features/documents"
+import { DataCell } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import { Plus } from "lucide-react"
 import { useOrderLineActions } from "../order-lines/OrderLineActionsContext"
@@ -15,8 +16,16 @@ export interface OrderLineWorkOrderValue {
     line: OrderLine
 }
 
+/** Issued (with folio) apart from drafted: a draft reserves the quantity but is not an invoice yet (ADR-0252). */
+export interface OrderLineInvoicedValue {
+    issued: number
+    drafted: number
+    total: number
+}
+
 declare module "@/components/entity-view/core/value-kinds" {
     interface ValueKinds {
+        orderLineInvoiced: { value: OrderLineInvoicedValue; options: Record<never, never> }
         orderLineWorkOrder: { value: OrderLineWorkOrderValue | null; options: Record<never, never> }
     }
 }
@@ -60,6 +69,39 @@ function OrderLineWorkOrderCell({ value }: ValueRenderProps<"orderLineWorkOrder"
     }
 
     return <span className="text-xs text-muted-foreground">—</span>
+}
+
+const invoicedText = (v: OrderLineInvoicedValue) => `${amount(v.issued)}/${amount(v.total)}`
+const draftedText = (v: OrderLineInvoicedValue) => (v.drafted > 0 ? `${amount(v.drafted)} en borrador` : null)
+
+function OrderLineInvoicedCell({ value, label }: ValueRenderProps<"orderLineInvoiced">) {
+    const drafted = draftedText(value)
+    return (
+        <div
+            role="progressbar"
+            aria-label={label}
+            aria-valuemin={0}
+            aria-valuemax={value.total || 1}
+            aria-valuenow={value.issued}
+            aria-valuetext={[invoicedText(value), drafted].filter(Boolean).join(", ")}
+            className="w-full"
+        >
+            <DataCell.Progress value={value.issued} max={value.total || 1} label={invoicedText(value)} />
+            {drafted && <span className="block whitespace-nowrap text-2xs text-warning-text">{drafted}</span>}
+        </div>
+    )
+}
+
+registerValueKind("orderLineInvoiced", {
+    format: (v) => [invoicedText(v), draftedText(v)].filter(Boolean).join(" · "),
+    render: OrderLineInvoicedCell,
+})
+
+/** Without `quantity_issued` (a response that did not load it) the reserved quantity is the best known value. */
+export function lineInvoiced(l: OrderLine): OrderLineInvoicedValue {
+    const reserved = lineQty(l.quantity_invoiced)
+    const issued = lineQty(l.quantity_issued ?? l.quantity_invoiced)
+    return { issued, drafted: Math.max(0, reserved - issued), total: lineQty(l.quantity) }
 }
 
 registerValueKind("orderLineWorkOrder", {
@@ -147,10 +189,7 @@ export const orderLineEntity = defineEntity<OrderLine>()((f) => ({
             { ...fixed, label: "Recibido", format: "ratio" },
         ),
         receivedQty: f.quantity((l) => l.quantity_received ?? l.received_quantity ?? 0, { ...fixed, label: "Recibido", uom: uomOf }),
-        invoiced: f.progress(
-            (l) => ({ done: lineQty(l.quantity_invoiced), total: lineQty(l.quantity) }),
-            { ...fixed, label: "Facturado", format: "ratio" },
-        ),
+        invoiced: f.value("orderLineInvoiced", lineInvoiced, { ...fixed, label: "Facturado" }),
         pending: f.quantity((l) => linePending(l), { ...fixed, label: "Pendiente", uom: uomOf }),
         availability: f.status((l) => availability(l), { ...fixed, label: "Stock" }),
         ov: docRef(
