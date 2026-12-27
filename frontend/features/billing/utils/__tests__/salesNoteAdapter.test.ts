@@ -8,7 +8,9 @@ const rawInvoice = {
     dte_type: 'FACTURA',
     dte_type_display: 'Factura Electrónica',
     total: '5950.00',
-    customer_tax_id: '76.123.456-7',
+    partner_tax_id: '76.123.456-7',
+    partner_name: 'Papelera Sur',
+    is_sale_document: true,
     lines: [
         {
             id: 1, product: 10, product_name: 'Tarjetas', product_type: 'STORABLE',
@@ -66,6 +68,11 @@ describe('parseSalesNoteSource', () => {
             noteUnitPrice: 250000,
             taxAmountPerUnit: 47500,
         })
+    })
+
+    it('toma el sentido y la contraparte de la factura origen', () => {
+        expect(parseSalesNoteSource(rawInvoice)).toMatchObject({ mode: 'sales', counterpartyRut: '76.123.456-7', counterpartyName: 'Papelera Sur' })
+        expect(parseSalesNoteSource({ ...rawInvoice, is_sale_document: false }).mode).toBe('purchase')
     })
 
     it('rechaza respuestas con forma inválida', () => {

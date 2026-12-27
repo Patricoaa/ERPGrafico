@@ -49,7 +49,6 @@ import type {
     NoteLineItem,
     NoteType,
     NoteWizardFeatures,
-    NoteWizardMode,
     NoteWizardPayload,
     NoteWizardSourceDocument,
 } from '../types'
@@ -61,9 +60,6 @@ import type {
 export interface UnifiedNoteWizardProps {
     open: boolean
     onOpenChange: (open: boolean) => void
-
-    /** Drives which sidebar, step sequence, and labels to use */
-    mode: NoteWizardMode
 
     /** Pre-selected note type. In purchase flow with allowTypeChange=true, used as initial value only */
     initialType: NoteType
@@ -131,7 +127,6 @@ const RAIL_COLLAPSED_STORAGE_KEY = 'erpgrafico.notes.railCollapsed'
 export function UnifiedNoteWizard({
     open,
     onOpenChange,
-    mode,
     initialType,
     allowTypeChange = false,
     features: featuresProp = {},
@@ -153,7 +148,6 @@ export function UnifiedNoteWizard({
 
     const state = useNoteWizardState({
         open,
-        mode,
         initialType,
         allowTypeChange,
         features,
@@ -163,6 +157,7 @@ export function UnifiedNoteWizard({
 
     const {
         sourceDocument,
+        mode,
         initializing,
         noteType,
         setNoteType,
@@ -236,25 +231,13 @@ export function UnifiedNoteWizard({
                 )
 
             case 'items':
-                if (mode === 'sales') {
-                    return (
-                        <NoteLineItemsStep
-                            selectionMode="select"
-                            noteType={noteType}
-                            lines={sourceDocument?.lines ?? []}
-                            selectedLines={lines.filter(l => l.noteQuantity > 0)}
-                            onLinesChange={setLines}
-                            isExempt={isExempt}
-                        />
-                    )
-                }
                 return (
                     <NoteLineItemsStep
-                        selectionMode="edit"
                         noteType={noteType}
-                        lines={lines}
+                        lines={sourceDocument?.lines ?? []}
                         selectedLines={lines.filter(l => l.noteQuantity > 0)}
                         onLinesChange={setLines}
+                        isExempt={isExempt}
                     />
                 )
 
@@ -283,7 +266,6 @@ export function UnifiedNoteWizard({
                         direction={mode === 'sales' ? 'sale' : 'purchase'}
                         counterpartyRut={sourceDocument?.counterpartyRut}
                         total={total}
-                        invoiceId={sourceDocument?.invoiceId}
                     />
                 )
 

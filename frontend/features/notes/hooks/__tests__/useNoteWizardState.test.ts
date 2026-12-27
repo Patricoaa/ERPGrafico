@@ -4,7 +4,6 @@ import type { NoteLineItem, NoteWizardSourceDocument } from '../../types'
 import { useNoteWizardState } from '../useNoteWizardState'
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
-vi.mock('@/hooks/useVatRate', () => ({ useVatRate: () => ({ rate: 19, multiplier: 1.19, isLoading: false }) }))
 
 const line = (over: Partial<NoteLineItem> = {}): NoteLineItem => ({
     lineId: 1,
@@ -20,6 +19,7 @@ const line = (over: Partial<NoteLineItem> = {}): NoteLineItem => ({
 
 const source = (): NoteWizardSourceDocument => ({
     label: 'FACTURA 1',
+    mode: 'sales',
     isExempt: false,
     originalTotal: 5950,
     lines: [line()],
@@ -29,7 +29,6 @@ const setup = () =>
     renderHook(() =>
         useNoteWizardState({
             open: true,
-            mode: 'sales',
             initialType: 'NOTA_CREDITO',
             allowTypeChange: false,
             features: { logistics: true, manufacturing: false, reviewStep: false },
@@ -87,7 +86,6 @@ describe('useNoteWizardState navigation', () => {
         const { result, rerender } = renderHook(
             ({ open }) => useNoteWizardState({
                 open,
-                mode: 'sales',
                 initialType: 'NOTA_CREDITO',
                 allowTypeChange: false,
                 features: { logistics: true, manufacturing: false, reviewStep: false },
@@ -110,7 +108,6 @@ describe('useNoteWizardState navigation', () => {
         const { result } = renderHook(() =>
             useNoteWizardState({
                 open: true,
-                mode: 'sales',
                 initialType: 'NOTA_CREDITO',
                 allowTypeChange: false,
                 features: { logistics: true, manufacturing: false, reviewStep: false },
@@ -138,7 +135,6 @@ describe('useNoteWizardState navigation', () => {
         const { result } = renderHook(() =>
             useNoteWizardState({
                 open: true,
-                mode: 'sales',
                 initialType: 'NOTA_DEBITO',
                 allowTypeChange: false,
                 features: { logistics: true, manufacturing: false, reviewStep: false },
@@ -160,5 +156,31 @@ describe('useNoteWizardState navigation', () => {
         act(() => result.current.setLines(result.current.lines.map(l => ({ ...l, noteQuantity: 1 }))))
 
         expect(result.current.stepsSequence).toEqual(['items', 'logistics', 'registration', 'payment'])
+    })
+
+    it('en compras suma el IVA de cada línea: una línea exenta no lo paga', async () => {
+        const { result } = renderHook(() =>
+            useNoteWizardState({
+                open: true,
+                initialType: 'NOTA_DEBITO',
+                allowTypeChange: false,
+                features: { logistics: true, manufacturing: true, reviewStep: false },
+                serverDateString: '2026-11-19',
+                fetchSource: async () => ({
+                    ...source(),
+                    mode: 'purchase',
+                    lines: [
+                        line({ productType: 'MANUFACTURABLE' }),
+                        line({ lineId: 2, noteUnitPrice: 500, taxAmountPerUnit: 0 }),
+                    ],
+                }),
+            }),
+        )
+        await waitFor(() => expect(result.current.initializing).toBe(false))
+
+        act(() => result.current.setLines(result.current.lines.map(l => ({ ...l, noteQuantity: 1 }))))
+
+        expect(result.current).toMatchObject({ mode: 'purchase', totalNet: 1500, totalTax: 190, total: 1690 })
+        expect(result.current.stepsSequence).not.toContain('manufacturing')
     })
 })

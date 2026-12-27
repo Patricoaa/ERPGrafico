@@ -10,6 +10,7 @@ vi.mock('@/hooks/useServerDate', () => ({ useServerDate: () => ({ dateString: '2
 
 const fetchSource = async () => ({
     label: 'FACTURA 1',
+    mode: 'sales' as const,
     isExempt: false,
     originalTotal: 1190,
     lines: [{
@@ -25,7 +26,6 @@ describe('UnifiedNoteWizard', () => {
                 <UnifiedNoteWizard
                     open
                     onOpenChange={() => {}}
-                    mode="sales"
                     initialType="NOTA_CREDITO"
                     fetchSource={fetchSource}
                     onSubmit={async () => {}}
@@ -49,7 +49,6 @@ describe('UnifiedNoteWizard', () => {
                 <UnifiedNoteWizard
                     open
                     onOpenChange={() => {}}
-                    mode="sales"
                     initialType="NOTA_CREDITO"
                     fetchSource={fetchSource}
                     onSubmit={async () => {}}

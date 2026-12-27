@@ -36,7 +36,7 @@ interface OrderNoteWizardProps {
 }
 
 /**
- * Cableado de venta del wizard de notas: factura origen vía adaptador de
+ * Cableado del wizard de notas (venta o compra, según la factura origen): factura vía adaptador de
  * billing + paso de fabricación inyectado desde sales.
  */
 export function OrderNoteWizard({ open = true, noteType, invoiceId, referenceLabel, onOpenChange, onSuccess }: OrderNoteWizardProps) {
@@ -46,7 +46,6 @@ export function OrderNoteWizard({ open = true, noteType, invoiceId, referenceLab
         <UnifiedNoteWizard
             open={open}
             onOpenChange={onOpenChange}
-            mode="sales"
             initialType={noteType}
             features={{ logistics: true, manufacturing: true }}
             renderManufacturingStep={({ lines, setLines }) => (

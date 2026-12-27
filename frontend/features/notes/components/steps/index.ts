@@ -1,6 +1,6 @@
 export { NoteRegistrationStep } from './NoteStep_Registration'
 export { NotePaymentStep } from './NoteStep_Payment'
-export { NoteLineItemsStep, type NoteLineItemsSelectionMode } from './NoteStep_LineItems'
+export { NoteLineItemsStep } from './NoteStep_LineItems'
 export { NoteStep_TypeSelector } from './NoteStep_TypeSelector'
 export { NoteReviewStep } from './NoteStep_Review'
 export { NoteLogisticsStep } from './NoteLogisticsStep'

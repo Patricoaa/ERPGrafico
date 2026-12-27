@@ -5,7 +5,7 @@
  *
  * Centralises all runtime state for the UnifiedNoteWizard.
  * Both the sales flow and the purchase flow share this hook — the
- * differences are driven by `mode` and `features`.
+ * differences are driven by the source document's `mode` and `features`.
  *
  * The hook is intentionally side-effect-free with respect to APIs:
  * the caller supplies `fetchSource` and `onSubmit` so that each domain
@@ -14,8 +14,6 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { toast } from 'sonner'
-import { PricingUtils } from '@/lib/pricing-utils'
-import { useVatRate } from '@/hooks/useVatRate'
 import type {
     NoteLineItem,
     NoteLogisticsData,
@@ -46,7 +44,6 @@ export interface RegistrationData {
 
 export interface UseNoteWizardStateOptions {
     open: boolean
-    mode: NoteWizardMode
     initialType: NoteType
     allowTypeChange: boolean
     features: Required<NoteWizardFeatures>
@@ -66,6 +63,8 @@ export interface UseNoteWizardStateOptions {
 export interface NoteWizardState {
     // ---- Source document ----
     sourceDocument: NoteWizardSourceDocument | null
+    /** Side of the source document (`sales` until it loads) */
+    mode: NoteWizardMode
     initializing: boolean
 
     // ---- Note type ----
@@ -166,6 +165,7 @@ function buildStepsSequence(
 
     if (
         features.manufacturing &&
+        mode === 'sales' &&
         noteType === 'NOTA_DEBITO' &&
         // Workshop products (ADR-0204) and manufacturables without a BOM need their specs
         selectedLines.some(l => l.productType === 'MANUFACTURABLE' && (!l.allowsImmediateDelivery || !l.hasBom))
@@ -199,15 +199,14 @@ function buildStepsSequence(
 
 export function useNoteWizardState({
     open,
-    mode,
     initialType,
     allowTypeChange,
     features,
     serverDateString,
     fetchSource,
 }: UseNoteWizardStateOptions): NoteWizardState {
-    const { rate: vatRate } = useVatRate()
     const [sourceDocument, setSourceDocument] = useState<NoteWizardSourceDocument | null>(null)
+    const mode = sourceDocument?.mode ?? 'sales'
     const [initializing, setInitializing] = useState(true)
     const [submitting, setSubmitting] = useState(false)
 
@@ -262,23 +261,16 @@ export function useNoteWizardState({
     }, [open])
 
     // ---- Computed totals ----
-    const totalNet = useMemo(() => {
-        if (mode === 'sales') {
-            // Sales: quantity × unit_price (tax is computed separately per line)
-            return lines.reduce((acc, l) => acc + l.noteQuantity * l.noteUnitPrice, 0)
-        }
-        // Purchase: quantity × unit_cost (net price already excludes tax)
-        return lines.reduce((acc, l) => acc + l.noteQuantity * l.noteUnitPrice, 0)
-    }, [lines, mode])
+    const totalNet = useMemo(
+        () => lines.reduce((acc, l) => acc + l.noteQuantity * l.noteUnitPrice, 0),
+        [lines],
+    )
 
-    const totalTax = useMemo(() => {
-        if (mode === 'sales') {
-            // Sales: tax is stored per-unit in taxAmountPerUnit (from original invoice)
-            return lines.reduce((acc, l) => acc + l.noteQuantity * (l.taxAmountPerUnit ?? 0), 0)
-        }
-        // Purchase: derive tax from net using PricingUtils
-        return PricingUtils.calculateTax(totalNet, vatRate / 100)
-    }, [lines, mode, totalNet, vatRate])
+    // Tax travels per unit from each source line (exempt lines carry 0): the same amounts the backend adds up.
+    const totalTax = useMemo(
+        () => lines.reduce((acc, l) => acc + l.noteQuantity * (l.taxAmountPerUnit ?? 0), 0),
+        [lines],
+    )
 
     const total = totalNet + totalTax
 
@@ -407,6 +399,7 @@ export function useNoteWizardState({
 
     return {
         sourceDocument,
+        mode,
         initializing,
 
         noteType,
