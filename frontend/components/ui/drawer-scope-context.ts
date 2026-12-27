@@ -3,9 +3,12 @@ import { createContext } from "react"
 /**
  * Ámbito de drawers: los drawers montados dentro de un subárbol heredan `boundary` y clases (p. ej. el
  * panel del POS: se anclan a `body` y su movimiento propio). Un `boundary` explícito en el drawer gana.
+ * `DialogContent` lo provee: un drawer abierto desde un modal se ancla a `body`, por encima de él.
  */
 export interface DrawerScopeValue {
     boundary?: "screen" | "embedded"
+    /** Velo de los drawers del subárbol que no declaran `showOverlay`. */
+    showOverlay?: boolean
     className?: string
     /**
      * Drilldown en el mismo lugar: todo drawer del subárbol se dibuja en línea (sin Sheet, velo ni animación

@@ -265,7 +265,7 @@ interface GenericWizardHandle {
 | `onStepChange` | `(index: number) => void` | ❌ | — | Notifica el paso activo (0-indexed) al avanzar/retroceder/saltar |
 | `surface` | `'modal' \| 'drawer' \| 'inline'` | ❌ | `'modal'` | `'inline'` no monta chrome: el consumidor pinta header/footer |
 | `drawerSide` | `'top' \| 'right' \| 'bottom' \| 'left'` | ❌ | `'right'` | Solo con `surface='drawer'` |
-| `drawerBoundary` | `'screen' \| 'embedded'` | ❌ | `'embedded'` | Solo con `surface='drawer'` |
+| `drawerBoundary` | `'screen' \| 'embedded'` | ❌ | como `Drawer` | Solo con `surface='drawer'` |
 | `subtitle` | `ReactNode` | ❌ | — | Reemplaza el contador industrial `01 / 03 — Título` del header |
 | `leftSidebar` | `WizardSlot` | ❌ | — | Rail izquierdo (oculto < `md`). Acepta nodo o render prop |
 | `rightSidebar` | `WizardSlot` | ❌ | — | Rail derecho (oculto < `lg`). Acepta nodo o render prop |

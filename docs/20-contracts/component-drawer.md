@@ -52,12 +52,12 @@ supersedes:
 | `footer` | `ReactNode` | ❌ | — | Renderizado en contenedor con borde superior. **Usar `FormFooter` en formularios CRUD** |
 | `children` | `ReactNode` | ✅ | — | Contenido (formulario, tabla, etc.) |
 | `side` | `'top' \| 'right' \| 'bottom' \| 'left'` | ❌ | `'bottom'` | Borde de aparición. Para CRUD forms: `'left'` |
-| `boundary` | `'screen' \| 'embedded'` | ❌ | `'embedded'` | `'screen'` → `document.body`. `'embedded'` → `#main-content` / `#module-sheets-portal-container` |
+| `boundary` | `'screen' \| 'embedded'` | ❌ | `'embedded'`; `'screen'` dentro de un modal ([ADR-0252](../10-architecture/adr/0252-drawers-sobre-un-modal.md)) | `'screen'` → `document.body`. `'embedded'` → `#main-content` / `#module-sheets-portal-container` |
 | `defaultSize` | `number \| string` | ❌ | `'400px'` (h) / `'75vh'` (v) | Usar helper `formDrawerWidth()` |
 | `minSize` | `number \| string` | ❌ | — | Dimensión mínima |
 | `maxSize` | `number \| string` | ❌ | `'100vw'` / `'100vh'` | Dimensión máxima |
 | `resizable` | `boolean` | ❌ | `false` | Muestra handle de arrastre en el borde exterior |
-| `showOverlay` | `boolean` | ❌ | auto | Fondo oscuro. Auto: `true` si `embedded` y no full-size, `false` si `screen` |
+| `showOverlay` | `boolean` | ❌ | auto | Fondo oscuro. Auto: `true` si `embedded` y no full-size, `false` si `screen`; `true` dentro de un modal |
 | `mode` | `'create' \| 'edit' \| 'view'` | ❌ | — | En `'view'` aplica fondo distintivo y badge "Vista" |
 | `modal` | `boolean` | ❌ | — | Pasa a `SheetContent` (Radix `modal`); `false` permite interacción con el resto de la página |
 | `viewportClassName` | `string` | ❌ | — | Clases del viewport interno del `ScrollArea` (contenedor scrolleable) |

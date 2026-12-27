@@ -111,7 +111,7 @@ export function Drawer({
     // that case there is nothing visible outside it, so no overlay is needed.
     const isFullSize = defaultSize === "100%" || defaultSize === "100vw" || defaultSize === "100vh"
     const embeddedNeedsOverlay = boundary === "embedded" && !(isFullSize && !resizable)
-    const finalShowOverlay = showOverlay ?? (boundary === "screen" ? false : embeddedNeedsOverlay)
+    const finalShowOverlay = showOverlay ?? scope.showOverlay ?? (boundary === "screen" ? false : embeddedNeedsOverlay)
 
     // For embedded drawers keep modal=false so Radix does not trap focus outside the portal
     // container; the visual overlay is handled by SheetContent's overlayClassName instead.
