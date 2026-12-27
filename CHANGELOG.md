@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.386](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.385...v0.4.386) (2026-12-27)
+
+
+### 🐛 Bug Fixes
+
+* **perfil:** aclarar para qué sirve conectar mi cuenta de Nextcloud ([cdcc617](https://github.com/Patricoaa/ERPGrafico/commit/cdcc6176e14c8c13fca6c9ca0d88f17c4b6bc8e2))
+
 ### [0.4.385](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.384...v0.4.385) (2026-12-27)
 
 
