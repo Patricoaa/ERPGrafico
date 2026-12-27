@@ -142,8 +142,8 @@ class InvoicingService:
     @staticmethod
     def issued_quantity(line_field: str):
         """
-        Expresión para anotar líneas de orden: Σ de sus facturas principales ya emitidas (ADR-0252).
-        Un borrador, o una factura sin folio, reserva cantidad (`quantity_invoiced`) pero no la emite.
+        Anotación para líneas de orden: Σ de sus facturas principales emitidas (ADR-0252).
+        Un borrador o una factura sin folio reserva cantidad (`quantity_invoiced`), no la emite.
         """
         issued = (
             InvoiceLine.objects.filter(
