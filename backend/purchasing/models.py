@@ -14,7 +14,7 @@ from inventory.models import Product, Warehouse
 
 
 def line_amount(quantity, unit_cost) -> Decimal:
-    """Importe de una línea en pesos enteros: el costo unitario admite decimales, el importe no (ADR-0254)."""
+    """Importe de una línea en pesos enteros; solo el costo unitario admite decimales (ADR-0254)."""
     amount = Decimal(str(quantity)) * Decimal(str(unit_cost))
     return amount.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
 
