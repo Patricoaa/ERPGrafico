@@ -65,7 +65,7 @@ class TreasuryConfig(AppConfig):
                 short_display_template=f"{EntityPrefix.TREASURY_MOVEMENT}-{{id}}",
                 display_template=f"{EntityPrefix.TREASURY_MOVEMENT}-{{id}}",
                 subtitle_template="{contact.name} · {contact.tax_id}",
-                extra_info_template="{payment_method}",
+                extra_info_template="{get_payment_method_display}",
                 list_url="/treasury/operaciones/movements",
                 permission="treasury.view_treasurymovement",
             )
@@ -144,7 +144,7 @@ class TreasuryConfig(AppConfig):
                 search_fields=("name",),
                 short_display_template="{name}",
                 display_template="{name}",
-                subtitle_template="{method_type}",
+                subtitle_template="{get_method_type_display}",
                 extra_info_template="",
                 list_url="/treasury/operaciones/methods",
                 permission="treasury.view_paymentmethod",

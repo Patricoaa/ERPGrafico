@@ -1092,7 +1092,8 @@ function templateFromData(template: string, data: Record<string, unknown>): stri
 
     for (const part of path.split('.')) {
       if (value !== null && typeof value === 'object') {
-        value = (value as Record<string, unknown>)[part];
+        // Las plantillas del backend nombran el método de Django; el serializador entrega `x_display`.
+        value = (value as Record<string, unknown>)[part.replace(/^get_(\w+_display)$/, '$1')];
       } else {
         value = undefined;
       }
