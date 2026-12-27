@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.390](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.389...v0.4.390) (2026-12-27)
+
+
+### 🐛 Bug Fixes
+
+* **compras:** el costo unitario admite dos decimales (ADR-0254) ([0d84c21](https://github.com/Patricoaa/ERPGrafico/commit/0d84c217526248642eb2856bcb21894314903d19))
+
+
+### 💅 Styling
+
+* **compras:** acorta un docstring para el control de Ruff ([a53288c](https://github.com/Patricoaa/ERPGrafico/commit/a53288ca20f85754be9808967b31d95c7d496e81))
+
 ### [0.4.389](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.388...v0.4.389) (2026-12-27)
 
 
