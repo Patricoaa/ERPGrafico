@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.388](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.387...v0.4.388) (2026-12-27)
+
+
+### 🐛 Bug Fixes
+
+* **compras:** renovar la clave de idempotencia tras un rechazo del servidor ([f3b8d51](https://github.com/Patricoaa/ERPGrafico/commit/f3b8d51c4b27169d6ab6408aa8f589ddb1014004))
+* **ui:** un drawer abierto desde un modal se ancla por encima de él (ADR-0252) ([4e04f7c](https://github.com/Patricoaa/ERPGrafico/commit/4e04f7c4466db04ffd164a1b57d465bd393acec0))
+
 ### [0.4.387](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.386...v0.4.387) (2026-12-27)
 
 
