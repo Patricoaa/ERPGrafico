@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.385](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.384...v0.4.385) (2026-12-27)
+
+
+### 🐛 Bug Fixes
+
+* **buscador:** «Hoy», pantallas internas y etiquetas legibles ([110c7ca](https://github.com/Patricoaa/ERPGrafico/commit/110c7ca34b656408b3b5b8b2515730c24337d54b))
+
 ### [0.4.384](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.383...v0.4.384) (2026-12-27)
 
 
