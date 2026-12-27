@@ -13,7 +13,7 @@ import { purchasingApi } from "../api/purchasingApi"
 import { type PurchaseOrderAPI, type PurchaseOrderLineAPI, type CheckoutLine, type DTEData, type ReceiptData } from "../types"
 import { type PaymentData } from "@/features/treasury"
 
-import { PricingUtils } from '@/lib/pricing-utils'
+import { purchaseTotals } from '../utils/purchaseTotals'
 import { shouldKeepIdempotencyKey } from '@/lib/idempotency'
 import { generateUuidV4 } from '@/lib/uuid'
 import { Step0_Supplier } from "./checkout/Step0_Supplier"
@@ -212,11 +212,10 @@ export function PurchaseCheckoutWizard({
 
     useEffect(() => {
         const isExempt = dteData.type === 'FACTURA_EXENTA' || dteData.type === 'BOLETA_EXENTA';
-        const newTotal = currentOrderLines.reduce((sum, line) => {
-            const net = ((Number(line.quantity || line.qty) || 0) * (Number(line.unit_cost) || 0))
-            const tax = isExempt ? 0 : PricingUtils.calculateTax(net, rate / 100)
-            return sum + net + tax
-        }, 0)
+        const { total: newTotal } = purchaseTotals(
+            currentOrderLines.map(line => ({ quantity: Number(line.quantity || line.qty), unitCost: Number(line.unit_cost) })),
+            isExempt ? 0 : rate,
+        )
         requestAnimationFrame(() => {
             setCurrentTotal(newTotal)
         })

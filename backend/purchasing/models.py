@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 from django.core.validators import MinValueValidator
 from django.db import models
@@ -11,6 +11,12 @@ from core.services import SequenceService
 from core.strategies.totals import NetFirstTotals
 from core.utils import get_current_date
 from inventory.models import Product, Warehouse
+
+
+def line_amount(quantity, unit_cost) -> Decimal:
+    """Importe de una línea en pesos enteros: el costo unitario admite decimales, el importe no (ADR-0254)."""
+    amount = Decimal(str(quantity)) * Decimal(str(unit_cost))
+    return amount.quantize(Decimal("1"), rounding=ROUND_HALF_UP)
 
 
 class PurchaseOrder(TransactionalDocument, DocumentNotesMixin, TotalsCalculationMixin):
@@ -306,7 +312,7 @@ class PurchaseLine(models.Model):
         verbose_name=_("Unidad"),
     )
     unit_cost = models.DecimalField(
-        _("Costo Unitario"), max_digits=12, decimal_places=0, validators=[MinValueValidator(0)]
+        _("Costo Unitario"), max_digits=12, decimal_places=2, validators=[MinValueValidator(0)]
     )
     tax_rate = models.DecimalField(
         _("Tasa Impuesto %"),
@@ -342,7 +348,7 @@ class PurchaseLine(models.Model):
     )
 
     def calculate_subtotal(self):
-        self.subtotal = self.quantity * self.unit_cost
+        self.subtotal = line_amount(self.quantity, self.unit_cost)
 
     def save(self, *args, **kwargs):
         self.calculate_subtotal()
@@ -475,7 +481,7 @@ class PurchaseReceiptLine(models.Model):
     unit_cost = models.DecimalField(
         _("Costo Unitario Real"),
         max_digits=12,
-        decimal_places=0,
+        decimal_places=2,
         validators=[MinValueValidator(0)],
         help_text="Costo unitario real al momento de la recepción",
     )
@@ -491,7 +497,7 @@ class PurchaseReceiptLine(models.Model):
         return f"{self.product.code} x {self.quantity_received}"
 
     def calculate_total_cost(self):
-        self.total_cost = self.quantity_received * self.unit_cost
+        self.total_cost = line_amount(self.quantity_received, self.unit_cost)
 
     def save(self, *args, **kwargs):
         self.calculate_total_cost()
@@ -587,7 +593,7 @@ class PurchaseReturnLine(models.Model):
     )
 
     # Value reference
-    unit_cost = models.DecimalField(_("Costo Unitario"), max_digits=12, decimal_places=0, default=0)
+    unit_cost = models.DecimalField(_("Costo Unitario"), max_digits=12, decimal_places=2, default=0)
     total_cost = models.DecimalField(
         _("Costo Total"), max_digits=12, decimal_places=0, editable=False, default=0
     )
@@ -606,7 +612,7 @@ class PurchaseReturnLine(models.Model):
         verbose_name_plural = _("Líneas de Devolución de Compra")
 
     def calculate_total_cost(self):
-        self.total_cost = self.quantity * self.unit_cost
+        self.total_cost = line_amount(self.quantity, self.unit_cost)
 
     def save(self, *args, **kwargs):
         self.calculate_total_cost()

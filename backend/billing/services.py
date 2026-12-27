@@ -11,6 +11,7 @@ from django.utils import timezone
 from accounting.glosa_builder import GlosaBuilder, Roles
 from accounting.models import AccountingSettings, JournalEntry, JournalItem
 from accounting.services import AccountingMapper, JournalEntryService
+from core.api.exceptions import flatten_messages
 from inventory.product_traits import q_service
 from purchasing.models import PurchaseOrder
 from sales.models import SaleOrder
@@ -1001,7 +1002,7 @@ class BillingService:
 
             order_serializer = CreateSaleOrderSerializer(data=order_data)
             if not order_serializer.is_valid():
-                raise ValidationError(order_serializer.errors)
+                raise ValidationError(flatten_messages(order_serializer.errors))
 
             # Use provided channel or default to POS
             channel = order_data.get("channel", "POS")

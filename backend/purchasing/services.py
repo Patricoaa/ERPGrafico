@@ -9,6 +9,7 @@ from django.utils import timezone
 from accounting.glosa_builder import GlosaBuilder, Roles
 from accounting.models import AccountingSettings, AccountType, JournalEntry, JournalItem
 from accounting.services import AccountingMapper, JournalEntryService
+from core.api.exceptions import flatten_messages
 from core.services import BaseNoteService
 from core.services.document import DocumentRegistry, DocumentService
 from inventory.models import StockMove, Warehouse
@@ -1326,12 +1327,12 @@ class PurchasingService:
                     order, data=order_data, partial=True
                 )
                 if not order_serializer.is_valid():
-                    raise ValidationError(order_serializer.errors)
+                    raise ValidationError(flatten_messages(order_serializer.errors))
                 order = order_serializer.save()
         else:
             order_serializer = WritePurchaseOrderSerializer(data=order_data)
             if not order_serializer.is_valid():
-                raise ValidationError(order_serializer.errors)
+                raise ValidationError(flatten_messages(order_serializer.errors))
             order = order_serializer.save()
 
         # Confirm order if still DRAFT (+ copia del texto fijo vigente, ADR-0169 §6)
