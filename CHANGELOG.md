@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.389](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.388...v0.4.389) (2026-12-27)
+
+
+### ✨ Features
+
+* **ordenes:** las líneas separan lo emitido de lo que está en borrador ([3e7007d](https://github.com/Patricoaa/ERPGrafico/commit/3e7007dc932d7a32757afd6bb169a496f81c0cca))
+
+
+### 💅 Styling
+
+* **facturacion:** línea de 100 caracteres en issued_quantity ([cd15e67](https://github.com/Patricoaa/ERPGrafico/commit/cd15e67b4bebf0e22008d864e247c43e90062be2))
+
 ### [0.4.388](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.387...v0.4.388) (2026-12-27)
 
 
