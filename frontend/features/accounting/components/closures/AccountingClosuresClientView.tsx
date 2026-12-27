@@ -151,7 +151,7 @@ export function AccountingClosuresClientView() {
                         <p className="text-sm text-muted-foreground">{nextStep(closing)}</p>
                     </div>
                     {/* Keyed by month: expanded rows and open dialogs do not carry over. */}
-                    <div key={`${year}-${selected}`} className="grid gap-4 lg:grid-cols-2">
+                    <div key={`${year}-${selected}`} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                         <TaxClosingPanel year={year} closing={closing} isBusy={isTaxBusy} onOpenDeclaration={openDeclaration} onReopen={confirmReopenTax} />
                         <AccountingClosingPanel
                             year={year}

@@ -32,7 +32,7 @@ Sirve para checklists, resúmenes de wizard, pestañas de perfil/drawers (datos 
 
 - `control`: selector o input **con etiqueta y lógica propia**, controlado por quien lo usa (la fila no guarda estado ni valida).
 - `expand`: `{ label, expanded, onToggle, content }`; el estado de expansión es del llamador.
-- `stackControl`: para controles anchos; apila título y control mientras la fila mide menos de `@md` (container query). Sin él la fila no cambia.
+- `stackControl`: para controles anchos y acciones con texto (`Section.Checklist` lo usa); apila título y control o acciones mientras la fila mide menos de `@md` (container query). Sin él la fila no cambia.
 - `onClick` + `pressed`: fila pulsable (opciones seleccionables, p. ej. tema).
 
 ## Reglas

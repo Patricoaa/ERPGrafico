@@ -46,7 +46,7 @@ export function DataTablePagination({
                 )}{" "}
                 de {table.getRowCount()} registros
             </div>
-            <div className="flex items-center space-x-6 lg:space-x-8">
+            <div className="flex items-center gap-2 sm:gap-6 lg:gap-8">
                 <div className="flex items-center space-x-2">
                     <p className="text-xs font-medium text-muted-foreground hidden sm:inline">Registros por página</p>
                     <DropdownMenu>

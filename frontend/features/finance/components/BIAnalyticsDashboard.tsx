@@ -19,6 +19,9 @@ interface BIAnalyticsDashboardProps {
     compDate?: DateRange;
 }
 
+/** El eje reserva 128 px: un nombre más largo se recorta aquí y completo queda en el tooltip. */
+const shortName = (name: string) => (name.length > 18 ? `${name.slice(0, 17).trimEnd()}…` : name)
+
 interface BIAnalyticsData {
     sales: {
         total_sales: number;
@@ -181,7 +184,7 @@ export const BIAnalyticsDashboard: React.FC<BIAnalyticsDashboardProps> = ({ date
                         {hasValidTrend ? (
                             <LineChart
                                 data={salesTrendData}
-                                margin={{ top: 10, right: 20, bottom: 20, left: 60 }}
+                                margin={{ top: 10, right: 20, bottom: 28, left: 60 }}
                                 yScale={{ type: 'linear', min: 0, max: 'auto', stacked: false, reverse: false }}
                                 axisBottom={{ tickSize: 0, tickPadding: 12 }}
                                 axisLeft={{
@@ -214,14 +217,16 @@ export const BIAnalyticsDashboard: React.FC<BIAnalyticsDashboardProps> = ({ date
                                 keys={["amount"]}
                                 indexBy="name"
                                 layout="horizontal"
-                                margin={{ top: 10, right: 20, bottom: 20, left: 100 }}
+                                margin={{ top: 10, right: 20, bottom: 28, left: 128 }}
+                                label={(bar: { value: number | null }) => formatCompactMoney(bar.value ?? 0)}
+                                labelSkipWidth={56}
                                 axisBottom={{
                                     tickSize: 0,
                                     tickPadding: 12,
                                     tickValues: 5,
                                     format: (v: number) => formatCompactMoney(v),
                                 }}
-                                axisLeft={{ tickSize: 0, tickPadding: 12 }}
+                                axisLeft={{ tickSize: 0, tickPadding: 12, format: shortName }}
                                 colors={palette}
                                 renderTooltip={({ indexValue, value }) => (
                                     <div className="flex flex-col gap-0.5">

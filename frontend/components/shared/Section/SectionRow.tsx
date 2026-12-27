@@ -44,8 +44,8 @@ export interface SectionRowProps {
      */
     variant?: "item" | "stat" | "total"
     /**
-     * Control ancho (input, select, textarea): título arriba mientras la fila mide menos de `@md`,
-     * lado a lado desde ahí. Sin efecto en `stat` / `total`.
+     * Control ancho (input, select, textarea) o acciones con texto: título arriba mientras la fila mide menos
+     * de `@md`, lado a lado desde ahí. Con `leading`, el indicador queda en la línea del título. Sin efecto en `stat` / `total`.
      */
     stackControl?: boolean
     className?: string
@@ -101,7 +101,7 @@ export function SectionRow({
             >
                 {leading && <span className="mt-0.5 shrink-0">{leading}</span>}
                 {(title || description) && (
-                    <div className={cn("min-w-0 flex-1", stackControl && "basis-full @md:basis-0")}>
+                    <div className={cn("min-w-0 flex-1", stackControl && (leading ? "basis-4/5 @md:basis-0" : "basis-full @md:basis-0"))}>
                         {title && (
                             <div className="flex items-baseline gap-2">
                                 <span className="text-sm text-foreground">{title}</span>
