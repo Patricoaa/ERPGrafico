@@ -145,7 +145,7 @@ export function GenericWizard({
     size = "md",
     surface = "modal",
     drawerSide = "right",
-    drawerBoundary = "embedded",
+    drawerBoundary,
     leftSidebar,
     rightSidebar,
     leftSidebarWidth = "w-64",
