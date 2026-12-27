@@ -224,8 +224,7 @@ export function useNoteWizardState({
     const [currentStepIndex0, setCurrentStepIndex0] = useState(0) // 0-based
 
     // ---- Init (once per mount, on first open) ----
-    // El wizard puede vivir como pestaña montada que se oculta/muestra (`open` conmuta al cambiar de
-    // pestaña): reabrir no debe perder lo ingresado ni volver a pedir el documento origen.
+    // Si el anfitrión lo oculta y lo muestra sin desmontarlo, no pierde lo ingresado ni vuelve a pedir el origen.
     const initialized = useRef(false)
     const alive = useRef(true)
 
