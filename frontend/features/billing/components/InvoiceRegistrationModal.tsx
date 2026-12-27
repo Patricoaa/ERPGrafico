@@ -19,6 +19,7 @@ import {
 import { toast } from "sonner"
 import { showApiError } from "@/lib/errors"
 import { invalidateCrossFeature } from "@/lib/invalidation"
+import { shouldKeepIdempotencyKey } from "@/lib/idempotency"
 import { generateUuidV4 } from "@/lib/uuid"
 import { useServerDate } from "@/hooks/useServerDate"
 import { useConfirmInvoice } from "../hooks/useConfirmInvoice"
@@ -245,6 +246,8 @@ export function InvoiceRegistrationModal({
             onOpenChange(false)
             onSuccess?.()
         } catch (error: unknown) {
+            // A rejected attempt stays stored under its key: a corrected retry needs a new one or gets 409.
+            if (!shouldKeepIdempotencyKey(error)) idempotencyKeyRef.current = generateUuidV4()
             showApiError(error, "Error al registrar el documento")
         } finally {
             setSubmitting(false)

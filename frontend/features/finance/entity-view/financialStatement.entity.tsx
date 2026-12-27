@@ -5,7 +5,7 @@ import { defineEntity, formatMoneyValue, registerValueKind, type ValueRenderProp
 import { MoneyDisplay } from "@/components/shared"
 import { formatPercent } from "@/lib/money"
 import { cn } from "@/lib/utils"
-import type { ReportNode, VarianceDirection } from "../types"
+import type { PLSection, ReportNode, VarianceDirection } from "../types"
 
 /**
  * Financial statement lines (balance sheet, income statement, cash flow) on entity-view, replacing
@@ -31,6 +31,14 @@ export function toStatementLines(nodes: readonly ReportNode[], direction: Varian
         const key = `${parent}${node.id}#${index}`
         return { ...node, key, level, direction: own, children: node.children?.length ? toStatementLines(node.children, own, level + 1, `${key}/`) : undefined }
     })
+}
+
+/**
+ * Income statement: more income and a better result are good news; more cost, expense or tax are not.
+ * The results (`is_total`) carry no «ingreso» in their name and used to read as costs.
+ */
+export function incomeStatementDirection(section: Pick<PLSection, "name" | "is_total">): VarianceDirection {
+    return section.is_total || section.name.toLowerCase().includes("ingreso") ? "higher-is-better" : "lower-is-better"
 }
 
 /** An account (positive numeric id) opens its ledger; section and total rows do not. */

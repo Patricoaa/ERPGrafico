@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.388](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.387...v0.4.388) (2026-12-27)
+
+
+### 🐛 Bug Fixes
+
+* **compras:** renovar la clave de idempotencia tras un rechazo del servidor ([f3b8d51](https://github.com/Patricoaa/ERPGrafico/commit/f3b8d51c4b27169d6ab6408aa8f589ddb1014004))
+* **ui:** un drawer abierto desde un modal se ancla por encima de él (ADR-0252) ([4e04f7c](https://github.com/Patricoaa/ERPGrafico/commit/4e04f7c4466db04ffd164a1b57d465bd393acec0))
+
+### [0.4.387](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.386...v0.4.387) (2026-12-27)
+
+
+### 🐛 Bug Fixes
+
+* **finanzas:** el alza de los resultados ya no se pinta como mala noticia ([76c0115](https://github.com/Patricoaa/ERPGrafico/commit/76c0115e8b1098c8106f7fda5500878441db16a8))
+
+### [0.4.386](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.385...v0.4.386) (2026-12-27)
+
+
+### 🐛 Bug Fixes
+
+* **perfil:** aclarar para qué sirve conectar mi cuenta de Nextcloud ([cdcc617](https://github.com/Patricoaa/ERPGrafico/commit/cdcc6176e14c8c13fca6c9ca0d88f17c4b6bc8e2))
+
 ### [0.4.385](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.384...v0.4.385) (2026-12-27)
 
 

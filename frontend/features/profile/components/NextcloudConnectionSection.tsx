@@ -1,16 +1,18 @@
 "use client"
 
 import { useState } from "react"
-import { Cloud } from "lucide-react"
+import { HardDrive } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { ActionConfirmModal, Section, SubmitButton } from "@/components/shared"
 import { useNextcloudAccount, useNextcloudStatus } from "@/hooks/useNextcloud"
 import { formatPlainDate } from "@/lib/utils"
 
 /**
- * Perfil → Preferencias → «Mi Nextcloud» (ADR-0228). Se conecta una sola vez con el Login Flow v2:
+ * Perfil → Preferencias → «Abrir archivos en mi equipo» (ADR-0228). Se conecta una sola vez con el Login Flow v2:
  * la persona concede el acceso en Nextcloud y el ERP guarda la credencial cifrada. Sirve para abrir
  * los archivos adjuntos directo en su cliente de sync. No toca la sesión del cliente de escritorio.
+ * No es la integración de la empresa (Configuración → Integraciones → Nextcloud, ADR-0227): el título
+ * nombra para qué sirve, para que no parezca un duplicado de ella.
  */
 export function NextcloudConnectionSection() {
     const { enabled } = useNextcloudStatus()
@@ -35,9 +37,9 @@ export function NextcloudConnectionSection() {
 
     return (
         <Section
-            title="Mi Nextcloud"
-            description="Conéctalo una vez para abrir los archivos adjuntos directo en tu cliente de sincronización."
-            icon={Cloud}
+            title="Abrir archivos en mi equipo"
+            description="Con tu cuenta de Nextcloud conectada, los archivos adjuntos se abren directo en este equipo si tienes la carpeta sincronizada. Es opcional: sin ella se abren en el navegador."
+            icon={HardDrive}
         >
             {connected ? (
                 <Section.Row
@@ -61,7 +63,7 @@ export function NextcloudConnectionSection() {
                 />
             ) : (
                 <Section.Row
-                    title="Conectar mi Nextcloud"
+                    title="Conectar mi cuenta de Nextcloud"
                     description="Se abrirá Nextcloud para que autorices al ERP. No compartes tu contraseña con el ERP."
                     actions={<SubmitButton type="button" size="sm" loading={isStarting} onClick={() => void connect()}>Conectar</SubmitButton>}
                 />
@@ -69,7 +71,7 @@ export function NextcloudConnectionSection() {
             <ActionConfirmModal
                 open={confirmOpen}
                 onOpenChange={setConfirmOpen}
-                title="Desconectar Nextcloud"
+                title="Desconectar mi cuenta de Nextcloud"
                 description="El ERP dejará de poder abrir tus archivos en tu equipo y se borrará su acceso en Nextcloud. Tu cliente de sincronización no se ve afectado."
                 confirmText="Desconectar"
                 variant="destructive"

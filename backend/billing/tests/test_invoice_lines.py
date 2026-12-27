@@ -265,7 +265,7 @@ def _quantities(lines):
 
 @pytest.mark.django_db
 def test_a_draft_reserves_the_quantity_but_does_not_issue_it(env):
-    """P1-6 / ADR-0252: el borrador bloquea volver a facturar; emitido solo cuenta con folio."""
+    """P1-6 / ADR-0253: el borrador bloquea volver a facturar; emitido solo cuenta con folio."""
     order = _sale_order(env)
     invoice = BillingService.create_sale_invoice(
         order, Invoice.DTEType.FACTURA, status=Invoice.Status.DRAFT

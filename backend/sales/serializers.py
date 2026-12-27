@@ -60,7 +60,7 @@ class SaleLineSerializer(serializers.ModelSerializer):
         max_digits=5, decimal_places=2, required=False, default=19.00
     )
 
-    # ADR-0252: lo anota el selector de lectura; `null` = esta respuesta no lo cargó.
+    # ADR-0253: lo anota el selector de lectura; `null` = esta respuesta no lo cargó.
     quantity_issued = serializers.DecimalField(
         source="issued_quantity", max_digits=10, decimal_places=2, read_only=True, default=None
     )

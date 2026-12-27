@@ -1,12 +1,12 @@
 ---
-id: 0252
+id: 0253
 title: Las líneas de orden separan lo emitido de lo reservado
 status: Accepted
 date: 2026-12-26
 author: core-team
 ---
 
-# 0252 — Las líneas de orden separan lo emitido de lo reservado
+# 0253 — Las líneas de orden separan lo emitido de lo reservado
 
 ## Contexto
 

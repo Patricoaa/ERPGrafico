@@ -1,5 +1,6 @@
 import { createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import { purchasingApi } from "../../api/purchasingApi"
 import { ReceiptModal } from "../ReceiptModal"
 
 const m = vi.hoisted(() => ({
@@ -54,5 +55,24 @@ describe("ReceiptModal con lector (ADR-0221)", () => {
         scan("7801111111111")
         await waitFor(() => expect(papel()).toHaveValue(1))
         expect(tinta()).toHaveValue(2)
+    })
+
+    it.each([
+        ["renueva la clave de idempotencia tras un rechazo del servidor", { response: { status: 400 } }, false],
+        ["conserva la clave de idempotencia si no hubo respuesta", new Error("Network Error"), true],
+    ])("%s", async (_name, failure, keepsKey) => {
+        const receive = vi.spyOn(purchasingApi, "partialReceive").mockRejectedValue(failure)
+        render(<ReceiptModal open onOpenChange={() => {}} orderId={1} />)
+        const submit = () => screen.getByRole("button", { name: "Confirmar Recepción" })
+        fireEvent.click(submit())
+        await waitFor(() => expect(receive).toHaveBeenCalledTimes(1))
+        await waitFor(() => expect(submit()).toBeEnabled())
+        fireEvent.click(submit())
+        await waitFor(() => expect(receive).toHaveBeenCalledTimes(2))
+
+        const [first, second] = receive.mock.calls.map((call) => call[2])
+        expect(first).toBeTruthy()
+        expect(first === second).toBe(keepsKey)
+        receive.mockRestore()
     })
 })

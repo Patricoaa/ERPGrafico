@@ -9,6 +9,7 @@ import { CashFlowTable, type CashFlowData } from "@/features/finance/components/
 import { MappingConfigModal } from "@/features/finance/components/MappingConfigModal"
 import { useMappingDrawer } from "@/features/finance/hooks/useMappingDrawer"
 import type { BalanceSheetData, DrillDownTarget, PLData, ReportNode } from "@/features/finance/types"
+import { incomeStatementDirection } from "@/features/finance/entity-view/financialStatement.entity"
 import { type DateRange } from "react-day-picker"
 import { format, startOfYear, subYears } from "date-fns"
 import { es } from 'date-fns/locale'
@@ -111,7 +112,7 @@ export function FinancialStatementsReport({ activeTab, onPeriodLabelChange, hide
             comp_balance: sec.total_comp,
             children: sec.is_total ? undefined : sec.tree,
             isTotalRow: sec.is_total,
-            varianceDirection: sec.name.toLowerCase().includes('ingreso') ? 'higher-is-better' : 'lower-is-better',
+            varianceDirection: incomeStatementDirection(sec),
         }))
     }, [plData])
 

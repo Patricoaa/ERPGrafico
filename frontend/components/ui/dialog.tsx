@@ -6,6 +6,14 @@ import { XIcon } from "lucide-react"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { cn } from "@/lib/utils"
+import { DrawerScopeContext, type DrawerScopeValue } from "./drawer-scope-context"
+import { PersistentPanelContext } from "./persistent-panel-context"
+
+/**
+ * A dialog floats over the page in `body`: a drawer opened from inside it must anchor there too. In
+ * `#main-content` (the default) it would open underneath the dialog.
+ */
+const OVER_DIALOG: DrawerScopeValue = { boundary: "screen", showOverlay: true }
 
 function Dialog({
   ...props
@@ -89,7 +97,11 @@ function DialogContent({
         className={cn(dialogContentVariants({ size, className }))}
         {...props}
       >
-        {children}
+        <PersistentPanelContext.Provider value={false}>
+          <DrawerScopeContext.Provider value={OVER_DIALOG}>
+            {children}
+          </DrawerScopeContext.Provider>
+        </PersistentPanelContext.Provider>
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"

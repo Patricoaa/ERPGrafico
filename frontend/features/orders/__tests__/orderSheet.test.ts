@@ -144,7 +144,7 @@ describe("ciclo: fuente única tarjeta/ficha", () => {
         expect(billing).toMatchObject({ status: "neutral", detail: "Folio pendiente" })
     })
 
-    it("la ficha y sus líneas cuentan lo mismo: un borrador no está facturado (P1-6, ADR-0252)", async () => {
+    it("la ficha y sus líneas cuentan lo mismo: un borrador no está facturado (P1-6, ADR-0253)", async () => {
         const { lineInvoiced } = await import("@/features/_shared/entity-view/orderLine.entity")
         const line = { id: 1, quantity: 2010, quantity_invoiced: "2010.00", quantity_issued: "0.00", price_unit: 0, subtotal: 0 }
         expect(lineInvoiced(line)).toEqual({ issued: 0, drafted: 2010, total: 2010 })

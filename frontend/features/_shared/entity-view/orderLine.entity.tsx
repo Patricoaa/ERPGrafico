@@ -16,7 +16,7 @@ export interface OrderLineWorkOrderValue {
     line: OrderLine
 }
 
-/** Issued (with folio) apart from drafted: a draft reserves the quantity but is not an invoice yet (ADR-0252). */
+/** Issued (with folio) apart from drafted: a draft reserves the quantity but is not an invoice yet (ADR-0253). */
 export interface OrderLineInvoicedValue {
     issued: number
     drafted: number
