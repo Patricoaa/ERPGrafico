@@ -40,6 +40,12 @@ describe("NextcloudConnectionSection", () => {
         expect(container.firstChild).toBeNull()
     })
 
+    it("se titula por lo que hace, no como la integración de la empresa", () => {
+        render(<NextcloudConnectionSection />)
+        expect(screen.getByText("Abrir archivos en mi equipo")).toBeTruthy()
+        expect(screen.getByText(/Es opcional: sin ella se abren en el navegador/)).toBeTruthy()
+    })
+
     it("conectar abre la pestaña de autorización con la URL del servidor", async () => {
         const tab = { opener: {}, location: { href: "" }, close: vi.fn() }
         vi.stubGlobal("open", vi.fn(() => tab))

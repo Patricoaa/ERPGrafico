@@ -23,7 +23,7 @@ El spike del 2026-12-16 (comentario en #775; Nextcloud 33.0.2, cliente de escrit
 
 ## Decisión
 
-1. **Conexión única por persona.** Perfil → «Conectar mi Nextcloud» inicia el Login Flow v2; la persona lo autoriza en su navegador. El ERP guarda su usuario y su contraseña de aplicación **cifrados** (`core.crypto`, patrón de ADR-0198), una por persona. No depende de la sesión del ERP: se pierde solo si se revoca en Nextcloud o se pulsa «Desconectar». No toca las credenciales del cliente de sync.
+1. **Conexión única por persona.** Perfil → «Conectar mi cuenta de Nextcloud» inicia el Login Flow v2; la persona lo autoriza en su navegador. El ERP guarda su usuario y su contraseña de aplicación **cifrados** (`core.crypto`, patrón de ADR-0198), una por persona. No depende de la sesión del ERP: se pierde solo si se revoca en Nextcloud o se pulsa «Desconectar». No toca las credenciales del cliente de sync.
 2. **Un token por clic.** `POST …/open-local/` con el adjunto: el servidor resuelve la ruta del usuario (`/f/<fileid>` + listado por `fileid`), pide el token con las credenciales de esa persona y devuelve el `nc://` y el enlace web de respaldo. El token no se guarda.
 3. **Dos acciones, siempre.** **Abrir localmente** (principal) y **Abrir en el navegador** (`/f/<fileid>`, siempre visible). El navegador no puede saber si el cliente está instalado ni si la carpeta está sincronizada: el `nc://` puede fallar con el aviso propio del cliente y el respaldo web debe quedar a un clic.
 4. **Sin conexión o sin acceso, cae al web.** Persona no conectada, archivo no compartido con ella o credencial revocada: solo se ofrece «Abrir en el navegador», sin error bloqueante.
