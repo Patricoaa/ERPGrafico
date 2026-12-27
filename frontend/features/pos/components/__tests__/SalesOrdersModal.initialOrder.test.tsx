@@ -6,7 +6,6 @@ vi.mock("@/features/sales", () => ({ SalesOrdersView: () => <div data-testid="or
 vi.mock("@/features/orders", () => ({
     OrderSheet: ({ id }: { id: number }) => <div data-testid="order-sheet">{`order ${id}`}</div>,
     InvoiceSheet: () => null,
-    NoteWizardTab: () => null,
 }))
 vi.mock("../../operator", () => ({
     useOperatorGate: () => ({ release: vi.fn(async () => undefined), setChallengeTarget: vi.fn() }),

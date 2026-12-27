@@ -3,7 +3,7 @@ import { vi, describe, it, expect, beforeEach } from "vitest"
 import React, { useEffect } from "react"
 import Link from "next/link"
 
-import { GlobalModalProvider, useGlobalModals } from "../GlobalModalProvider"
+import { EntityNavigationScope, GlobalModalProvider, useGlobalModalActions, useGlobalModals } from "../GlobalModalProvider"
 import { EntityPanelTab } from "../EntityPanelTab"
 import { useRecentSave } from "../EntityOpenerContext"
 import { Button } from "@/components/ui/button"
@@ -42,6 +42,19 @@ vi.mock("@/lib/entity-drawers", () => {
     return { ENTITY_DRAWERS: drawers, hasEntityDrawer: (label: string) => label in drawers }
 })
 
+vi.mock("@/features/orders", () => ({
+    OrderNoteWizard: ({ invoiceId, noteType, onOpenChange }: { invoiceId: number; noteType: string; onOpenChange: (open: boolean) => void }) => (
+        <div>
+            <span data-testid="note-wizard">{`${invoiceId}:${noteType}`}</span>
+            <Button onClick={() => onOpenChange(false)}>cerrar-nota</Button>
+        </div>
+    ),
+}))
+
+function NoteButton() {
+    const { openNoteWizard } = useGlobalModalActions()
+    return <Button onClick={() => openNoteWizard({ invoiceId: 7, noteType: "NOTA_CREDITO" })}>emitir-nota</Button>
+}
 
 /** Botones que disparan las acciones del provider y lista las pestañas con su estado. */
 function Controls() {
@@ -272,6 +285,50 @@ describe("GlobalModalProvider workspace tabs", () => {
 })
 
 /** ADR-0168: `?open=label:id` es el único enlace profundo y lo lee el provider. */
+/** ADR-0255: el asistente de NC/ND es un modal sobre lo que esté abierto. */
+describe("GlobalModalProvider note wizard", () => {
+    const tree = () => (
+        <GlobalModalProvider>
+            <Controls />
+            <NoteButton />
+        </GlobalModalProvider>
+    )
+
+    it("opens over the active sheet without a tab, and closing it leaves the sheet in place", async () => {
+        render(tree())
+        click("abrir-ov")
+        click("emitir-nota")
+        expect(await screen.findByTestId("note-wizard")).toHaveTextContent("7:NOTA_CREDITO")
+        expect(tabTitles()).toEqual(["tab:OV-42*"])
+        expect(screen.getByText("open:sales.saleorder:42")).toBeInTheDocument()
+
+        click("cerrar-nota")
+        expect(screen.queryByTestId("note-wizard")).toBeNull()
+        expect(tabTitles()).toEqual(["tab:OV-42*"])
+    })
+
+    it("closes when the page changes", async () => {
+        const { rerender } = render(tree())
+        click("emitir-nota")
+        await screen.findByTestId("note-wizard")
+        nav.pathname = "/purchasing/orders"
+        rerender(tree())
+        expect(screen.queryByTestId("note-wizard")).toBeNull()
+    })
+
+    it("opens the same modal from a navigation scope (POS) instead of stacking it", async () => {
+        const open = vi.fn()
+        render(
+            <GlobalModalProvider>
+                <EntityNavigationScope open={open}><NoteButton /></EntityNavigationScope>
+            </GlobalModalProvider>,
+        )
+        click("emitir-nota")
+        expect(await screen.findByTestId("note-wizard")).toBeInTheDocument()
+        expect(open).not.toHaveBeenCalled()
+    })
+})
+
 describe("GlobalModalProvider ?open deep link", () => {
     const tree = () => <GlobalModalProvider><Controls /></GlobalModalProvider>
 
