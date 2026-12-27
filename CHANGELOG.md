@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.384](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.383...v0.4.384) (2026-12-27)
+
+
+### 🐛 Bug Fixes
+
+* **ui:** saldos sin color de ingreso y porcentajes con coma ([cfc91a8](https://github.com/Patricoaa/ERPGrafico/commit/cfc91a8091143b079e1b6cd14180526da504121e))
+
 ### [0.4.383](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.382...v0.4.383) (2026-12-27)
 
 
