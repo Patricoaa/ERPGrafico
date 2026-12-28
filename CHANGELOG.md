@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.392](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.391...v0.4.392) (2026-12-28)
+
+
+### 🐛 Bug Fixes
+
+* **tesorería:** abonar a Proveedores el reembolso de una compra ([5ba5c3e](https://github.com/Patricoaa/ERPGrafico/commit/5ba5c3ec4bdb6005ac5995136d23f7964f404cd9))
+
+
+### 🧪 Testing
+
+* **tesoreria:** acortar una línea ([ac736e4](https://github.com/Patricoaa/ERPGrafico/commit/ac736e455f604cbdeeeb5331f1f1edfeb4f528ce))
+
 ### [0.4.391](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.390...v0.4.391) (2026-12-28)
 
 
