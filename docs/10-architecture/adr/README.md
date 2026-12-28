@@ -319,5 +319,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0258](0258-fichas-sin-vista-previa-del-pdf.md) | La ficha de un documento ofrece Imprimir y Descargar PDF, sin vista previa | Accepted |
 | [0259](0259-libro-mayor-en-la-ficha-de-cuenta.md) | El libro mayor de un informe se abre en la pestaña de la cuenta, con el mismo período | Accepted |
 | [0260](0260-descuentos-en-el-borrador-del-pos.md) | El borrador del POS guarda los descuentos de la venta | Proposed |
+| [0261](0261-descuentos-visibles-en-fichas-y-pdf.md) | Las fichas y los PDF de venta muestran los descuentos | Proposed |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

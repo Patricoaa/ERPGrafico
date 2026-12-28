@@ -6,7 +6,7 @@ export type { DrawerIdentityData, DrawerIdentityInput, UseDrawerIdentityOptions,
 export type { TransactionType } from './transaction-drawer'
 export { TYPE_TO_REGISTRY } from './transaction-drawer'
 
-export { orderLineEntity, orderLineViews, linePending, lineQty, matchesLineType, type LineTypeFilter } from './entity-view/orderLine.entity'
+export { orderLineEntity, orderLineViews, orderLineTable, linePending, lineQty, matchesLineType, type LineTypeFilter } from './entity-view/orderLine.entity'
 export {
   deliveryLinesEditable,
   serviceDeliveryLinesEditable,

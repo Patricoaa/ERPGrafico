@@ -87,6 +87,7 @@ export function InvoiceSummaryTab({
                 kind={isSale ? "saleInvoice" : "purchaseInvoice"}
                 onCreateWorkOrder={onCreateWorkOrder}
                 totals={{
+                    discount: toNumber(invoice.total_discount_amount),
                     subtotal,
                     tax: toNumber(invoice.total_tax),
                     total,

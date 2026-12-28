@@ -77,6 +77,7 @@ export function OrderSummaryTab({ order, kind, onCreateWorkOrder }: OrderSummary
                 kind={kind}
                 onCreateWorkOrder={onCreateWorkOrder}
                 totals={{
+                    discount: num(order.total_discount_amount),
                     subtotal,
                     tax: num(order.total_tax),
                     total,

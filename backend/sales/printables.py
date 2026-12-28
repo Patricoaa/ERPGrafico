@@ -20,6 +20,7 @@ from core.documents.output import (
     net_tax_total,
     notes_block,
     product_label,
+    sale_product_cell,
     terms_block,
     watermark,
 )
@@ -43,12 +44,13 @@ def _sale_order_ref(order: SaleOrder | None) -> ContextField:
 
 # ── Orden de venta ───────────────────────────────────────────────────────────
 
+
 def printable_sale_orders() -> QuerySet[SaleOrder]:
     """Todo lo que lee `build_sale_order`, precargado: consultas fijas sin importar las líneas (ADR-0118)."""
     lines = SaleLine.objects.select_related("product", "uom").order_by("id")
-    return SaleOrder.objects.select_related("customer", "salesperson", "payment_method_ref").prefetch_related(
-        Prefetch("lines", queryset=lines)
-    )
+    return SaleOrder.objects.select_related(
+        "customer", "salesperson", "payment_method_ref"
+    ).prefetch_related(Prefetch("lines", queryset=lines))
 
 
 def _payment_condition(order: SaleOrder) -> str:
@@ -69,7 +71,9 @@ def build_sale_order(order: SaleOrder) -> PrintDocument:
     from core.models import DocumentSettings
 
     all_lines = list(order.lines.all())
-    nets = allocate_line_nets(order, all_lines)  # líneas brutas → neto por línea, suma exacta = total_net
+    nets = allocate_line_nets(
+        order, all_lines
+    )  # líneas brutas → neto por línea, suma exacta = total_net
     salesperson = order.salesperson.get_full_name() if order.salesperson else ""
 
     rows = []
@@ -79,7 +83,9 @@ def build_sale_order(order: SaleOrder) -> PrintDocument:
         net = nets.get(line.pk, 0)
         quantity = Cell(line.quantity, line.uom.name if line.uom else "")
         unit_net = net / line.quantity if line.quantity else 0
-        rows.append((Cell(*product_label(line.product, line.description)), quantity, unit_net, net))
+        rows.append(
+            (sale_product_cell(line, percentage=line.discount_percentage), quantity, unit_net, net)
+        )
 
     terms = document_terms(order, current=DocumentSettings.get_solo().sale_order_terms)
     return PrintDocument(
@@ -101,7 +107,7 @@ def build_sale_order(order: SaleOrder) -> PrintDocument:
                 )
             ),
             TableBlock(title="Productos", columns=PRICED_COLUMNS, rows=tuple(rows)),
-            net_tax_total(order),
+            net_tax_total(order, discount=order.total_discount_amount),
             notes_block(order.notes),
             terms_block(terms, "Condiciones comerciales"),
         ),
@@ -110,18 +116,21 @@ def build_sale_order(order: SaleOrder) -> PrintDocument:
 
 # ── Despacho ─────────────────────────────────────────────────────────────────
 
+
 def printable_sale_deliveries() -> QuerySet[SaleDelivery]:
     lines = SaleDeliveryLine.objects.select_related("product", "uom", "sale_line").order_by("id")
-    return SaleDelivery.objects.select_related("sale_order__customer", "warehouse").prefetch_related(
-        Prefetch("lines", queryset=lines)
-    )
+    return SaleDelivery.objects.select_related(
+        "sale_order__customer", "warehouse"
+    ).prefetch_related(Prefetch("lines", queryset=lines))
 
 
 def build_sale_delivery(delivery: SaleDelivery) -> PrintDocument:
     order = delivery.sale_order
     rows = tuple(
         (
-            Cell(*product_label(line.product, line.sale_line.description if line.sale_line else "")),
+            Cell(
+                *product_label(line.product, line.sale_line.description if line.sale_line else "")
+            ),
             Cell(line.quantity, line.uom.name if line.uom else ""),
         )
         for line in delivery.lines.all()
@@ -142,7 +151,11 @@ def build_sale_delivery(delivery: SaleDelivery) -> PrintDocument:
                     ContextField("Bodega", delivery.warehouse.name if delivery.warehouse else "—"),
                 )
             ),
-            TableBlock(title="Productos despachados", columns=(Column("Descripción"), Column("Cantidad", "quantity")), rows=rows),
+            TableBlock(
+                title="Productos despachados",
+                columns=(Column("Descripción"), Column("Cantidad", "quantity")),
+                rows=rows,
+            ),
             notes_block(delivery.notes),
             SignaturesBlock(roles=("Despachado por", "Recibí conforme")),
         ),
@@ -151,11 +164,12 @@ def build_sale_delivery(delivery: SaleDelivery) -> PrintDocument:
 
 # ── Devolución de venta ──────────────────────────────────────────────────────
 
+
 def printable_sale_returns() -> QuerySet[SaleReturn]:
     lines = SaleReturnLine.objects.select_related("product", "uom").order_by("id")
-    return SaleReturn.objects.select_related("sale_order__customer", "warehouse", "credit_note").prefetch_related(
-        Prefetch("lines", queryset=lines)
-    )
+    return SaleReturn.objects.select_related(
+        "sale_order__customer", "warehouse", "credit_note"
+    ).prefetch_related(Prefetch("lines", queryset=lines))
 
 
 def build_sale_return(doc: SaleReturn) -> PrintDocument:
@@ -182,7 +196,9 @@ def build_sale_return(doc: SaleReturn) -> PrintDocument:
                 fields=(
                     _sale_order_ref(order),
                     ContextField("Bodega", doc.warehouse.name if doc.warehouse else "—"),
-                    ContextField("Nota de crédito", doc.credit_note.display_id if doc.credit_note else "—"),
+                    ContextField(
+                        "Nota de crédito", doc.credit_note.display_id if doc.credit_note else "—"
+                    ),
                 )
             ),
             TableBlock(title="Productos devueltos", columns=PRICED_COLUMNS, rows=rows),
@@ -192,6 +208,12 @@ def build_sale_return(doc: SaleReturn) -> PrintDocument:
     )
 
 
-PrintableRegistry.register("sales.saleorder", queryset=printable_sale_orders, build=build_sale_order)
-PrintableRegistry.register("sales.saledelivery", queryset=printable_sale_deliveries, build=build_sale_delivery)
-PrintableRegistry.register("sales.salereturn", queryset=printable_sale_returns, build=build_sale_return)
+PrintableRegistry.register(
+    "sales.saleorder", queryset=printable_sale_orders, build=build_sale_order
+)
+PrintableRegistry.register(
+    "sales.saledelivery", queryset=printable_sale_deliveries, build=build_sale_delivery
+)
+PrintableRegistry.register(
+    "sales.salereturn", queryset=printable_sale_returns, build=build_sale_return
+)

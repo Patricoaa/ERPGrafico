@@ -16,6 +16,7 @@ from billing.models import Invoice, InvoiceLine
 from billing.selectors import InvoiceSelectorExt
 from billing.services import BillingService
 from contacts.models import Contact
+from core.documents.output import build_document
 from inventory.models import Product, ProductCategory, UoM, UoMCategory, Warehouse
 from purchasing.models import PurchaseLine, PurchaseOrder
 from sales.models import SaleLine, SaleOrder
@@ -328,3 +329,91 @@ def test_issued_quantity_is_null_when_the_response_did_not_load_it(env):
 
     line = _sale_order(env).lines.first()
     assert SaleLineSerializer(line).data["quantity_issued"] is None
+
+
+def _discounted_order(env):
+    """2 × $1.190 con 10 % en la línea y $142 de descuento global: total $2.000."""
+    order = SaleOrder.objects.create(
+        customer=env["customer"],
+        date=date(2026, 10, 1),
+        status=SaleOrder.Status.CONFIRMED,
+        total_discount_amount=Decimal("142"),
+    )
+    SaleLine.objects.create(
+        order=order,
+        product=env["products"][0],
+        quantity=Decimal("2"),
+        uom=env["uom"],
+        unit_price=Decimal("1000"),
+        unit_price_gross=Decimal("1190"),
+        tax_rate=Decimal("19"),
+        discount_percentage=Decimal("10"),
+        discount_amount=Decimal("238"),
+    )
+    order.recalculate_totals()
+    order.refresh_from_db()
+    return order
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("document", ["order", "invoice"])
+def test_printed_sale_shows_its_discounts_and_net_lines(env, document):
+    """ADR-0261: descuento de línea en el detalle, global en los totales; las líneas suman el neto."""
+    order = _discounted_order(env)
+    if document == "order":
+        source, label = order, "sales.saleorder"
+    else:
+        source = BillingService.create_sale_invoice(
+            order, Invoice.DTEType.FACTURA, status=Invoice.Status.DRAFT
+        )
+        label = "billing.invoice"
+
+    doc = build_document(label, source.pk)
+
+    table = next(block for block in doc.blocks if block.kind == "table")
+    assert "Dto. 10 %: −$238 (IVA incl.)" in table.rows[0][0].detail
+    assert sum(row[3] for row in table.rows) == Decimal("1681")
+    totals = next(block for block in doc.blocks if block.kind == "totals")
+    assert [(row.label, row.amount) for row in totals.rows][:2] == [
+        ("Descuento global (IVA incl.)", Decimal("-142")),
+        ("Neto", Decimal("1681")),
+    ]
+
+
+@pytest.mark.django_db
+def test_partial_invoice_line_exposes_its_own_discount(env):
+    """La ficha muestra el descuento de lo facturado, no el de toda la línea de la orden."""
+    order = _discounted_order(env)
+    invoice = BillingService.create_sale_invoice(
+        order, Invoice.DTEType.FACTURA, status=Invoice.Status.DRAFT
+    )
+    invoice.lines.update(quantity=Decimal("1"), discount_amount=Decimal("119"))
+
+    assert Decimal(str(InvoiceSelectorExt.get_lines(invoice)[0]["discount_amount"])) == Decimal(
+        "119"
+    )
+
+
+@pytest.mark.django_db
+def test_printed_purchase_invoice_keeps_its_net_lines(env):
+    """Las líneas de compra ya son netas: no se reparte el total del documento."""
+    invoice = Invoice.objects.create(
+        dte_type=Invoice.DTEType.PURCHASE_INV,
+        contact=env["supplier"],
+        total_net=Decimal("999"),
+    )
+    InvoiceLine.objects.create(
+        invoice=invoice,
+        product=env["products"][0],
+        description="Papel",
+        uom=env["uom"],
+        quantity=Decimal("2"),
+        unit_price=Decimal("500.50"),
+        subtotal=Decimal("1001"),
+    )
+
+    table = next(
+        b for b in build_document("billing.invoice", invoice.pk).blocks if b.kind == "table"
+    )
+
+    assert table.rows[0][2:] == (Decimal("500.50"), Decimal("1001"))

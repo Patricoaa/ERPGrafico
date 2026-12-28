@@ -21,9 +21,10 @@ from core.documents.output import (
     contact_party,
     net_tax_total,
     notes_block,
-    product_label,
+    sale_product_cell,
     watermark,
 )
+from core.strategies.totals import allocate_line_nets
 
 from .models import Invoice, InvoiceLine
 
@@ -31,14 +32,18 @@ INTERNAL_COPY = "Copia interna — no válida como documento tributario"
 
 
 def printable_invoices() -> QuerySet[Invoice]:
-    lines = InvoiceLine.objects.select_related("product", "uom").order_by("id")
+    lines = InvoiceLine.objects.select_related("product", "uom", "sale_line").order_by("id")
     return Invoice.objects.select_related(
         "contact", "sale_order__customer", "purchase_order__supplier", "corrected_invoice"
     ).prefetch_related(Prefetch("lines", queryset=lines))
 
 
 def _party(invoice: Invoice) -> Party:
-    title = "Proveedor" if invoice.purchase_order_id or invoice.dte_type == Invoice.DTEType.PURCHASE_INV else "Cliente"
+    title = (
+        "Proveedor"
+        if invoice.purchase_order_id or invoice.dte_type == Invoice.DTEType.PURCHASE_INV
+        else "Cliente"
+    )
     if invoice.partner_name_snapshot:  # datos tal como se emitieron
         lines = (
             f"RUT {invoice.partner_tax_id_snapshot}" if invoice.partner_tax_id_snapshot else "",
@@ -64,15 +69,22 @@ def _origin(invoice: Invoice) -> ContextField:
 
 
 def build_invoice(invoice: Invoice) -> PrintDocument:
-    rows = tuple(
-        (
-            Cell(*product_label(line.product, line.description)),
-            Cell(line.quantity, line.uom.name if line.uom else ""),
-            line.unit_price,
-            line.subtotal,
+    lines = list(invoice.lines.all())
+    # En venta las líneas son brutas: se reparte el neto del documento (ADR-0083). En compra ya son netas.
+    nets = allocate_line_nets(invoice, lines) if invoice.is_sale_document() else {}
+    rows = []
+    for line in lines:
+        net = nets.get(line.pk, line.subtotal)
+        rows.append(
+            (
+                sale_product_cell(
+                    line, percentage=line.sale_line.discount_percentage if line.sale_line else None
+                ),
+                Cell(line.quantity, line.uom.name if line.uom else ""),
+                net / line.quantity if line.pk in nets and line.quantity else line.unit_price,
+                net,
+            )
         )
-        for line in invoice.lines.all()
-    )
     return PrintDocument(
         doc_type=invoice.get_dte_type_display(),
         number=invoice.display_id,
@@ -97,7 +109,7 @@ def build_invoice(invoice: Invoice) -> PrintDocument:
                     Column("Precio unit. neto", "money"),
                     Column("Subtotal neto", "money"),
                 ),
-                rows=rows,
+                rows=tuple(rows),
             ),
             net_tax_total(invoice, discount=invoice.total_discount_amount),
             notes_block(invoice.notes),
