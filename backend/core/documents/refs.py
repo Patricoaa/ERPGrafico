@@ -101,8 +101,10 @@ def reference_paths(label: str, model: type[models.Model]) -> list[str]:
 
 
 def reference_for(label: str, obj: models.Model) -> str | None:
-    """Texto que ayuda a reconocer el registro: el cliente de una OV, el proveedor de una OCS, el banco
-    de un crédito o el propio nombre de un contacto o producto. Cargar antes `reference_paths`."""
+    """Texto que ayuda a reconocer el registro: el cliente de una OV, el proveedor de una OCS, el
+    banco de un crédito o el propio nombre de un contacto o producto.
+
+    Cargar antes `reference_paths`."""
     if any(field.name == "name" for field in obj._meta.concrete_fields):
         return obj.name or None
     for path in reference_paths(label, type(obj)):
