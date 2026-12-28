@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.395](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.394...v0.4.395) (2026-12-28)
+
+
+### 🐛 Bug Fixes
+
+* **notas:** pagar con el mismo servicio que OC y OV ([5bb0434](https://github.com/Patricoaa/ERPGrafico/commit/5bb0434ee6bde2198fe79ebae3b59ad6bae90bd5))
+* **pagos:** registrar ventas y OC con varios medios, y saldar las NC reembolsadas ([ee9c172](https://github.com/Patricoaa/ERPGrafico/commit/ee9c172257ea799455810c6fb5e3c10335596ec9))
+
+
+### 💅 Styling
+
+* **billing:** formatear models.py ([0c1eba7](https://github.com/Patricoaa/ERPGrafico/commit/0c1eba75d66b2c16988935ce8dc14ec01a4401cb))
+
 ### [0.4.394](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.393...v0.4.394) (2026-12-28)
 
 
