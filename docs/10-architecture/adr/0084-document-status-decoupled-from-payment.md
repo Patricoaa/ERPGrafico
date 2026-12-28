@@ -29,6 +29,8 @@ author: backend-team
 
 > **Excepción (ADR-0138):** las boletas y comprobantes sin folio (`BOLETA` 39, `BOLETA_EXENTA` 41 y `COMPROBANTE_PAGO`; `FOLIO_EXEMPT_DTE_TYPES`) pueden quedar `POSTED` sin folio, porque su folio no existe en el registro local y se cuadra contra TUU/RCV. El punto 5 («Issued requires folio») no les aplica. En consecuencia, el chequeo «POSTED sin folio = 0» de `audit_document_integrity` excluye esos tipos cuando tienen al menos un `TreasuryMovement` con `pos_session` (cobro en caja POS); una boleta sin folio fuera del POS sigue contando como falla. Ver [ADR-0138](0138-registro-dte-local-con-control-fiscal-externo.md).
 
+> **Nota (2026-12-27):** una nota de crédito se paga al revés que su documento: la salda el reembolso (egreso en venta, ingreso en compra). `Invoice.total_paid` invierte el signo para ella; antes, una NC reembolsada quedaba impaga y con el doble de saldo.
+
 ## Consequences
 
 - `state-map.md` updated (PaymentStatus tables; removed states). Frontend: invoice status filter without "Pagado" plus a separate "Pago" filter; cycle "Tesorería" reads `payment_status`; purchase funnel computed per axis.

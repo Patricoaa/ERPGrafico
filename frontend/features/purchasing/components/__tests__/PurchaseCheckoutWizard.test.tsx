@@ -45,10 +45,6 @@ vi.mock("@/hooks/useVatRate", () => ({
     useVatRate: () => ({ rate: 19, multiplier: 1.19 }),
 }))
 
-vi.mock("@/hooks/useTreasuryAccounts", () => ({
-    useTreasuryAccounts: () => ({ accounts: [] }),
-}))
-
 vi.mock("@/hooks/useServerDate", () => ({
     useServerDate: () => ({ dateString: "2026-10-30" }),
 }))

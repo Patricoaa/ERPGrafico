@@ -130,7 +130,9 @@ class Invoice(TransactionalDocument, DocumentNotesMixin):
 
     # Fiscal snapshot of the counterparty taken when the document is issued, so
     # later edits to the contact do not rewrite issued documents (ADR-0091 §10).
-    partner_name_snapshot = models.CharField(_("Razón social (al emitir)"), max_length=255, blank=True)
+    partner_name_snapshot = models.CharField(
+        _("Razón social (al emitir)"), max_length=255, blank=True
+    )
     partner_tax_id_snapshot = models.CharField(_("RUT (al emitir)"), max_length=20, blank=True)
     partner_address_snapshot = models.TextField(_("Dirección (al emitir)"), blank=True)
 
@@ -161,7 +163,11 @@ class Invoice(TransactionalDocument, DocumentNotesMixin):
     def __str__(self):
         return self.display_id
 
-    SNAPSHOT_FIELDS = ("partner_name_snapshot", "partner_tax_id_snapshot", "partner_address_snapshot")
+    SNAPSHOT_FIELDS = (
+        "partner_name_snapshot",
+        "partner_tax_id_snapshot",
+        "partner_address_snapshot",
+    )
 
     @property
     def partner(self):
@@ -231,6 +237,7 @@ class Invoice(TransactionalDocument, DocumentNotesMixin):
     def display_id(self):
         """Retorna ID del documento con prefijo apropiado, sin zero-padding."""
         from core.prefix_registry import EntityPrefix, fmt_seq_num
+
         try:
             prefix = self.dte_strategy().display_prefix
         except KeyError:
@@ -248,7 +255,8 @@ class Invoice(TransactionalDocument, DocumentNotesMixin):
 
         return PaymentSelector.paid_amount(
             self.payments.all(),
-            sale_side=self.is_sale_document(),
+            # A credit note is settled by the refund, which moves the money the other way.
+            sale_side=self.is_sale_document() != (self.dte_type == self.DTEType.NOTA_CREDITO),
             allocations=self.payment_allocations.all(),
             fk_remainder=True,
         )
@@ -356,16 +364,31 @@ class InvoiceLine(models.Model):
 
     invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="lines")
     sale_line = models.ForeignKey(
-        "sales.SaleLine", on_delete=models.PROTECT, null=True, blank=True, related_name="invoice_lines"
+        "sales.SaleLine",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="invoice_lines",
     )
     purchase_line = models.ForeignKey(
-        "purchasing.PurchaseLine", on_delete=models.PROTECT, null=True, blank=True, related_name="invoice_lines"
+        "purchasing.PurchaseLine",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="invoice_lines",
     )
     delivery_line = models.ForeignKey(
-        "sales.SaleDeliveryLine", on_delete=models.PROTECT, null=True, blank=True, related_name="invoice_lines"
+        "sales.SaleDeliveryLine",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="invoice_lines",
     )
     receipt_line = models.ForeignKey(
-        "purchasing.PurchaseReceiptLine", on_delete=models.PROTECT, null=True, blank=True,
+        "purchasing.PurchaseReceiptLine",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
         related_name="invoice_lines",
     )
     # NC/ND: línea de factura que corrige (D1.3, GAP-14 — etapa M4c)
@@ -373,17 +396,25 @@ class InvoiceLine(models.Model):
         "self", on_delete=models.PROTECT, null=True, blank=True, related_name="note_lines"
     )
     product = models.ForeignKey(
-        "inventory.Product", on_delete=models.PROTECT, null=True, blank=True, related_name="invoice_lines"
+        "inventory.Product",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="invoice_lines",
     )
     description = models.CharField(_("Descripción"), max_length=255, blank=True)
     quantity = models.DecimalField(_("Cantidad"), max_digits=10, decimal_places=2)
     uom = models.ForeignKey("inventory.UoM", on_delete=models.PROTECT, null=True, blank=True)
-    unit_price = models.DecimalField(_("Precio Unitario Neto"), max_digits=12, decimal_places=2, default=0)
+    unit_price = models.DecimalField(
+        _("Precio Unitario Neto"), max_digits=12, decimal_places=2, default=0
+    )
     unit_price_gross = models.DecimalField(
         _("Precio Unitario Bruto"), max_digits=12, decimal_places=2, null=True, blank=True
     )
     tax_rate = models.DecimalField(_("Tasa Impuesto"), max_digits=5, decimal_places=2, default=0)
-    discount_amount = models.DecimalField(_("Descuento"), max_digits=12, decimal_places=0, default=0)
+    discount_amount = models.DecimalField(
+        _("Descuento"), max_digits=12, decimal_places=0, default=0
+    )
     # Misma semántica que la línea de orden que factura (bruto si hay precio bruto).
     subtotal = models.DecimalField(_("Subtotal"), max_digits=12, decimal_places=0, default=0)
 

@@ -30,7 +30,7 @@ import { generateUuidV4 } from "@/lib/uuid"
 import {type SaleOrder, type SaleOrderLine, type CheckoutDTEData, type CheckoutPaymentData, type CheckoutDeliveryData, type CheckoutResponse} from "../../types"
 import { canEditManufacturing, cleanManufacturingData, designFilesOf, existingOrderPayload } from "./checkoutPayload"
 import type { Contact } from "@/features/contacts"
-import { ManualTerminalNotice, type ManualTerminalReason } from "@/features/treasury"
+import { ManualTerminalNotice, paymentPartsPayload, type ManualTerminalReason } from "@/features/treasury"
 import { lineFulfillmentMode, manufacturingModeOf } from "@/lib/manufacturing-mode"
 
 // Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
@@ -595,7 +595,7 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
             const hasMultiPayment = Array.isArray(multiPayments) && multiPayments.length > 0
 
             if (hasMultiPayment) {
-                formData.append('payments', JSON.stringify(multiPayments))
+                formData.append('payments', JSON.stringify(paymentPartsPayload(multiPayments)))
                 const totalPaid = multiPayments.reduce((s: number, p: { amount: number }) => s + (p.amount || 0), 0)
                 formData.append('payment_method', multiPayments[0].method || 'NOT_SET')
                 formData.append('amount', totalPaid.toString())

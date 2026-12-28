@@ -15,6 +15,7 @@ import { purchasingApi } from "../api/purchasingApi"
 import { type PurchaseOrderAPI, type PurchaseOrderLineAPI, type CheckoutLine, type DTEData, type ReceiptData } from "../types"
 import { type PaymentData } from "@/features/treasury"
 
+import { purchasePaymentError, purchasePaymentFields } from '../utils/purchasePayment'
 import { purchaseTotals } from '../utils/purchaseTotals'
 import { shouldKeepIdempotencyKey } from '@/lib/idempotency'
 import { generateUuidV4 } from '@/lib/uuid'
@@ -22,7 +23,6 @@ import { Step0_Supplier } from "./checkout/Step0_Supplier"
 import { Step1_ProductSelection } from "./checkout/Step1_ProductSelection"
 import { CheckCircle2, ChevronLeft, ChevronRight, Link2, ShoppingCart } from "lucide-react"
 import { useVatRate } from '@/hooks/useVatRate'
-import { useTreasuryAccounts } from "@/hooks/useTreasuryAccounts"
 import { useServerDate } from "@/hooks/useServerDate"
 import {
     BaseModal,
@@ -245,7 +245,10 @@ export function PurchaseCheckoutWizard({
     // Update payment amount when total changes
     useEffect(() => {
         requestAnimationFrame(() => {
-            setPaymentData(prev => ({ ...prev, amount: currentTotal }))
+            // Los montos repartidos eran para el total anterior.
+            setPaymentData(prev => prev.payments
+                ? { ...prev, payments: undefined, method: null, amount: currentTotal }
+                : { ...prev, amount: currentTotal })
         })
     }, [currentTotal])
 
@@ -263,10 +266,6 @@ export function PurchaseCheckoutWizard({
             fetchWarehouseName()
         }
     }, [selectedWarehouseId])
-
-    const { accounts } = useTreasuryAccounts({
-        context: 'GENERAL'
-    })
 
     const validateCurrentStep = async (targetStep: number) => {
         if (targetStep === 1) {
@@ -313,44 +312,11 @@ export function PurchaseCheckoutWizard({
             }
         }
         const isPaymentStep = targetStep === 5
-        if (isPaymentStep && paymentData.amount > 0) {
-            // Check if payment method is selected
-            if (!paymentData.method) {
-                toast.error("Debe seleccionar un método de pago para continuar.")
+        if (isPaymentStep) {
+            const paymentError = purchasePaymentError(paymentData)
+            if (paymentError) {
+                toast.error(paymentError)
                 return false
-            }
-
-            // Validate at least one account exists for the selected method
-            const hasAccountsForMethod = (method: string) => {
-                if (method === 'CASH') return accounts.some(a => a.allows_cash)
-                if (method === 'CARD' || method === 'CREDIT_CARD') return accounts.some(a => a.allows_card)
-                if (method === 'TRANSFER') return accounts.some(a => a.allows_transfer)
-                return false
-            }
-
-            if (accounts.length === 0) {
-                toast.error("No se puede continuar: No hay cuentas de tesorería configuradas.")
-                return false
-            }
-
-            if (!hasAccountsForMethod(paymentData.method)) {
-                toast.error(`El método ${paymentData.method} no tiene una cuenta de tesorería asociada.`)
-                return false
-            }
-
-            if (paymentData.method && !paymentData.treasuryAccountId) {
-                toast.error("Debe seleccionar una cuenta de tesorería / caja origen.")
-                return false
-            }
-            if (paymentData.method === 'CHECK') {
-                if (!paymentData.checkNumber) {
-                    toast.error("Debe ingresar el número de cheque.")
-                    return false
-                }
-                if (!paymentData.checkBankId) {
-                    toast.error("Debe seleccionar el banco emisor del cheque.")
-                    return false
-                }
             }
         }
         return true
@@ -413,24 +379,7 @@ export function PurchaseCheckoutWizard({
             if (dteData.pickedFiscalMatchId) formData.append('fiscal_match_id', dteData.pickedFiscalMatchId.toString())
 
             // Payment data
-            if (paymentData.amount > 0) {
-                formData.append('payment_method', paymentData.method || "")
-                formData.append('amount', paymentData.amount.toString())
-                formData.append('payment_is_pending', (paymentData.isPending || false).toString())
-                if (paymentData.treasuryAccountId) formData.append('treasury_account_id', paymentData.treasuryAccountId)
-                if (paymentData.paymentMethodId) formData.append('payment_method_id', paymentData.paymentMethodId.toString())
-                if (paymentData.method === 'CHECK' && paymentData.checkNumber) formData.append('check_number', paymentData.checkNumber)
-                if (paymentData.method === 'CHECK' && paymentData.checkBankId) formData.append('check_bank_id', paymentData.checkBankId.toString())
-                if (paymentData.method === 'CHECK' && paymentData.checkDueDate) formData.append('check_due_date', paymentData.checkDueDate)
-                if (paymentData.installments && paymentData.installments > 1) {
-                    formData.append('installments', paymentData.installments.toString())
-                }
-                formData.append('payment_type', 'OUTBOUND')
-            } else {
-                // Implicit credit - no payment
-                formData.append('payment_method', 'CREDIT')
-                formData.append('amount', '0')
-            }
+            for (const [key, value] of Object.entries(purchasePaymentFields(paymentData))) formData.append(key, value)
 
             // Receipt data
             formData.append('receipt_type', receiptData.type)
@@ -679,7 +628,7 @@ export function PurchaseCheckoutWizard({
                         dteType={step > 2 ? dteData.type : undefined}
                         receiptData={step > 3 ? receiptData : undefined}
                         paymentData={step > 4 ? {
-                            method: paymentData.method,
+                            method: (paymentData.payments?.length ?? 0) > 1 ? 'Varios medios' : paymentData.method,
                             amount: paymentData.amount,
                             pendingDebt: currentTotal - paymentData.amount
                         } : undefined}
