@@ -8,7 +8,7 @@
 
 import * as z from 'zod'
 import { tracksStock } from '@/lib/product-traits'
-import type { NoteWizardPayload, NoteWizardSourceDocument } from '@/features/notes'
+import { notePaymentParts, type NoteWizardPayload, type NoteWizardSourceDocument } from '@/features/notes'
 
 const DEFAULT_TAX_RATE = 19
 
@@ -113,14 +113,22 @@ function cleanManufacturingData(data: Record<string, unknown> | undefined): Reco
 }
 
 /** Payment as the backend reads it (`process_payment`): snake_case, unlike the wizard's. */
-function paymentData(p: NoteWizardPayload['payment']) {
-    return {
+function paymentData(payment: NoteWizardPayload['payment']) {
+    const parts = notePaymentParts(payment).map((p) => ({
         method: p.method,
         amount: p.amount,
         treasury_account_id: p.treasuryAccountId,
         payment_method_id: p.paymentMethodId,
-        is_pending: p.isPending,
-    }
+        is_pending: p.isPending ?? false,
+        ...(p.method === 'CHECK' && {
+            check_number: p.checkNumber,
+            check_bank_id: p.checkBankId,
+            check_due_date: p.checkDueDate || undefined,
+        }),
+        ...(p.method === 'CREDIT_CARD' && { installments: p.installments ?? 1 }),
+    }))
+    if (parts.length === 0) return null
+    return parts.length === 1 ? parts[0] : { payments: parts }
 }
 
 /** Traduce el payload del wizard al multipart que espera `noteWorkflowCheckout`. */
@@ -153,6 +161,7 @@ export function buildSalesNoteFormData(invoiceId: number, payload: NoteWizardPay
         fiscal_match_id: reg.pickedFiscalMatchId ?? null,
     }))
     if (reg.attachment) formData.append('document_attachment', reg.attachment)
-    if (payload.payment.method) formData.append('payment_data', JSON.stringify(paymentData(payload.payment)))
+    const payment = paymentData(payload.payment)
+    if (payment) formData.append('payment_data', JSON.stringify(payment))
     return formData
 }

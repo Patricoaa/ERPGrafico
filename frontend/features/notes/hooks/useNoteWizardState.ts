@@ -26,6 +26,7 @@ import type {
     NoteWizardStepId,
 } from '../types'
 import type { PaymentData } from '@/features/treasury'
+import { notePaymentError } from './notePayment'
 
 // ---------------------------------------------------------------------------
 // Registration state (DTE step)
@@ -215,7 +216,8 @@ export function useNoteWizardState({
     const [noteType, setNoteType] = useState<NoteType>(initialType)
     const [lines, setLines] = useState<NoteLineItem[]>([])
     const [registrationState, setRegistrationState] = useState<RegistrationData>(makeDefaultRegistration(serverDateString))
-    const [paymentState, setPaymentState] = useState<PaymentData>(makeDefaultPayment())
+    /** El pago elegido y el total para el que se eligió. */
+    const [paymentState, setPaymentState] = useState<{ data: PaymentData; total: number } | null>(null)
     const [logisticsData, setLogisticsData] = useState<NoteLogisticsData | null>(null)
 
     const [isPeriodValid, setIsPeriodValid] = useState(true)
@@ -248,7 +250,7 @@ export function useNoteWizardState({
                     noteQuantity: initialType === 'NOTA_CREDITO' ? 0 : line.noteQuantity
                 }))
                 setLines(mappedLines)
-                setPaymentState(makeDefaultPayment(doc.originalTotal))
+                setPaymentState(null)
             })
             .catch((err: unknown) => {
                 if (!alive.current) return
@@ -282,8 +284,15 @@ export function useNoteWizardState({
             : registrationState
     , [registrationState, serverDateString])
 
-    // ---- Derived payment — amount always equals computed total ----
-    const payment = useMemo(() => ({ ...paymentState, amount: total }), [paymentState, total])
+    // ---- Derived payment — starts at the total; a change in the lines discards the amounts chosen before ----
+    const payment = useMemo((): PaymentData => {
+        if (!paymentState) return makeDefaultPayment(total)
+        if (paymentState.total === total) return paymentState.data
+        return paymentState.data.payments
+            ? makeDefaultPayment(total)
+            : { ...paymentState.data, amount: total, tendered: undefined }
+    }, [paymentState, total])
+    const setPayment = useCallback((data: PaymentData) => setPaymentState({ data, total }), [total])
 
     // ---- Dynamic step sequence ----
     const stepsSequence = useMemo(
@@ -351,13 +360,16 @@ export function useNoteWizardState({
             case 'review':
                 return true
 
-            case 'payment':
-                return true
+            case 'payment': {
+                const error = notePaymentError(payment)
+                if (error) toast.error(error)
+                return !error
+            }
 
             default:
                 return true
         }
-    }, [currentStepId, lines, totalNet, logisticsData, registration, isPeriodValid, noteType, mode])
+    }, [currentStepId, lines, totalNet, logisticsData, registration, isPeriodValid, noteType, mode, payment])
 
     const handleNext = useCallback(async () => {
         if (!validateCurrentStep()) return
@@ -408,7 +420,7 @@ export function useNoteWizardState({
         setRegistration: setRegistrationState,
 
         payment,
-        setPayment: setPaymentState,
+        setPayment,
 
         logisticsData,
         setLogisticsData,

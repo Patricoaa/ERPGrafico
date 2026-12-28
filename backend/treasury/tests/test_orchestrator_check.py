@@ -163,6 +163,26 @@ def test_orchestrator_check_outbound_creates_check(base):
     assert Check.objects.count() == initial_checks + 1
 
 
+@pytest.mark.django_db
+def test_orchestrator_check_outbound_settles_its_purchase_order(base):
+    """El cheque propio queda en la OC que paga; las fechas llegan como texto del asistente."""
+    from purchasing.models import PurchaseOrder
+
+    order = PurchaseOrder.objects.create(supplier=base["supplier"])
+    check = PaymentOrchestrator.create_movement(
+        payment_method_obj=base["pm_check"],
+        amount=Decimal("180000"),
+        movement_type=TreasuryMovement.Type.OUTBOUND,
+        partner=base["supplier"],
+        purchase_order=order,
+        check_number="CH-EMI-002",
+        check_due_date="2099-08-01",
+        created_by=base["user"],
+    )
+
+    assert check.receipt_movement.purchase_order == order
+
+
 # ── CHECK: sin banco → error ───────────────────────────────────────────
 
 

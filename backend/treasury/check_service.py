@@ -269,6 +269,7 @@ class CheckService:
                 to_account=check.issued_check_account,
                 date=timezone.localdate(),
                 partner=check.counterparty,
+                **_issued_documents(check),
                 notes=f"Reversa emisión {check.display_id} (anulación)",
             )
 
@@ -316,6 +317,7 @@ class CheckService:
                 to_account=check.issued_check_account,
                 date=timezone.localdate(),
                 partner=check.counterparty,
+                **_issued_documents(check),
                 notes=f"Reversa emisión {check.display_id} (anulación)",
                 is_pending_registration=True,
             )
@@ -346,6 +348,9 @@ class CheckService:
         issued_check_account: "TreasuryAccount | None" = None,
         checkbook: "Checkbook | None" = None,
         notes: str = "",
+        invoice_id: int | None = None,
+        sale_order_id: int | None = None,
+        purchase_order_id: int | None = None,
         created_by: "AbstractUser | None" = None,
     ) -> Check:
         """
@@ -398,6 +403,9 @@ class CheckService:
             created_by=created_by,
             partner=_obj_or_none("contacts.Contact", counterparty_id),
             notes=f"Cheque propio {check_number} girado",
+            invoice=_obj_or_none("billing.Invoice", invoice_id),
+            sale_order=_obj_or_none("sales.SaleOrder", sale_order_id),
+            purchase_order=_obj_or_none("purchasing.PurchaseOrder", purchase_order_id),
         )
 
         check = Check.objects.create(
@@ -415,6 +423,8 @@ class CheckService:
             issued_check_account=issued_check_account,
             checkbook=checkbook,
             receipt_movement=movement,
+            invoice_id=invoice_id,
+            sale_order_id=sale_order_id,
             notes=notes,
             created_by=created_by,
         )
@@ -635,6 +645,17 @@ class CheckService:
         """
         return None
 
+
+def _issued_documents(check: Check) -> dict:
+    """Documentos que saldó el cheque propio: su reversa debe reabrirlos."""
+    movement = check.receipt_movement
+    if movement is None:
+        return {}
+    return {
+        "invoice": movement.invoice,
+        "sale_order": movement.sale_order,
+        "purchase_order": movement.purchase_order,
+    }
 
 
 def _obj_or_none(model_label: str, pk: int | None):

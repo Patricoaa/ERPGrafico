@@ -36,7 +36,9 @@ class NoteWorkflowViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         try:
             updated_workflow = NoteCheckoutService.complete_workflow(
-                workflow_id=workflow.id, payment_data=serializer.validated_data.get("payment_data")
+                workflow_id=workflow.id,
+                payment_data=serializer.validated_data.get("payment_data"),
+                created_by=request.user,
             )
             return Response(NoteWorkflowSerializer(updated_workflow).data)
         except ValidationError as e:

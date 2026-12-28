@@ -183,6 +183,7 @@ export function UnifiedNoteWizard({
         handleNext,
         handleBack,
         goToStep,
+        validateCurrentStep,
         buildPayload,
         submitting,
         setSubmitting,
@@ -194,6 +195,7 @@ export function UnifiedNoteWizard({
 
     // ---- Submit ----
     const handleFinish = async () => {
+        if (!validateCurrentStep()) return
         setSubmitting(true)
         try {
             const payload = buildPayload()
@@ -391,7 +393,7 @@ export function UnifiedNoteWizard({
                         noteType={noteType}
                         itemsCount={lines.filter(l => l.noteQuantity > 0).length}
                         dteNumber={registration.documentNumber || undefined}
-                        paymentData={payment.method ? { method: String(payment.method), amount: payment.amount } : undefined}
+                        paymentData={payment.method ? { method: (payment.payments?.length ?? 0) > 1 ? 'Varios medios' : String(payment.method), amount: payment.amount } : undefined}
                         collapsed={railCollapsed}
                         onToggleCollapsed={toggleRail}
                         onStepClick={goToStep}
