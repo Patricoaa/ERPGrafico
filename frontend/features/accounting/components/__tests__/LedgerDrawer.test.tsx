@@ -8,8 +8,7 @@ vi.mock("@/features/accounting/hooks/useLedger", () => ({ useLedger: () => ({ da
 vi.mock("@/hooks/useServerDate", () => ({ useServerDate: () => ({ serverDate: new Date(2026, 10, 15) }) }))
 vi.mock("@/features/documents", async (importOriginal) => ({
     ...await importOriginal<typeof import("@/features/documents")>(),
-    DocumentPreviewModal: () => null,
-    useDocumentOutput: () => ({ preview: vi.fn(), download: vi.fn(), print: vi.fn(), previewState: {} }),
+    useDocumentOutput: () => ({ download: vi.fn(), print: vi.fn() }),
 }))
 vi.mock("@/features/accounting/components/JournalEntryDrawer", () => ({ JournalEntryDrawer: () => null }))
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: () => true }) }))

@@ -12,7 +12,7 @@ import {
 } from "@/features/_shared"
 import { Chip, IconButton, StatusBadge, DocumentDrawerShell, DocumentActionsMenu, DocumentFieldGrid, type DocumentActionItem, type DocumentField, type DocumentSheetTab, Section, FormStack } from "@/components/shared"
 import { EntitySidebar } from "@/features/comments"
-import { DocumentPreviewModal, DocumentRefLink, useDocumentOutput } from "@/features/documents"
+import { DocumentRefLink, useDocumentOutput } from "@/features/documents"
 import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
 import {
     DocumentRelationsTab,
@@ -163,35 +163,31 @@ function JournalEntryViewContent({
         : []
 
     return (
-        <>
-
-            <DocumentDrawerShell
-                open={open}
-                onOpenChange={onOpenChange}
-                embedded={embedded}
-                side={side}
-                title={identity.title}
-                subtitle={identity.subtitle}
-                icon={identity.icon}
-                headerActions={
-                    journalEntry && (
-                        <DocumentActionsMenu
-                            primary={primary ? toItem(primary) : null}
-                            actions={[...secondary.map(toItem), ...(destructive ? [toItem(destructive)] : [])]}
-                            output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
-                        />
-                    )
-                }
-                isLoading={loading || (!journalEntry && !isError)}
-                error={isError ? new Error("No se pudo cargar el asiento") : undefined}
-                loadingLabel="Cargando asiento contable"
-                tabs={tabs}
-                tab={tab}
-                onTabChange={setTab}
-                sidebar={journalEntry && !embedded ? <EntitySidebar entityType={AUDIT_TYPE} entityId={journalEntry.id} /> : undefined}
-            />
-            {outputRef && <DocumentPreviewModal {...output.previewState} title={String(displayId ?? "")} />}
-        </>
+        <DocumentDrawerShell
+            open={open}
+            onOpenChange={onOpenChange}
+            embedded={embedded}
+            side={side}
+            title={identity.title}
+            subtitle={identity.subtitle}
+            icon={identity.icon}
+            headerActions={
+                journalEntry && (
+                    <DocumentActionsMenu
+                        primary={primary ? toItem(primary) : null}
+                        actions={[...secondary.map(toItem), ...(destructive ? [toItem(destructive)] : [])]}
+                        output={{ onPrint: output.print, onDownload: output.download }}
+                    />
+                )
+            }
+            isLoading={loading || (!journalEntry && !isError)}
+            error={isError ? new Error("No se pudo cargar el asiento") : undefined}
+            loadingLabel="Cargando asiento contable"
+            tabs={tabs}
+            tab={tab}
+            onTabChange={setTab}
+            sidebar={journalEntry && !embedded ? <EntitySidebar entityType={AUDIT_TYPE} entityId={journalEntry.id} /> : undefined}
+        />
     )
 }
 

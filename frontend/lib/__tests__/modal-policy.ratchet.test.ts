@@ -46,7 +46,6 @@ const CLASSIFICATION: Record<string, Entry> = {
     "features/accounting/components/rcv/RcvImportModal.tsx": { kind: "operation", form: "import" },
     "features/billing/components/InvoiceRegistrationModal.tsx": { kind: "operation", form: "lines" },
     "features/credits/components/CreditAssignmentModal.tsx": { kind: "operation", form: "action" },
-    "features/documents/components/DocumentPreviewModal.tsx": { kind: "viewer" },
     "features/finance/bank-reconciliation/components/AutoMatchProgressModal.tsx": { kind: "viewer" },
     "features/finance/bank-reconciliation/components/ExclusionModal.tsx": { kind: "operation", form: "decision" },
     "features/finance/bank-reconciliation/components/ReconciliationPanel.tsx": { kind: "host" },

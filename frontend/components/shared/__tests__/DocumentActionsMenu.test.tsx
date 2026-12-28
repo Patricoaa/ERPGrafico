@@ -18,20 +18,20 @@ describe("DocumentActionsMenu", () => {
                     { id: "deliver", label: "Registrar despacho", onClick: vi.fn() },
                     { id: "pay", label: "Registrar pago", onClick: vi.fn(), disabled: true, disabledReason: "Sin saldo" },
                 ]}
-                output={{ onPreview: vi.fn(), onDownload: vi.fn(), onPrint: print }}
+                output={{ onDownload: vi.fn(), onPrint: print }}
             />,
         )
         open()
         const items = screen.getAllByRole("menuitem").map((el) => el.textContent)
-        expect(items).toEqual(["Registrar despacho", "Registrar pagoSin saldo", "Vista previa", "Descargar PDF", "Imprimir", "Anular orden"])
+        expect(items).toEqual(["Registrar despacho", "Registrar pagoSin saldo", "Imprimir", "Descargar PDF", "Anular orden"])
         expect(screen.getByText("Siguiente paso")).toBeInTheDocument()
 
         fireEvent.click(screen.getByText("Imprimir"))
         expect(print).toHaveBeenCalled()
     })
 
-    it("offers preview, download and print when the document has PDF output (ADR-0169)", () => {
-        const output = { onPreview: vi.fn(), onDownload: vi.fn(), onPrint: vi.fn() }
+    it("offers print and download when the document has PDF output (ADR-0258)", () => {
+        const output = { onDownload: vi.fn(), onPrint: vi.fn() }
         render(
             <DocumentActionsMenu
                 actions={[{ id: "annul", label: "Anular orden", onClick: vi.fn(), destructive: true }]}
@@ -40,7 +40,7 @@ describe("DocumentActionsMenu", () => {
         )
         open()
         const items = screen.getAllByRole("menuitem").map((el) => el.textContent)
-        expect(items).toEqual(["Vista previa", "Descargar PDF", "Imprimir", "Anular orden"])
+        expect(items).toEqual(["Imprimir", "Descargar PDF", "Anular orden"])
 
         fireEvent.click(screen.getByText("Descargar PDF"))
         expect(output.onDownload).toHaveBeenCalled()

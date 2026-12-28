@@ -28,7 +28,7 @@ import { Collection, useEntityCollection } from '@/components/entity-view'
 import { outsourcedPurchaseEntity, outsourcedPurchaseViews, toOutsourcedPurchaseLines } from '../entity-view/outsourcedPurchase.entity'
 import { useAuth } from '@/contexts/AuthContext'
 import { useOnEntityStackClose } from '@/hooks/useOnEntityStackClose'
-import { DocumentPreviewModal, DocumentRelationsTab, useDocumentOutput, useDocumentRelations, relationsTotal } from '@/features/documents'
+import { DocumentRelationsTab, useDocumentOutput, useDocumentRelations, relationsTotal } from '@/features/documents'
 import { useWorkOrderMutations, productionApi } from '../hooks'
 import { completeTask } from '@/features/workflow'
 
@@ -713,7 +713,7 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
 
                   return items
                 })()}
-                output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
+                output={{ onPrint: output.print, onDownload: output.download }}
               />
             </div>
           ) : undefined
@@ -1194,9 +1194,6 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
           ))}
         </div>
       </BaseModal>
-      {outputRef && order && (
-        <DocumentPreviewModal {...output.previewState} title={formatEntityDisplay('production.workorder', order as unknown as Record<string, unknown>)} />
-      )}
     </>
   )
 }

@@ -20,7 +20,6 @@ import { canDeleteStatement, canReconcileStatement, deleteBlockedReason } from "
 import { useDeleteStatementMutation, useDownloadStatementFile } from "@/hooks/useStatementFileActions"
 import { useDrawerIdentity } from "@/features/_shared"
 import {
-    DocumentPreviewModal,
     useDocumentOutput,
     DocumentRelationsTab,
     useDocumentRelations, relationsTotal,
@@ -152,7 +151,7 @@ export function BankStatementSheet({ id, open, onOpenChange, embedded = false, o
                     <DocumentActionsMenu
                         primary={canReconcile ? actions.find((a) => a.id === "reconcile") ?? null : null}
                         actions={actions}
-                        output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
+                        output={{ onPrint: output.print, onDownload: output.download }}
                     />
                     </>
                 )}
@@ -186,7 +185,6 @@ export function BankStatementSheet({ id, open, onOpenChange, embedded = false, o
                 variant="destructive"
                 confirmText="Eliminar"
             />
-            {outputRef && <DocumentPreviewModal {...output.previewState} title={String(displayId)} />}
         </>
     )
 }

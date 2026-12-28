@@ -13,8 +13,7 @@ vi.mock("@/features/comments", async (importOriginal) => ({
 }))
 vi.mock("@/features/documents", async (importOriginal) => ({
     ...await importOriginal<typeof import("@/features/documents")>(),
-    useDocumentOutput: () => ({ preview: vi.fn(), download: vi.fn(), print: vi.fn(), previewState: {} }),
-    DocumentPreviewModal: () => null,
+    useDocumentOutput: () => ({ download: vi.fn(), print: vi.fn() }),
 }))
 vi.mock("@/hooks/useVatRate", () => ({ useVatRate: () => ({ multiplier: 1.19, rate: 19 }) }))
 vi.mock("../../hooks", async (importOriginal) => ({

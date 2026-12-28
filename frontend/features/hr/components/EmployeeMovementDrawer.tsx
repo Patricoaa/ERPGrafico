@@ -12,7 +12,7 @@ import { employeeSelectOptions } from "../employeeOptions"
 import { employeeMovementFormSchema, type EmployeeMovementFormValues } from "../schemas/employeeMovement.schema"
 import { LoanScheduleTable } from "./LoanScheduleTable"
 import type { Employee, EmployeeMovement, LoanSchedulePreviewRow } from "@/types/hr"
-import { DocumentPreviewModal, DocumentRelationsTab, useDocumentOutput, useDocumentRelations, relationsTotal } from "@/features/documents"
+import { DocumentRelationsTab, useDocumentOutput, useDocumentRelations, relationsTotal } from "@/features/documents"
 import { Form, FormField } from "@/components/ui/form"
 import { Button } from "@/components/ui/button"
 import { LabeledInput, LabeledSelect, PeriodValidationDateInput, FormStack, FormGrid } from "@/components/shared"
@@ -248,33 +248,30 @@ export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees
     }
 
     return (
-        <>
-            <EntityDrawer
-                archetype="master"
-                size="medium"
-                label="hr.employeemovement"
-                record={movement}
-                recordPending={recordPending}
-                open={open}
-                onOpenChange={onOpenChange}
-                output={outputRef ? { onPreview: output.preview, onDownload: output.download, onPrint: output.print } : undefined}
-                form={{ id: formId, pending: saving, fields: FIELDS }}
-            >
-                {(ctx) => movement ? (
-                    <EntityDrawer.Tabs
-                        tabs={[
-                            // forceMount: the footer submits the form from any tab.
-                            { value: "details", label: "Datos", icon: FileText, form: true, forceMount: true, content: renderFields(ctx) },
-                            {
-                                ...relationsTab("hr.employeemovement", movement.id),
-                                badge: relationsTotal(relations),
-                                content: <DocumentRelationsTab label="hr.employeemovement" id={movement.id} sectionActions={{}} rowActions={() => []} />,
-                            },
-                        ]}
-                    />
-                ) : renderFields(ctx)}
-            </EntityDrawer>
-            {outputRef && movement && <DocumentPreviewModal {...output.previewState} title={movement.display_id ?? ""} />}
-        </>
+        <EntityDrawer
+            archetype="master"
+            size="medium"
+            label="hr.employeemovement"
+            record={movement}
+            recordPending={recordPending}
+            open={open}
+            onOpenChange={onOpenChange}
+            output={outputRef ? { onPrint: output.print, onDownload: output.download } : undefined}
+            form={{ id: formId, pending: saving, fields: FIELDS }}
+        >
+            {(ctx) => movement ? (
+                <EntityDrawer.Tabs
+                    tabs={[
+                        // forceMount: the footer submits the form from any tab.
+                        { value: "details", label: "Datos", icon: FileText, form: true, forceMount: true, content: renderFields(ctx) },
+                        {
+                            ...relationsTab("hr.employeemovement", movement.id),
+                            badge: relationsTotal(relations),
+                            content: <DocumentRelationsTab label="hr.employeemovement" id={movement.id} sectionActions={{}} rowActions={() => []} />,
+                        },
+                    ]}
+                />
+            ) : renderFields(ctx)}
+        </EntityDrawer>
     )
 }

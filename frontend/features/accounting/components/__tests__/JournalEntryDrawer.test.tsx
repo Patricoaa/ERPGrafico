@@ -20,8 +20,7 @@ vi.mock("@/hooks/useServerDate", () => ({ useServerDate: () => ({ serverDate: ne
 vi.mock("../AccountingLinesTable", () => ({ AccountingLinesTable: () => <div data-testid="lines" /> }))
 vi.mock("@/features/documents", async (importOriginal) => ({
     ...await importOriginal<typeof import("@/features/documents")>(),
-    DocumentPreviewModal: () => null,
-    useDocumentOutput: () => ({ preview: vi.fn(), download: vi.fn(), print: vi.fn(), previewState: {} }),
+    useDocumentOutput: () => ({ download: vi.fn(), print: vi.fn() }),
 }))
 vi.mock("@/components/providers/GlobalModalProvider", async (importOriginal) => ({
     ...await importOriginal<typeof import("@/components/providers/GlobalModalProvider")>(),

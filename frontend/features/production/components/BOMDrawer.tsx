@@ -13,7 +13,7 @@ import {
 import { TableBody, TableCell, TableRow } from "@/components/ui/table"
 import { Trash2, Workflow, Box, CheckCircle2, Truck, Package } from "lucide-react"
 import { EntityDrawer } from "@/features/_shared"
-import { DocumentPreviewModal, useDocumentOutput } from "@/features/documents"
+import { useDocumentOutput } from "@/features/documents"
 import { ProductSelector } from "@/components/selectors/ProductSelector"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
 import { UoMSelector } from "@/components/selectors/UoMSelector"
@@ -839,44 +839,41 @@ export function BOMDrawer({
     )
 
     return (
-        <>
-            {outputRef && <DocumentPreviewModal {...output.previewState} title={`${getDomainConceptCode('ldm')}-${outputRef.id}`} />}
-            <EntityDrawer
-                archetype="catalog"
-                label="production.bom"
-                size="complex"
-                record={bomToEdit}
-                open={open}
-                onOpenChange={onOpenChange}
-                output={outputRef ? { onPreview: output.preview, onDownload: output.download, onPrint: output.print } : undefined}
-                form={{
-                    id: formId,
-                    pending: form.formState.isSubmitting,
-                    submitLabel: bomToEdit ? "Guardar Cambios" : `Crear ${getDomainConceptLabel('ldm')}`,
-                    footerStart: (
-                            <dl className="flex items-center gap-6">
-                            <div className="flex flex-col gap-0.5">
-                                <dt className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Costo total {getDomainConceptLabel('ldm')}</dt>
-                                <dd><DataCell.Currency value={costs.total} weight="medium" className="w-auto justify-start text-sm" /></dd>
-                            </div>
-                            <div className="flex flex-col gap-0.5">
-                                <dt className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">
-                                    Costo por {yieldUomName ? yieldUomName.toLowerCase() : "unidad de rendimiento"}
-                                </dt>
-                                <dd className="flex items-baseline gap-1.5">
-                                    <DataCell.Currency value={costs.perYieldUnit} weight="bold" className="w-auto justify-start text-sm" />
-                                    {yieldQuantity !== 1 && yieldQuantity > 0 && (
-                                        <span className="text-xs text-muted-foreground">rinde {formatQuantity(yieldQuantity)}</span>
-                                    )}
-                                </dd>
-                            </div>
-                        </dl>
-                    ),
-                }}
-                identityOptions={{ overrideSubtitle }}
-            >
-                {(ctx) => renderForm(ctx.readOnly)}
-            </EntityDrawer>
-        </>
+        <EntityDrawer
+            archetype="catalog"
+            label="production.bom"
+            size="complex"
+            record={bomToEdit}
+            open={open}
+            onOpenChange={onOpenChange}
+            output={outputRef ? { onPrint: output.print, onDownload: output.download } : undefined}
+            form={{
+                id: formId,
+                pending: form.formState.isSubmitting,
+                submitLabel: bomToEdit ? "Guardar Cambios" : `Crear ${getDomainConceptLabel('ldm')}`,
+                footerStart: (
+                        <dl className="flex items-center gap-6">
+                        <div className="flex flex-col gap-0.5">
+                            <dt className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">Costo total {getDomainConceptLabel('ldm')}</dt>
+                            <dd><DataCell.Currency value={costs.total} weight="medium" className="w-auto justify-start text-sm" /></dd>
+                        </div>
+                        <div className="flex flex-col gap-0.5">
+                            <dt className="text-3xs font-bold uppercase tracking-widest text-muted-foreground">
+                                Costo por {yieldUomName ? yieldUomName.toLowerCase() : "unidad de rendimiento"}
+                            </dt>
+                            <dd className="flex items-baseline gap-1.5">
+                                <DataCell.Currency value={costs.perYieldUnit} weight="bold" className="w-auto justify-start text-sm" />
+                                {yieldQuantity !== 1 && yieldQuantity > 0 && (
+                                    <span className="text-xs text-muted-foreground">rinde {formatQuantity(yieldQuantity)}</span>
+                                )}
+                            </dd>
+                        </div>
+                    </dl>
+                ),
+            }}
+            identityOptions={{ overrideSubtitle }}
+        >
+            {(ctx) => renderForm(ctx.readOnly)}
+        </EntityDrawer>
     )
 }

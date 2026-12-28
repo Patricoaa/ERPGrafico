@@ -15,7 +15,6 @@ import {
 import { EntitySidebar } from "@/features/comments"
 import { useDrawerIdentity } from "@/features/_shared"
 import {
-    DocumentPreviewModal,
     DocumentRelationsTab,
     resolveRegistryActions,
     useDocumentOutput,
@@ -152,7 +151,6 @@ export function InvoiceSheet({ id, open, onOpenChange, embedded = false, posSess
 
     return (
         <>
-            {invoice && <DocumentPreviewModal {...output.previewState} title={String(displayId ?? "")} />}
 
             <DocumentDrawerShell
                 open={open}
@@ -169,7 +167,7 @@ export function InvoiceSheet({ id, open, onOpenChange, embedded = false, posSess
                             <DocumentActionsMenu
                                 primary={primary ? toItem(primary) : null}
                                 actions={[...resolved.map(toItem), ...related.invoiceActions({ id: invoice.id, status: invoice.status })]}
-                                output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
+                                output={{ onPrint: output.print, onDownload: output.download }}
                             />
                         )}
                     </>

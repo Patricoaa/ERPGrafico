@@ -6,7 +6,7 @@ import { useServerDate } from "@/hooks/useServerDate"
 import { Book } from "lucide-react"
 import { EntityDrawer } from "@/features/_shared"
 import { IconButton, PeriodPicker } from '@/components/shared'
-import { DocumentPreviewModal, useDocumentOutput } from '@/features/documents'
+import { useDocumentOutput } from '@/features/documents'
 import { datesOf, periodOf, presetsOf, REPORT_PERIOD_PRESETS } from '@/lib/date-presets'
 import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
 
@@ -131,7 +131,7 @@ export function LedgerDrawer({ accountId, accountName, accountCode, trigger, noT
                 showOverlay
                 isLoading={(isLoading || !dateRange) && !data}
                 error={error}
-                output={outputRef && data ? { onPreview: output.preview, onDownload: output.download, onPrint: output.print } : undefined}
+                output={outputRef && data ? { onPrint: output.print, onDownload: output.download } : undefined}
             >
                 {open && dateRange && (
                     <LedgerContent
@@ -141,7 +141,6 @@ export function LedgerDrawer({ accountId, accountName, accountCode, trigger, noT
                     />
                 )}
             </EntityDrawer>
-            {outputRef && <DocumentPreviewModal {...output.previewState} title={`Libro mayor ${accountCode ?? ""}`.trim()} />}
         </>
     )
 }
