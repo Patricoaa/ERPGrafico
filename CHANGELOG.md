@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.391](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.390...v0.4.391) (2026-12-28)
+
+
+### 📚 Documentation
+
+* **notas:** diseño del modal de NC/ND y filtro de documentos del SII ([ef05e01](https://github.com/Patricoaa/ERPGrafico/commit/ef05e013da2962ed985ad5e808e2fa3c9df9d046))
+* **notas:** plan del modal de NC/ND y filtro del SII ([26cae29](https://github.com/Patricoaa/ERPGrafico/commit/26cae29a8c685a70871e3efad19fd96560a97653))
+
+
+### ✨ Features
+
+* **notas:** el asistente de NC/ND es un modal como el de compra ([0f75c4b](https://github.com/Patricoaa/ERPGrafico/commit/0f75c4bb14c62c51c897f104494531c6107b4262))
+* **notas:** la nota se abre como modal, sin pestaña ([7302421](https://github.com/Patricoaa/ERPGrafico/commit/73024215aa8ef94bc2109c89d9303114d1127c4e))
+
+
+### 🐛 Bug Fixes
+
+* **notas:** buscar en el SII por tipo y sentido de la nota ([95bd3d8](https://github.com/Patricoaa/ERPGrafico/commit/95bd3d8149346e859aa9454c60cfdaa22dc67d36))
+* **notas:** no ofrecer en compras pagos que la nota no registra ([0db1895](https://github.com/Patricoaa/ERPGrafico/commit/0db1895f5b6d160a3adcf08ecb96f1828eedb423))
+* **notas:** vincular la nota al documento del SII elegido ([f795274](https://github.com/Patricoaa/ERPGrafico/commit/f7952741e9c6d23d4e28e1f9c679bf0921d9f592))
+
 ### [0.4.390](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.389...v0.4.390) (2026-12-27)
 
 
