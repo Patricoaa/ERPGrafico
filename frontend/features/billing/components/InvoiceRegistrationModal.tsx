@@ -25,8 +25,8 @@ import { useServerDate } from "@/hooks/useServerDate"
 import { useConfirmInvoice } from "../hooks/useConfirmInvoice"
 import { PURCHASING_ROOT_KEY, SALES_ROOT_KEY } from "@/lib/query-roots"
 import { DOCUMENTS_KEYS } from "@/features/documents"
-import { fiscalMatchApi } from "@/features/tax"
-import { type DteClass, type FiscalMatchContext, getDteSiiCode, isDteClassAutoIssued } from "@/lib/dte"
+import { type DteClass, type FiscalMatchContext, getDteSiiCode, isDteClassAutoIssued, siiRegistrationError } from "@/lib/dte"
+import { warnIfFiscalLinkFailed } from "@/lib/fiscal-link"
 import { invoiceRegistrationSchema, type InvoiceRegistrationFormValues, quantityKey } from "../schema"
 import { useInvoiceableLines, useCreateInvoiceFromLines } from "../hooks/useInvoiceFromLines"
 import { INVOICES_KEYS } from "../hooks/queryKeys"
@@ -70,6 +70,8 @@ export function InvoiceRegistrationModal({
     const [isPeriodValid, setIsPeriodValid] = useState(true)
     const [submitting, setSubmitting] = useState(false)
     const [pickedFiscalMatchId, setPickedFiscalMatchId] = useState<number | null>(null)
+    const [pickedFiscalMatchDate, setPickedFiscalMatchDate] = useState<string | null>(null)
+    const direction = side === "purchase" ? "purchase" : "sale"
 
     const isCompletingDraft = initialDraftId !== undefined
 
@@ -154,20 +156,28 @@ export function InvoiceRegistrationModal({
     const createInvoice = useCreateInvoiceFromLines()
     const { confirmInvoice } = useConfirmInvoice()
 
-    const fiscalMatchContext = useMemo<FiscalMatchContext>(() => {
-        const code = getDteSiiCode(dteType as DteClass)
+    const fiscalMatchContext = useMemo((): FiscalMatchContext => {
         return {
-            direction: side === "purchase" ? "purchase" : "sale",
-            sii_code: code ?? undefined,
+            sii_code: getDteSiiCode(dteType as DteClass),
             counterparty_rut: counterpartyRut || undefined,
         }
-    }, [dteType, side, counterpartyRut])
+    }, [dteType, counterpartyRut])
 
     const handleSubmit = async () => {
         const currentFolio = form.getValues("folio")
         const currentIssueDate = form.getValues("issueDate")
         const currentAtt = form.getValues("attachment")
         const quantities = form.getValues("quantities")
+
+        const siiError = siiRegistrationError(
+            { dteClass: dteType as DteClass, isPending: !!isPending, pickedFiscalMatchId },
+            direction,
+            isPeriodValid,
+        )
+        if (siiError) {
+            toast.error(siiError)
+            return
+        }
 
         if (!isPending && !pickedFiscalMatchId) {
             if (!currentFolio) {
@@ -222,20 +232,15 @@ export function InvoiceRegistrationModal({
                 draftIdRef.current = invoiceId
             }
 
-            if (pickedFiscalMatchId) {
-                await fiscalMatchApi.apply(
-                    pickedFiscalMatchId,
-                    [{ op: "link", part: "erp", id: invoiceId }],
-                    generateUuidV4()
-                )
-            }
-
+            let response: unknown = null
             if (!isPending) {
                 const fd = new FormData()
                 fd.append("number", currentFolio)
                 fd.append("date", currentIssueDate)
                 if (currentAtt) fd.append("document_attachment", currentAtt)
-                await confirmInvoice({ id: invoiceId, formData: fd })
+                // El servidor confirma y luego vincula: un borrador no entra al cuadre.
+                if (pickedFiscalMatchId) fd.append("fiscal_match_id", String(pickedFiscalMatchId))
+                response = await confirmInvoice({ id: invoiceId, formData: fd })
             } else {
                 invalidateCrossFeature(queryClient, [INVOICES_KEYS.all, SALES_ROOT_KEY, PURCHASING_ROOT_KEY, DOCUMENTS_KEYS.all])
             }
@@ -243,6 +248,7 @@ export function InvoiceRegistrationModal({
             draftIdRef.current = null
             idempotencyKeyRef.current = generateUuidV4()
             toast.success(isPending ? "Documento registrado como pendiente" : "Documento registrado correctamente")
+            warnIfFiscalLinkFailed(response)
             onOpenChange(false)
             onSuccess?.()
         } catch (error: unknown) {
@@ -295,11 +301,11 @@ export function InvoiceRegistrationModal({
                                 setPickedFiscalMatchId(null)
                             }}
                             options={ALLOWED_DTE[side]}
-                            direction={side === "purchase" ? "purchase" : "sale"}
+                            direction={direction}
                             variant="select"
                         />
                     )}
-                    {!isDteClassAutoIssued(dteType as DteClass, side === "purchase" ? "purchase" : "sale") && (
+                    {!isDteClassAutoIssued(dteType as DteClass, direction) && (
                         <DteEmitLaterSwitch
                             isPending={isPending}
                             onChange={(pending) => {
@@ -312,7 +318,7 @@ export function InvoiceRegistrationModal({
                                     setIsPeriodValid(true)
                                 }
                             }}
-                            direction={side === "purchase" ? "purchase" : "sale"}
+                            direction={direction}
                         />
                     )}
                     <DteRegistrationPanel
@@ -323,6 +329,7 @@ export function InvoiceRegistrationModal({
                             issueDate: issueDateVal || "",
                             attachment: attachment || null,
                             pickedFiscalMatchId: pickedFiscalMatchId,
+                            pickedFiscalMatchDate,
                         }}
                         onChange={(next) => {
                             if (!isCompletingDraft) {
@@ -333,10 +340,10 @@ export function InvoiceRegistrationModal({
                             form.setValue("issueDate", next.issueDate)
                             form.setValue("attachment", next.attachment)
                             setPickedFiscalMatchId(next.pickedFiscalMatchId ?? null)
+                            setPickedFiscalMatchDate(next.pickedFiscalMatchDate ?? null)
                         }}
-                        direction={side === "purchase" ? "purchase" : "sale"}
+                        direction={direction}
                         fiscalMatchContext={fiscalMatchContext}
-                        invoiceId={initialDraftId}
                         onFolioValidityChange={setIsFolioValid}
                         onPeriodValidityChange={setIsPeriodValid}
                         contactId={partnerId ?? undefined}

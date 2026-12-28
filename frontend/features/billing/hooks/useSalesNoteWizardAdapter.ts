@@ -1,6 +1,7 @@
 "use client"
 
 import { useCallback } from 'react'
+import { warnIfFiscalLinkFailed } from '@/lib/fiscal-link'
 import type { NoteWizardPayload, NoteWizardSourceDocument } from '@/features/notes'
 import { billingApi } from '../api/billingApi'
 import { buildSalesNoteFormData, parseSalesNoteSource } from '../utils/salesNoteAdapter'
@@ -20,7 +21,7 @@ export function useSalesNoteWizardAdapter(invoiceId: number | null | undefined) 
 
     const onSubmit = useCallback(async (payload: NoteWizardPayload): Promise<void> => {
         if (!invoiceId) throw new Error('No hay una factura origen válida para emitir la nota.')
-        await checkout(buildSalesNoteFormData(invoiceId, payload))
+        warnIfFiscalLinkFailed(await checkout(buildSalesNoteFormData(invoiceId, payload)))
     }, [invoiceId, checkout])
 
     return { fetchSource, onSubmit }

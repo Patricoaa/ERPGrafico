@@ -17,7 +17,7 @@ from purchasing.return_services import PurchaseReturnService
 from purchasing.services import PurchasingService
 from sales.return_services import ReturnService as SalesReturnService
 from sales.services import SalesService
-from tax.services import TaxPeriodService
+from tax.services import AccountingPeriodService, TaxPeriodService
 from treasury.models import TreasuryAccount
 
 
@@ -1083,11 +1083,19 @@ class NoteCheckoutService:
         if corrected_invoice.status != Invoice.Status.POSTED:
             raise ValidationError("Solo se pueden crear notas desde facturas Publicadas o Pagadas.")
 
+        from tax.fiscal_match.services import link_picked_group, picked_document_date
+
+        doc_date = (
+            picked_document_date(registration_data.get("fiscal_match_id"))
+            or registration_data.get("document_date")
+            or timezone.localdate()
+        )
+
         # 2. Initialize Invoice (Draft)
         invoice = Invoice.objects.create(
             dte_type=note_type,
             status=Invoice.Status.DRAFT,
-            date=registration_data.get("document_date") or timezone.localdate(),
+            date=doc_date,
             sale_order=corrected_invoice.sale_order,
             purchase_order=corrected_invoice.purchase_order,
             contact=corrected_invoice.contact,
@@ -1374,7 +1382,6 @@ class NoteCheckoutService:
 
         # 6. document Registration (DTE & Accounting)
         doc_number = registration_data.get("document_number")
-        doc_date = registration_data.get("document_date") or timezone.localdate()
         val_is_pending = registration_data.get("is_pending", False)
 
         from .services import BillingService
@@ -1392,6 +1399,11 @@ class NoteCheckoutService:
             raise ValidationError(
                 f"No se puede registrar el documento con fecha {doc_date}. "
                 f"El periodo tributario correspondiente ya se encuentra CERRADO."
+            )
+        if AccountingPeriodService.is_period_closed(doc_date):
+            raise ValidationError(
+                f"No se puede registrar el documento con fecha {doc_date}. "
+                f"El periodo CONTABLE correspondiente ya se encuentra CERRADO."
             )
 
         invoice.number = doc_number
@@ -1426,14 +1438,13 @@ class NoteCheckoutService:
             NoteCheckoutService.process_payment(workflow.id, payment_data)
 
         # 8. Unir la nota al documento del SII elegido en el paso de registro
-        from tax.fiscal_match.services import link_picked_group
-
         link_picked_group(registration_data.get("fiscal_match_id"), invoice)
 
         # Reload workflow in case it was modified by process_payment
         workflow.refresh_from_db()
         workflow.current_stage = NoteWorkflow.Stage.COMPLETED
         workflow.save()
+        workflow.fiscal_link_failed = invoice.fiscal_link_failed
 
         # Trigger production for Debit Notes
         NoteCheckoutService._trigger_production_for_debit_note(workflow, files_by_line)

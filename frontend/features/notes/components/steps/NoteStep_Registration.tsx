@@ -79,6 +79,7 @@ export function NoteRegistrationStep({
                     issueDate: data.documentDate || "",
                     attachment: data.attachment || null,
                     pickedFiscalMatchId: data.pickedFiscalMatchId ?? null,
+                    pickedFiscalMatchDate: data.pickedFiscalMatchDate ?? null,
                 }}
                 onChange={(next) => {
                     setData((prev) => ({
@@ -88,6 +89,7 @@ export function NoteRegistrationStep({
                         documentDate: next.issueDate,
                         attachment: next.attachment,
                         pickedFiscalMatchId: next.pickedFiscalMatchId ?? null,
+                        pickedFiscalMatchDate: next.pickedFiscalMatchDate ?? null,
                     }))
                 }}
                 direction={direction}

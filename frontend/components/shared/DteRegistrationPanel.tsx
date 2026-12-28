@@ -1,18 +1,22 @@
 "use client"
 
 import dynamic from "next/dynamic"
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { CheckCircle2, FileEdit, Landmark } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Banner } from "./Banner"
 import { DteFolioFields } from "./DteFolioFields"
+import { usePeriodValidation } from "@/hooks/usePeriodValidation"
+import { formatPlainDate } from "@/lib/utils"
 import {
+    allowsManualDte,
     getDteSiiCode,
     isDteClassAutoIssued,
     type DteDirection,
     type DteRegistrationData,
     type FiscalMatchContext,
 } from "@/lib/dte"
-import type { FiscalMatchPickerPanelProps } from "@/features/tax"
+import type { FiscalMatchPickerPanelProps, FiscalMatchSearchItem } from "@/features/tax"
 import { Button } from "@/components/ui/button"
 
 const FiscalMatchPickerPanel = dynamic<FiscalMatchPickerPanelProps>(
@@ -36,6 +40,31 @@ export interface DteRegistrationPanelProps {
     className?: string
 }
 
+/** Revisa el período de la fecha del documento del SII: en uno cerrado no se puede registrar. */
+function SiiDatePeriodCheck({ date, onValidityChange }: { date: string; onValidityChange?: (valid: boolean) => void }) {
+    const { validatePeriodImmediate, isClosed, message } = usePeriodValidation()
+    const onValidityChangeRef = useRef(onValidityChange)
+    useEffect(() => {
+        onValidityChangeRef.current = onValidityChange
+    })
+
+    useEffect(() => {
+        void validatePeriodImmediate(date, "both")
+    }, [date, validatePeriodImmediate])
+
+    useEffect(() => {
+        onValidityChangeRef.current?.(!isClosed)
+        return () => onValidityChangeRef.current?.(true)
+    }, [isClosed])
+
+    if (!isClosed) return null
+    return (
+        <Banner tone="destructive">
+            No se puede registrar con fecha {formatPlainDate(date)}. {message}
+        </Banner>
+    )
+}
+
 export function DteRegistrationPanel({
     data,
     onChange,
@@ -56,11 +85,12 @@ export function DteRegistrationPanel({
 
     const [activeTab, setActiveTab] = useState<"rcv" | "manual">(defaultMode ?? "rcv")
 
-    const handleAssignMatch = (matchId: number, folio: string) => {
+    const handleAssignMatch = (matchId: number, folio: string, item?: FiscalMatchSearchItem) => {
         onChange({
             ...data,
             pickedFiscalMatchId: matchId,
             pickedFiscalMatchFolio: folio,
+            pickedFiscalMatchDate: item?.date ?? null,
             folio: folio || data.folio,
             isPending: false,
         })
@@ -81,12 +111,14 @@ export function DteRegistrationPanel({
     if (data.isPending) return null
 
     const assignedBadge = data.pickedFiscalMatchId && (
+        <div className="space-y-2">
         <div className="rounded-md border border-primary/20 bg-primary/5 p-3 flex items-center justify-between text-xs">
             <div className="flex items-center gap-2 text-primary font-medium">
                 <CheckCircle2 className="size-4" />
                 <span>
                     Asignado al grupo de cuadre #{data.pickedFiscalMatchId} (Folio SII:{" "}
-                    {data.pickedFiscalMatchFolio || data.folio})
+                    {data.pickedFiscalMatchFolio || data.folio}
+                    {data.pickedFiscalMatchDate && `, emitido el ${formatPlainDate(data.pickedFiscalMatchDate)}`})
                 </span>
             </div>
             <Button variant="unstyled"
@@ -96,12 +128,17 @@ export function DteRegistrationPanel({
                         ...data,
                         pickedFiscalMatchId: null,
                         pickedFiscalMatchFolio: null,
+                        pickedFiscalMatchDate: null,
                     })
                 }}
                 className="text-muted-foreground hover:text-foreground underline underline-offset-2"
             >
                 Desvincular
             </Button>
+        </div>
+        {data.pickedFiscalMatchDate && (
+            <SiiDatePeriodCheck date={data.pickedFiscalMatchDate} onValidityChange={onPeriodValidityChange} />
+        )}
         </div>
     )
 
@@ -116,6 +153,7 @@ export function DteRegistrationPanel({
                             folio: val,
                             pickedFiscalMatchId: null,
                             pickedFiscalMatchFolio: null,
+                            pickedFiscalMatchDate: null,
                         })
                     }}
                     onFolioValidityChange={onFolioValidityChange}
@@ -160,10 +198,7 @@ export function DteRegistrationPanel({
         />
     )
 
-    // Only purchase boletas may be registered manually; everything else goes straight to the SII/RCV picker.
-    const allowsManual = direction === "purchase" && (data.dteClass === "BOLETA" || data.dteClass === "BOLETA_EXENTA")
-
-    if (!allowsManual) {
+    if (!allowsManualDte(data.dteClass, direction)) {
         return (
             <div className={className ?? "space-y-4"}>
                 {assignedBadge}

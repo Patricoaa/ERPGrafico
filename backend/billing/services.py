@@ -932,7 +932,11 @@ class BillingService:
         """
         from inventory.models import Warehouse
         from sales.serializers import CreateSaleOrderSerializer
+        from tax.fiscal_match.services import link_picked_group, picked_document_date
         from treasury.services import TreasuryService
+
+        sii_date = picked_document_date(fiscal_match_id)
+        document_date = sii_date or document_date
 
         # 0. Quien cobra debe pertenecer a la caja indicada (#578)
         if pos_session_id:
@@ -1368,9 +1372,12 @@ class BillingService:
             invoice_by_payment = checkout_docs.invoice_by_payment(plans, documents)
 
         # 4. Create Payment(s)
-        movement_date = (
-            invoice.date if invoice is not None else (document_date or timezone.localdate())
-        )
+        if sii_date:
+            movement_date = timezone.localdate()  # se cobra hoy, no el día de la emisión
+        else:
+            movement_date = (
+                invoice.date if invoice is not None else (document_date or timezone.localdate())
+            )
 
         # Determine which payment allocations to process
         use_multi_payment = payments and isinstance(payments, list) and len(payments) > 0
@@ -1601,24 +1608,27 @@ class BillingService:
 
         # 7. Asignar FiscalMatch si se indicó en checkout
         if invoice:
-            from tax.fiscal_match.services import link_picked_group
-
             link_picked_group(fiscal_match_id, invoice)
 
         return invoice
 
     @staticmethod
     @transaction.atomic
-    def confirm_invoice(invoice: Invoice, number: str, document_attachment=None, date=None):
+    def confirm_invoice(
+        invoice: Invoice, number: str, document_attachment=None, date=None, fiscal_match_id=None
+    ):
         """
         Finalizes a DRAFT or PAID-without-folio invoice, adding folio and separating VAT.
         Works for Sale Orders, Purchase Orders and Service Obligations.
+        ``fiscal_match_id`` is the SII document picked for it: it sets the date and gets linked.
         """
         from django.utils.dateparse import parse_date
 
         from billing.dte_policy import validate_configured_dte_type
+        from tax.fiscal_match.services import link_picked_group, picked_document_date
         from tax.services import AccountingPeriodService
 
+        date = picked_document_date(fiscal_match_id) or date
         target_date = date
         if isinstance(target_date, str):
             target_date = parse_date(target_date)
@@ -1713,6 +1723,9 @@ class BillingService:
 
         if invoice.order:
             WorkflowService.sync_hub_tasks(invoice.order)
+
+        # Va al final: un borrador no entra al cuadre.
+        link_picked_group(fiscal_match_id, invoice)
 
         return invoice
 

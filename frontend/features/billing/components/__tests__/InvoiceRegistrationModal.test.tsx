@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { vi, describe, it, expect, beforeEach } from "vitest"
 import React from "react"
+import { toast } from "sonner"
 
 import { InvoiceRegistrationModal } from "../InvoiceRegistrationModal"
 import { ATTACHMENT_REQUIRED_DTE } from "../../schema"
@@ -28,8 +29,8 @@ vi.mock("@/hooks/useFolioValidation", () => ({
 // The SII/RCV picker is a heavy, lazy feature panel; a stub lets the tests pick a fiscal match.
 vi.mock("@/features/tax", async (importOriginal) => ({
     ...(await importOriginal<typeof import("@/features/tax")>()),
-    FiscalMatchPickerPanel: ({ onAssign }: { onAssign: (matchId: number, folio: string) => void }) => (
-        <button type="button" onClick={() => onAssign(9, "12345")}>Asignar documento RCV</button>
+    FiscalMatchPickerPanel: ({ onAssign, invoiceId }: { onAssign: (matchId: number, folio: string) => void; invoiceId?: number | null }) => (
+        <button type="button" data-invoice={invoiceId ?? ""} onClick={() => onAssign(9, "12345")}>Asignar documento RCV</button>
     ),
 }))
 
@@ -122,11 +123,10 @@ describe("InvoiceRegistrationModal", () => {
         expect(screen.getByRole("button", { name: /registrar documento/i })).not.toBeDisabled()
     })
 
-    it("registers from the RCV: from-lines, links the fiscal match, confirms with the SII folio", async () => {
+    it("registers from the RCV: from-lines, then confirms and links in one request", async () => {
         getMock.mockResolvedValue({ data: ORDERS })
         postMock
             .mockResolvedValueOnce({ data: { id: 55, display_id: "OC-FACV-55" } })   // from-lines
-            .mockResolvedValueOnce({ data: { id: 9 } })                              // fiscal match apply
             .mockResolvedValueOnce({ data: { id: 55, display_id: "OC-FACV-55" } })   // confirm
         const onSuccess = vi.fn()
         wrap(<InvoiceRegistrationModal open onOpenChange={vi.fn()} side="purchase" orderId={7} partnerId={20} onSuccess={onSuccess} defaultMode="manual" />)
@@ -134,14 +134,28 @@ describe("InvoiceRegistrationModal", () => {
 
         await userEvent.click(screen.getByRole("button", { name: /registrar documento/i }))
 
-        await waitFor(() => {
-            expect(postMock).toHaveBeenCalledTimes(3)
-            expect(postMock.mock.calls[0][0]).toBe("/billing/invoices/from-lines/")
-            expect(postMock.mock.calls[1][0]).toMatch(/\/9\/apply\/$/)
-            expect(postMock.mock.calls[2][0]).toBe("/billing/invoices/55/confirm/")
-            expect((postMock.mock.calls[2][1] as FormData).get("number")).toBe("12345")
-            expect(onSuccess).toHaveBeenCalled()
-        })
+        await waitFor(() => expect(onSuccess).toHaveBeenCalled())
+        expect(postMock.mock.calls.map((call) => call[0] as string)).toEqual([
+            "/billing/invoices/from-lines/",
+            "/billing/invoices/55/confirm/",
+        ])
+        const body = postMock.mock.calls[1][1] as FormData
+        expect(body.get("number")).toBe("12345")
+        expect(body.get("fiscal_match_id")).toBe("9")
+    })
+
+    it("completing a draft picks from the SII without linking it before confirming", async () => {
+        postMock.mockResolvedValue({ data: { id: 70, fiscal_link_failed: true } })
+        const warn = vi.spyOn(toast, "warning")
+        wrap(<InvoiceRegistrationModal open onOpenChange={vi.fn()} side="sale" orderId={7} initialDraftId={70} initialDteType="FACTURA" />)
+        const picker = await screen.findByRole("button", { name: /asignar documento rcv/i })
+        expect(picker).toHaveAttribute("data-invoice", "")
+        await userEvent.click(picker)
+
+        await userEvent.click(screen.getByRole("button", { name: /registrar documento/i }))
+
+        await waitFor(() => expect(warn).toHaveBeenCalledWith(expect.stringMatching(/no se pudo vincular/i)))
+        expect(postMock.mock.calls.map((call) => call[0] as string)).toEqual(["/billing/invoices/70/confirm/"])
     })
 
     it("calls only from-lines in pending mode", async () => {
