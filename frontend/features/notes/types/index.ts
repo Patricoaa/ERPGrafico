@@ -39,6 +39,9 @@ export interface NoteLineItem {
     /** Unit price/cost included in this note (editable) */
     noteUnitPrice: number
 
+    /** VAT rate (%) of the source line; the tax per unit follows it when the price is edited */
+    taxRate?: number
+
     /** Tax amount per unit (used for totals in sales flow) */
     taxAmountPerUnit?: number
 

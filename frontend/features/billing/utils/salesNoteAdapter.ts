@@ -64,6 +64,7 @@ export function parseSalesNoteSource(raw: unknown): NoteWizardSourceDocument {
     const lines = inv.lines.map((l) => {
         const unitPrice = l.unit_price ?? l.unit_cost ?? l.unit_price_net ?? l.unit_price_gross ?? 0
         const trackInventory = l.track_inventory ?? undefined
+        const taxRate = EXEMPT_DTE_TYPES.has(inv.dte_type) ? 0 : l.tax_rate ?? DEFAULT_TAX_RATE
         const lineId = l.id ?? l.invoice_line_id ?? 0
         const productId = l.product ?? l.product_id ?? 0
         return {
@@ -80,7 +81,8 @@ export function parseSalesNoteSource(raw: unknown): NoteWizardSourceDocument {
             originalQuantity: l.quantity_delivered || l.quantity || 0,
             noteQuantity: 0,
             noteUnitPrice: unitPrice,
-            taxAmountPerUnit: unitPrice * ((l.tax_rate ?? DEFAULT_TAX_RATE) / 100),
+            taxRate,
+            taxAmountPerUnit: unitPrice * (taxRate / 100),
             reason: '',
         }
     })
