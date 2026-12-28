@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.408](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.407...v0.4.408) (2026-12-28)
+
+
+### ✨ Features
+
+* **bandeja:** tarjeta única con código y referencia del registro ([c4ecddd](https://github.com/Patricoaa/ERPGrafico/commit/c4ecdddb92588ec6f51a8a48756dfd6cb725e7aa))
+
+
+### 💅 Styling
+
+* **core:** acortar línea de más de 100 caracteres ([6513976](https://github.com/Patricoaa/ERPGrafico/commit/65139768422bceb6a89688814d8dd868c517b3ca))
+
 ### [0.4.407](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.406...v0.4.407) (2026-12-28)
 
 
