@@ -31,7 +31,16 @@ class TaskEventSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = TaskEvent
-        fields = ["id", "action", "user", "user_name", "notes", "confirmations", "attachments_data", "created_at"]
+        fields = [
+            "id",
+            "action",
+            "user",
+            "user_name",
+            "notes",
+            "confirmations",
+            "attachments_data",
+            "created_at",
+        ]
 
     def get_user_name(self, obj):
         if not obj.user:
@@ -43,7 +52,11 @@ class TaskEventSerializer(serializers.ModelSerializer):
             return []
         wanted = set(obj.attachment_ids)
         return [
-            {"id": a.id, "file": a.file.url if a.file else None, "original_filename": a.original_filename}
+            {
+                "id": a.id,
+                "file": a.file.url if a.file else None,
+                "original_filename": a.original_filename,
+            }
             for a in obj.task.attachments.all()
             if a.id in wanted
         ]
@@ -59,8 +72,12 @@ class TaskSerializer(serializers.ModelSerializer):
     # We might want group data too
     assigned_group_name = serializers.ReadOnlyField(source="assigned_group.name")
 
-    # Expose attachments count/brief or full info if needed
-    # For now let's just make sure all fields are here
+    # Registro de la tarea con su código visible (ADR-0262). Lo resuelve `attach_targets` en la
+    # lista de la bandeja; en las tareas anidadas de una OT queda en null: la OT ya es el registro.
+    target = serializers.SerializerMethodField()
+
+    def get_target(self, obj):
+        return getattr(obj, "resolved_target", None)
 
     class Meta:
         model = Task
@@ -97,7 +114,10 @@ class TaskSerializer(serializers.ModelSerializer):
         attempted = protected_fields.intersection(self.initial_data)
         if attempted:
             raise serializers.ValidationError(
-                {field: "Este campo se administra mediante las reglas y acciones de workflow." for field in attempted}
+                {
+                    field: "Este campo se administra mediante las reglas y acciones de workflow."
+                    for field in attempted
+                }
             )
         assigned_to = attrs.get("assigned_to", getattr(self.instance, "assigned_to", None))
         assigned_group = attrs.get("assigned_group", getattr(self.instance, "assigned_group", None))
@@ -116,8 +136,11 @@ class TaskSerializer(serializers.ModelSerializer):
 
 
 class NotificationSerializer(serializers.ModelSerializer):
-    # Registro a abrir (ADR-0168): sale de `data`, sin consultas.
-    target = serializers.JSONField(read_only=True)
+    # Registro a abrir (ADR-0168) con su código visible, que resuelve `attach_targets` (ADR-0262).
+    target = serializers.SerializerMethodField()
+
+    def get_target(self, obj):
+        return getattr(obj, "resolved_target", None) or obj.target
 
     class Meta:
         model = Notification
@@ -185,7 +208,9 @@ class ApprovalPolicySerializer(serializers.ModelSerializer):
 
         canonical = canonicalize_document_type(value)
         if canonical not in CANONICAL_DOCUMENT_TYPES:
-            raise serializers.ValidationError("Tipo de documento no soportado por el flujo de aprobaciones.")
+            raise serializers.ValidationError(
+                "Tipo de documento no soportado por el flujo de aprobaciones."
+            )
         return canonical
 
     def validate_approvals_required(self, value):
@@ -215,6 +240,7 @@ class CommentSerializer(serializers.ModelSerializer):
 
     def get_source_label(self, obj):
         from core.prefix_registry import EntityPrefix
+
         model_name = obj.content_type.model if obj.content_type else ""
         if model_name == "workorder":
             return EntityPrefix.WORK_ORDER

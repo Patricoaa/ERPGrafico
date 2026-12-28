@@ -10,7 +10,7 @@ from core.api.permissions import StandardizedModelPermissions
 from core.services.attachments import parse_nextcloud_ref
 
 from .models import ApprovalPolicy, NotificationRule, TaskAssignmentRule, WorkflowSettings
-from .selectors import NotificationSelector
+from .selectors import NotificationSelector, attach_targets
 from .serializers import (
     ApprovalPolicySerializer,
     NotificationRuleSerializer,
@@ -22,7 +22,15 @@ from .serializers import (
 from .services import WorkflowService
 
 
-class TaskViewSet(viewsets.ModelViewSet):
+class InboxTargetsMixin:
+    """La página de la bandeja lleva el registro de cada fila con su código visible (ADR-0262)."""
+
+    def paginate_queryset(self, queryset):
+        page = super().paginate_queryset(queryset)
+        return page if page is None else attach_targets(page, self.request.user)
+
+
+class TaskViewSet(InboxTargetsMixin, viewsets.ModelViewSet):
     pagination_class = StandardResultsSetPagination
     """
     Manage system tasks.
@@ -143,7 +151,7 @@ def _parse_confirmations(raw):
     return value if isinstance(value, dict) else {}
 
 
-class NotificationViewSet(viewsets.ModelViewSet):
+class NotificationViewSet(InboxTargetsMixin, viewsets.ModelViewSet):
     pagination_class = StandardResultsSetPagination
     """
     Manage user notifications.

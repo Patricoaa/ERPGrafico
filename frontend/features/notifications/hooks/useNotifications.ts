@@ -11,6 +11,7 @@ export interface NotificationPayload {
     type: 'INFO' | 'SUCCESS' | 'WARNING' | 'ERROR';
     notification_type?: string;
     link: string;
+    target?: { label: string; id: number; display_id?: string; reference?: string | null } | null;
     data: Record<string, unknown>;
     created_at: string;
     read: boolean;

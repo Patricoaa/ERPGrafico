@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from typing import Any
 
+from django.core.exceptions import FieldDoesNotExist
 from django.db import models
 
 from core.registry import UniversalRegistry
@@ -66,6 +67,49 @@ def _partner_name(doc_type, obj) -> str | None:
         return None
     partner = found[1]
     return getattr(partner, "name", None) or str(partner)
+
+
+# La contraparte y, si no la hay, de qué se trata el registro.
+_REFERENCE_PATHS = (
+    "counterparty",  # cheque: su contraparte directa antes que la de la venta que paga
+    *DEFAULT_PARTNER_PATHS,
+    "related_contact",
+    "lender",
+    "card_account",
+    "bank",
+    "product",
+)
+
+
+def _is_fk_path(model: type[models.Model], path: str) -> bool:
+    for part in path.split("."):
+        try:
+            field = model._meta.get_field(part)
+        except FieldDoesNotExist:
+            return False
+        if not (field.concrete and field.is_relation and field.related_model):
+            return False
+        model = field.related_model
+    return True
+
+
+def reference_paths(label: str, model: type[models.Model]) -> list[str]:
+    """Rutas de FK de `model` que dan su referencia, en orden de preferencia."""
+    declared = DocumentTypeRegistry.get(label).partner_path
+    paths = ((declared,) if declared else ()) + _REFERENCE_PATHS
+    return [path for path in paths if _is_fk_path(model, path)]
+
+
+def reference_for(label: str, obj: models.Model) -> str | None:
+    """Texto que ayuda a reconocer el registro: el cliente de una OV, el proveedor de una OCS, el banco
+    de un crédito o el propio nombre de un contacto o producto. Cargar antes `reference_paths`."""
+    if any(field.name == "name" for field in obj._meta.concrete_fields):
+        return obj.name or None
+    for path in reference_paths(label, type(obj)):
+        found = _resolve_path(obj, path)
+        if found is not None:
+            return getattr(found, "name", None) or str(found)
+    return None
 
 
 def _amount(doc_type, obj) -> str | None:
@@ -132,12 +176,21 @@ def build_ref(
 def missing_ref(label: str, pk: Any) -> dict:
     entity = UniversalRegistry.get(label)
     return {
-        "label": label, "id": pk, "display_id": f"#{pk}",
+        "label": label,
+        "id": pk,
+        "display_id": f"#{pk}",
         "title": entity.title_singular if entity else label,
         "icon": entity.icon if entity else None,
         "domain": DocumentTypeRegistry.domain(label),
-        "status": None, "status_display": None, "date": None, "amount": None, "detail": None, "partner_name": None,
-        "open": None, "accessible": False, "exists": False,
+        "status": None,
+        "status_display": None,
+        "date": None,
+        "amount": None,
+        "detail": None,
+        "partner_name": None,
+        "open": None,
+        "accessible": False,
+        "exists": False,
     }
 
 

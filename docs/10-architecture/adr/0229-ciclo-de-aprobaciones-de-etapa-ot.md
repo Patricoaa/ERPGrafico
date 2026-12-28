@@ -15,7 +15,7 @@ Con «diseño requerido», aprobar la Pre-Impresión exigía una confirmación (
 ## Decisión
 
 1. **Requisitos.** Con `design_needed`, `WorkOrder.approval_requirements` pide `comment` (nota no vacía) y `evidence` (al menos un adjunto). Se retira la confirmación `design_approved`; los eventos históricos la conservan. `design_needed` queda fijo desde que empieza la Pre-Impresión.
-2. **Contrato.** `workflow_tasks[]` de la OT incluye `requirements`. La bandeja (`/workflow/tasks/`) no: aprobar una etapa de OT se hace en la OT; desde la bandeja solo se rechaza.
+2. **Contrato.** `workflow_tasks[]` de la OT incluye `requirements`. La bandeja (`/workflow/tasks/`) no: aprobar una etapa de OT se hace en la OT; desde la bandeja solo se rechaza (enmendado por [ADR-0262](0262-bandeja-tarjeta-unica-y-codigo-del-registro.md): también se rechaza en la OT).
 3. **Ciclo nuevo al entrar.** Entrar a una etapa deja su aprobación pendiente y registra `REOPENED` si había una decisión o estaba cancelada.
 4. **Nada se salta.** Una aprobación `CANCELLED` de la etapa actual bloquea el avance, igual que una pendiente o rechazada.
 5. **Reinicio en la etapa.** `POST /production/orders/{id}/restart_approval/ {reason}` reabre una aprobación rechazada o cancelada de la etapa actual (permiso `production.change_workorder`).

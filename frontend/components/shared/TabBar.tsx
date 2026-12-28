@@ -175,7 +175,8 @@ export function TabBar({
                                     <span className={cn(
                                         "shrink-0 flex px-1 items-center justify-center rounded border border-border bg-muted/50 text-muted-foreground font-bold tabular-nums leading-none h-4 min-w-[1rem] text-xs",
                                         isVertical && "rotate-90",
-                                        "group-data-[state=active]:bg-primary-foreground/20 group-data-[state=active]:text-primary-foreground group-data-[state=active]:border-primary-foreground/30",
+                                        // Active: solid pair, readable on any surface (the tab itself has no fill).
+                                        "group-data-[state=active]:bg-primary group-data-[state=active]:text-primary-foreground group-data-[state=active]:border-primary",
                                         isToolbar && "group-data-[state=active]:bg-muted/50 group-data-[state=active]:text-muted-foreground group-data-[state=active]:border-border",
                                         isVertical && "group-data-[state=inactive]:hidden group-hover:!flex"
                                     )}>

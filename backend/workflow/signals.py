@@ -4,6 +4,7 @@ from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 from workflow.models import Notification
+from workflow.selectors import attach_targets
 
 
 @receiver(post_save, sender=Notification)
@@ -15,6 +16,8 @@ def push_notification_to_channels(sender, instance, created, **kwargs):
         channel_layer = get_channel_layer()
         group_name = f"notifications_user_{instance.user.id}"
 
+        attach_targets([instance], instance.user)
+
         # Prepare payload
         payload = {
             "id": instance.id,
@@ -23,7 +26,7 @@ def push_notification_to_channels(sender, instance, created, **kwargs):
             "type": instance.type,
             "notification_type": instance.notification_type,
             "link": instance.link,
-            "target": instance.target,
+            "target": instance.resolved_target or instance.target,
             "data": instance.data,
             "created_at": instance.created_at.isoformat(),
             "read": instance.read,

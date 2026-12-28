@@ -353,6 +353,8 @@ Pestañas con estética "carpetas troqueladas" para formularios complejos.
 
 Props: `items: FormTabItem[]` (✅), `value` (✅), `onValueChange` (✅), `orientation?: 'vertical' | 'horizontal'`, `variant?: 'folder' | 'underline'`, `header?`, `footer?`.
 
+**Insignia (`badge`):** en la pestaña activa de `folder` y `underline` usa el par sólido `primary` / `primary-foreground`. No usar `primary-foreground` sin ese fondo: la pestaña no tiene relleno y el número no se lee.
+
 **Vertical rail ("Sawtooth"):** fichas maestras (4+ tabs, modal `xl+`). El modal padre DEBE tener `allowOverflow={true}` y `hideScrollArea={true}`.
 
 **Horizontal group ("Pills"):** selectores de vista (2-3 tabs, componentes inline).

@@ -5,6 +5,7 @@ import { showApiError } from '@/lib/errors'
 import { invalidateCrossFeature } from '@/lib/invalidation'
 import { getDomainConceptTitle } from '@/lib/entity-registry'
 import { useRealtime } from '@/features/realtime'
+import { rejectTask } from '@/features/workflow'
 import type { WorkOrderStageData } from '../schemas'
 import { productionApi } from '../api/productionApi'
 import type { WorkOrder } from '../types'
@@ -193,6 +194,17 @@ export function useWorkOrderMutations(
     onError: (err) => showApiError(err, 'Error al eliminar material'),
   })
 
+  // ── reject the stage approval ──────────────────────────────────────────────
+  const rejectApprovalMutation = useMutation({
+    mutationFn: ({ taskId, reason }: { taskId: number; reason: string }) => rejectTask(taskId, reason),
+    onSuccess: () => {
+      markLocalMutation()
+      toast.success('Aprobación rechazada')
+      invalidate()
+    },
+    onError: (err) => showApiError(err, 'Error al rechazar la aprobación'),
+  })
+
   // ── restart a rejected / cancelled stage approval ──────────────────────────
   const restartApprovalMutation = useMutation({
     mutationFn: async (reason: string) => {
@@ -264,6 +276,7 @@ export function useWorkOrderMutations(
     removeMaterial: removeMaterialMutation.mutateAsync,
     changeMaterial: changeMaterialMutation.mutateAsync,
     annul: annulMutation.mutateAsync,
+    rejectApproval: rejectApprovalMutation.mutateAsync,
     restartApproval: restartApprovalMutation.mutateAsync,
     duplicateOrder: duplicateOrderMutation.mutateAsync,
 

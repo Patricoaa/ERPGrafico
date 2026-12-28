@@ -92,6 +92,18 @@ describe("WorkOrderWizard — stage approvals", () => {
         expect(within(section).getByText("Comentario y evidencia")).toBeTruthy()
     }, 30000)
 
+    it("rejects the approval from the work order, with a reason (ADR-0262)", async () => {
+        currentOrder = orderWithApproval("PENDING")
+        renderWizard()
+
+        fireEvent.click(await screen.findByRole("button", { name: "Rechazar…" }))
+        expect(await screen.findByRole("button", { name: "Rechazar" })).toBeDisabled()
+        fireEvent.change(screen.getByPlaceholderText("Indique por qué se rechaza…"), { target: { value: "Color errado" } })
+        fireEvent.click(screen.getByRole("button", { name: "Rechazar" }))
+
+        await waitFor(() => expect(api.post).toHaveBeenCalledWith("workflow/tasks/3/reject/", { notes: "Color errado" }))
+    }, 30000)
+
     it("starts a rejected approval over, with a reason", async () => {
         currentOrder = orderWithApproval("REJECTED")
         renderWizard()

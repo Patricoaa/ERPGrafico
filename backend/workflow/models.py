@@ -191,6 +191,20 @@ class Task(models.Model):
         """
         return self.content_object
 
+    def target_ref(self) -> dict | None:
+        """Registro de la tarea: `{label, id}` (ADR-0262), o None. Sin consultas.
+
+        La solicitud de crédito del POS no tiene documento todavía: su registro es el cliente.
+        """
+        if self.content_type_id and self.object_id:
+            from core.documents.types import DocumentTypeRegistry
+
+            model = ContentType.objects.get_for_id(self.content_type_id).model_class()
+            if model is not None:
+                return {"label": DocumentTypeRegistry.label_for(model), "id": self.object_id}
+        customer_id = (self.data or {}).get("customer_id")
+        return {"label": "contacts.contact", "id": customer_id} if customer_id else None
+
 
 class TaskEvent(models.Model):
     """Append-only log of task decisions and lifecycle changes (approved, rejected, reopened…).
@@ -269,6 +283,11 @@ class Notification(models.Model):
         """Registro que abre la notificación: `{label, id}` (ADR-0168), o None."""
         target = (self.data or {}).get("target")
         return target if isinstance(target, dict) else None
+
+    def target_ref(self) -> dict | None:
+        """`target` bien formado, para resolver su código visible (ADR-0262)."""
+        target = self.target
+        return target if target and target.get("label") and target.get("id") else None
 
 
 class WorkflowSettings(TimeStampedModel):
