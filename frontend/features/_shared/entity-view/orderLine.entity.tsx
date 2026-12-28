@@ -1,4 +1,4 @@
-import { defineEntity, formatNumber, registerValueKind, toNumber, type StatusValue, type ValueRenderProps } from "@/components/entity-view"
+import { defineEntity, formatFlow, formatNumber, registerValueKind, toNumber, type StatusValue, type ValueRenderProps } from "@/components/entity-view"
 import { docRef, DocumentRefLink } from "@/features/documents"
 import { DataCell } from "@/components/shared"
 import { Button } from "@/components/ui/button"
@@ -23,8 +23,15 @@ export interface OrderLineInvoicedValue {
     total: number
 }
 
+/** Line discount as entered in the sale: percentage and gross amount (ADR-0261). */
+export interface OrderLineDiscountValue {
+    percentage: number
+    amount: number
+}
+
 declare module "@/components/entity-view/core/value-kinds" {
     interface ValueKinds {
+        orderLineDiscount: { value: OrderLineDiscountValue | null; options: Record<never, never> }
         orderLineInvoiced: { value: OrderLineInvoicedValue; options: Record<never, never> }
         orderLineWorkOrder: { value: OrderLineWorkOrderValue | null; options: Record<never, never> }
     }
@@ -96,6 +103,20 @@ registerValueKind("orderLineInvoiced", {
     format: (v) => [invoicedText(v), draftedText(v)].filter(Boolean).join(" · "),
     render: OrderLineInvoicedCell,
 })
+
+const discountText = (v: OrderLineDiscountValue | null) =>
+    v ? [v.percentage > 0 && `${amount(v.percentage)} %`, formatFlow(v.amount, "outflow")].filter(Boolean).join(" · ") : "—"
+
+registerValueKind("orderLineDiscount", {
+    format: discountText,
+    align: "end",
+    render: ({ value }) => <span className="whitespace-nowrap font-mono text-xs tabular-nums">{discountText(value)}</span>,
+})
+
+export function lineDiscount(l: OrderLine): OrderLineDiscountValue | null {
+    const value = lineQty(l.discount_amount)
+    return value > 0 ? { percentage: lineQty(l.discount_percentage), amount: value } : null
+}
 
 /** Without `quantity_issued` (a response that did not load it) the reserved quantity is the best known value. */
 export function lineInvoiced(l: OrderLine): OrderLineInvoicedValue {
@@ -180,6 +201,7 @@ export const orderLineEntity = defineEntity<OrderLine>()((f) => ({
         // OV: net computed from gross (ADR-0083); OC: unit_cost is already net.
         unitPrice: f.money((l) => l.unit_price_net ?? l.unit_cost ?? l.unit_price ?? l.price_unit, { ...fixed, label: "Precio unitario (neto)", header: "P. unit. neto" }),
         unitCost: f.money((l) => l.unit_cost, { ...fixed, label: "Costo original" }),
+        discount: f.value("orderLineDiscount", lineDiscount, { ...fixed, label: "Descuento (IVA incl.)", header: "Dto. (IVA incl.)" }),
         delivered: f.progress(
             (l) => ({ done: lineQty(l.quantity_delivered ?? l.delivered_quantity), total: lineQty(l.quantity) }),
             { ...fixed, label: "Entregado", format: "ratio" },
@@ -293,6 +315,15 @@ const saleInvoiceTable = orderLineEntity.views({
     table: { columns: ["product", "quantity", "unitPrice", "subtotal", "ov", "workOrder"] },
 }).table
 
+/** Sales tables of a document with line discounts: same columns plus the discount. */
+const discountedSaleTable = orderLineEntity.views({
+    table: { columns: ["product", "quantity", "discount", "unitPrice", "delivered", "invoiced", "workOrder", "subtotal"] },
+}).table
+
+const discountedSaleInvoiceTable = orderLineEntity.views({
+    table: { columns: ["product", "quantity", "discount", "unitPrice", "subtotal", "ov", "workOrder"] },
+}).table
+
 const purchaseInvoiceTable = orderLineEntity.views({
     table: { columns: ["product", "quantity", "unitPrice", "subtotal", "ocs"] },
 }).table
@@ -307,4 +338,12 @@ export const orderLineViews = {
     invoice: saleInvoiceTable,
     saleInvoice: saleInvoiceTable,
     purchaseInvoice: purchaseInvoiceTable,
+}
+
+/** Table of a document sheet; the discount column appears only when some line has one. */
+export function orderLineTable(kind: keyof typeof orderLineViews, lines: OrderLine[]) {
+    if (!lines.some(lineDiscount)) return orderLineViews[kind]
+    if (kind === "sale") return discountedSaleTable
+    if (kind === "saleInvoice" || kind === "invoice") return discountedSaleInvoiceTable
+    return orderLineViews[kind]
 }

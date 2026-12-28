@@ -1,7 +1,7 @@
 "use client"
 
 import { Collection, useEntityCollection } from "@/components/entity-view"
-import { orderLineEntity, orderLineViews, OrderLineActionsProvider } from "@/features/_shared"
+import { orderLineEntity, orderLineTable, type orderLineViews, OrderLineActionsProvider } from "@/features/_shared"
 import type { OrderLine } from "../../types"
 
 interface DocumentLinesTableProps {
@@ -17,7 +17,7 @@ export function DocumentLinesTable({ lines, kind, onCreateWorkOrder }: DocumentL
     return (
         <OrderLineActionsProvider onCreateWorkOrder={onCreateWorkOrder}>
             <Collection.Root collection={collection} label={kind === "sale" || kind === "purchase" ? "Productos de la orden" : "Productos del documento"}>
-                <Collection.View table={orderLineViews[kind]} emptyTitle="Sin productos" emptyDescription="El documento no tiene líneas." />
+                <Collection.View table={orderLineTable(kind, lines)} emptyTitle="Sin productos" emptyDescription="El documento no tiene líneas." />
             </Collection.Root>
         </OrderLineActionsProvider>
     )

@@ -29,6 +29,7 @@ from .common import (
     net_tax_total,
     notes_block,
     product_label,
+    sale_product_cell,
     terms_block,
     watermark,
 )
@@ -66,6 +67,7 @@ __all__ = [
     "net_tax_total",
     "notes_block",
     "product_label",
+    "sale_product_cell",
     "terms_block",
     "watermark",
     "render_document_pdf",

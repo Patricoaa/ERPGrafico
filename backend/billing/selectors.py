@@ -208,6 +208,7 @@ class InvoiceSelectorExt:
                         "corrected_line": il.corrected_line_id,
                         "quantity": il.quantity,
                         "subtotal": il.subtotal,
+                        "discount_amount": il.discount_amount,
                         "delivery_line": il.delivery_line_id,
                         "receipt_line": il.receipt_line_id,
                         "order": order_ref,

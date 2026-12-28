@@ -8,13 +8,16 @@ from __future__ import annotations
 from collections.abc import Iterable
 from decimal import Decimal
 
-from .blocks import Block, NotesBlock, Party, TermsBlock, TotalRow, TotalsBlock
+from .blocks import Block, Cell, NotesBlock, Party, TermsBlock, TotalRow, TotalsBlock
+from .formatting import format_money, format_quantity
 
 DRAFT_WATERMARK = "BORRADOR"
 CANCELLED_WATERMARK = "ANULADO"
 
 
-def watermark(status: str, *, draft: str | None = "DRAFT", cancelled: str | None = "CANCELLED") -> str | None:
+def watermark(
+    status: str, *, draft: str | None = "DRAFT", cancelled: str | None = "CANCELLED"
+) -> str | None:
     if draft and status == draft:
         return DRAFT_WATERMARK
     if cancelled and status == cancelled:
@@ -53,7 +56,7 @@ def document_terms(document, *, current: str, draft_status: str = "DRAFT") -> st
 def net_tax_total(document, *, discount: Decimal | None = None) -> TotalsBlock:
     rows = []
     if discount:
-        rows.append(TotalRow("Descuento", -discount))
+        rows.append(TotalRow("Descuento global (IVA incl.)", -discount))
     rows += [
         TotalRow("Neto", document.total_net),
         TotalRow("IVA", document.total_tax),
@@ -67,6 +70,16 @@ def product_label(product, description: str = "") -> tuple[str, str]:
     name = description or (product.name if product else "")
     code = product.internal_code if product is not None and product.internal_code else ""
     return name, code
+
+
+def sale_product_cell(line, *, percentage: Decimal | None = None) -> Cell:
+    """Producto de una línea de venta, con su código y, si lo tiene, su descuento (ADR-0261)."""
+    name, code = product_label(line.product, line.description)
+    if not line.discount_amount:
+        return Cell(name, code)
+    rate = f" {format_quantity(percentage)} %" if percentage else ""
+    discount = f"Dto.{rate}: {format_money(-line.discount_amount)} (IVA incl.)"
+    return Cell(name, " · ".join(filter(None, (code, discount))))
 
 
 def blocks(*items: Block | None | Iterable[Block]) -> tuple[Block, ...]:

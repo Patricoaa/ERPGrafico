@@ -65,6 +65,9 @@ export interface OrderLine {
     subtotal_net?: number | string
     unit_price_net?: number | string
     unit_price?: number | string
+    /** Descuento de la línea de venta; el monto incluye IVA. */
+    discount_percentage?: number | string
+    discount_amount?: number | string
     /** OC: costo unitario neto. */
     unit_cost?: number | string
     is_manufacturable?: boolean
