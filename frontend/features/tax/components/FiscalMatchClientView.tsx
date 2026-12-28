@@ -20,9 +20,12 @@ import {
     toFiscalMatchFilters,
     withDefaultFilters,
 } from "../fiscalMatchFilters"
+import type { FiscalMatchListItem } from "../types/fiscalMatch"
 import { FiscalMatchDrawer } from "./FiscalMatchDrawer"
 
 const GROUP_LABEL = "tax.fiscalmatch"
+/** Un grupo excluido no se cuadra: la fila se atenúa. */
+const rowTone = (group: FiscalMatchListItem) => (group.status === "EXCLUDED" ? "muted" : null)
 const DEFAULT_PAGE = { pageIndex: 0, pageSize: FISCAL_MATCH_PAGE_SIZE }
 
 /**
@@ -69,8 +72,9 @@ export function FiscalMatchClientView() {
     const collection = useEntityCollection(
         fiscalMatchEntity,
         { rows: groups, rowCount: page?.count, isLoading, isRefetching, error, refetch, isFiltered: search.isFiltered },
-        { pagination: { mode: "server", state: pageState, onChange: setPageState }, sorting: collectionQuery.sorting },
+        { pagination: { mode: "server", state: pageState, onChange: setPageState }, sorting: collectionQuery.sorting, rowTone },
     )
+    const views = fiscalMatchViews[filters.direction ?? "all"]
     const attention = selectedStatus(collectionQuery.params) === STATUS_ATTENTION
 
     return (
@@ -90,8 +94,8 @@ export function FiscalMatchClientView() {
                 >
                     <Collection.Toolbar />
                     <Collection.View
-                        table={fiscalMatchViews.table}
-                        card={fiscalMatchViews.card}
+                        table={views.table}
+                        card={views.card}
                         emptyTitle={attention ? "Nada necesita atención" : "Sin grupos de cuadre"}
                         emptyDescription={attention ? "Todos los documentos están cuadrados o excluidos." : undefined}
                         onResetFilters={search.clearAll}

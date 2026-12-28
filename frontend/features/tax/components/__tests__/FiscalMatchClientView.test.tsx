@@ -20,6 +20,7 @@ const m = vi.hoisted(() => ({
     push: vi.fn(),
     replace: vi.fn(),
     query: "status=attention",
+    view: "list",
 }))
 
 vi.mock("@/components/entity-view", async (importOriginal) => {
@@ -32,7 +33,7 @@ vi.mock("@/components/entity-view", async (importOriginal) => {
         },
     }
 })
-vi.mock("@/hooks/useViewMode", () => ({ useViewMode: () => ({ currentView: "list", handleViewChange: vi.fn() }) }))
+vi.mock("@/hooks/useViewMode", () => ({ useViewMode: () => ({ currentView: m.view, handleViewChange: vi.fn() }) }))
 vi.mock("../../hooks/useFiscalMatches", () => ({
     useFiscalMatches: (filters: FiscalMatchFilters, page: number) => {
         m.listCalls.push([filters, page])
@@ -109,6 +110,7 @@ const counts: FiscalMatchCounts = {
 
 beforeEach(() => {
     m.filters = {}
+    m.view = "list"
     m.query = "status=attention"
     m.replace.mockReset()
     m.filterOptions = undefined
@@ -173,22 +175,49 @@ describe("FiscalMatchClientView", () => {
         expect(m.listCalls.at(-1)).toEqual([{ direction: "sale" }, 1])
     })
 
-    it("shows each part with its state and a short text, and opens the group", async () => {
+    const headers = () => within(screen.getByRole("table", { name: "Cuadre" })).getAllByRole("columnheader").map((h) => h.textContent)
+
+    it("muestra documento, motivo y montos en columnas, y abre el grupo", async () => {
         render(<FiscalMatchClientView />)
         const table = screen.getByRole("table", { name: "Cuadre" })
-        expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(
-            expect.arrayContaining(["Documento ERP", "Dirección", "Pagos TUU", "RCV (SII)", "Estado"]),
-        )
-        expect(within(table).getByText("Boleta 39 · $12.500")).toBeInTheDocument()
-        expect(within(table).getByText("1 venta · $12.500")).toBeInTheDocument()
-        expect(within(table).getByText("Folio 88213")).toBeInTheDocument()
-        expect(within(table).getByText("(sin documento)")).toBeInTheDocument()
-        expect(within(table).getByText("Falta en el ERP")).toBeInTheDocument()
+        expect(headers()).toEqual(["Documento", "Tipo", "Fecha", "Qué revisar", "ERP", "TUU", "SII"])
+        const [, first, second] = within(table).getAllByRole("row")
+        expect(within(first).getByText("Cuadrado")).toBeInTheDocument()
+        expect(within(first).getAllByText(/12\.500/)).toHaveLength(3)
+        expect(within(second).getByRole("button", { name: /Folio 88290/ })).toBeInTheDocument()
+        expect(within(second).getByText("Falta en el ERP")).toBeInTheDocument()
+        expect(within(second).getByText("Falta")).toBeInTheDocument()
 
-        await userEvent.click(within(table).getByRole("button", { name: /Boleta 39 · \$12\.500/ }))
+        await userEvent.click(within(first).getByRole("button", { name: /BOL-88213/ }))
         // La ficha del grupo es un panel de la página: no toca la URL (ADR-0168).
         expect(m.push).not.toHaveBeenCalled()
         expect(screen.getByTestId("panel-tab-tax.fiscalmatch")).toHaveTextContent("ficha del grupo #1")
+    })
+
+    it("en compras no muestra TUU", () => {
+        m.filters = { direction: "purchase" }
+        render(<FiscalMatchClientView />)
+        expect(headers()).toEqual(["Documento", "Tipo", "Fecha", "Qué revisar", "ERP", "SII"])
+    })
+
+    it("con ventas y compras juntas el tipo dice la dirección", () => {
+        m.filters = { direction: "all" }
+        m.groups = [base, { ...base, id: 3, direction: "purchase", dte_type: 33 }]
+        render(<FiscalMatchClientView />)
+        expect(screen.getByText("Boleta · Venta")).toBeInTheDocument()
+        expect(screen.getByText("Factura · Compra")).toBeInTheDocument()
+    })
+
+    it("las tarjetas muestran el motivo y los montos, con el riel del color del estado", () => {
+        m.view = "card"
+        render(<FiscalMatchClientView />)
+        const [first, second] = within(screen.getByRole("list", { name: "Cuadre" })).getAllByRole("listitem")
+        expect(within(first).getByRole("button", { name: "BOL-88213" })).toBeInTheDocument()
+        expect(within(first).getByText(/^Boleta · /)).toBeInTheDocument()
+        expect(first.querySelector(".bg-success\\/10")).not.toBeNull()
+        expect(within(second).getByText("Falta en el ERP")).toBeInTheDocument()
+        for (const label of ["ERP", "TUU", "SII"]) expect(within(second).getByText(label)).toBeInTheDocument()
+        expect(second.querySelector("[aria-hidden].bg-destructive\\/10")).not.toBeNull()
     })
 
     it("una URL limpia recibe los filtros por defecto (chips y «Limpiar» visibles)", () => {
@@ -222,7 +251,7 @@ describe("FiscalMatchClientView", () => {
         m.query = "direction=sale&status=attention"
         render(<FiscalMatchClientView />)
         const table = screen.getByRole("table", { name: "Cuadre" })
-        await userEvent.click(within(table).getByRole("button", { name: /Boleta 39 · \$12\.500/ }))
+        await userEvent.click(within(table).getByRole("button", { name: /BOL-88213/ }))
         await userEvent.click(screen.getByRole("button", { name: "ficha del grupo #1" }))
         expect(screen.getByRole("button", { name: "ficha del grupo #42" })).toBeInTheDocument()
         expect(m.replace).not.toHaveBeenCalled()
