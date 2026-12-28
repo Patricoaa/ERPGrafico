@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.393](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.392...v0.4.393) (2026-12-28)
+
+
+### 🐛 Bug Fixes
+
+* **notas:** ajustar a los tipos y al largo de línea de master ([c13d439](https://github.com/Patricoaa/ERPGrafico/commit/c13d43907bcaf7e13065435389b7ff91b33808f1))
+* **notas:** calcular el IVA de la auditoría con accounting/vat.py ([169b401](https://github.com/Patricoaa/ERPGrafico/commit/169b401451ea6a1346913b00c37ed2b341af7122))
+* **notas:** calcular el IVA desde la línea facturada y rechazar folios repetidos ([fa4e87d](https://github.com/Patricoaa/ERPGrafico/commit/fa4e87d082c8a60ba60090532a949ad8fdf3c369))
+
 ### [0.4.392](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.391...v0.4.392) (2026-12-28)
 
 
