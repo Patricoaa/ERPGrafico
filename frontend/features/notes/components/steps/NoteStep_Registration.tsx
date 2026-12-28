@@ -22,7 +22,6 @@ interface NoteStep_RegistrationProps {
     direction?: DteDirection
     counterpartyRut?: string | null
     total?: number
-    invoiceId?: number
 }
 
 export function NoteRegistrationStep({
@@ -34,17 +33,15 @@ export function NoteRegistrationStep({
     direction = "sale",
     counterpartyRut,
     total,
-    invoiceId,
 }: NoteStep_RegistrationProps) {
+    // Se busca por el tipo de la nota: la factura origen traería facturas y se vincularía ella.
     const fiscalContext = useMemo<FiscalMatchContext>(() => {
-        const code = getDteSiiCode(noteType as DteClass)
         return {
-            direction,
-            sii_code: code ?? undefined,
+            sii_code: getDteSiiCode(noteType as DteClass),
             counterparty_rut: counterpartyRut || undefined,
-            total: total && total > 0 ? total : undefined,
+            amount: total && total > 0 ? total : undefined,
         }
-    }, [noteType, direction, counterpartyRut, total])
+    }, [noteType, counterpartyRut, total])
 
     return (
         <div className="w-full h-full flex flex-col space-y-6">
@@ -95,7 +92,6 @@ export function NoteRegistrationStep({
                 }}
                 direction={direction}
                 fiscalMatchContext={fiscalContext}
-                invoiceId={invoiceId}
                 onFolioValidityChange={onFolioValidityChange}
                 onPeriodValidityChange={onPeriodValidityChange}
             />

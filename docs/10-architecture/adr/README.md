@@ -313,5 +313,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0252](0252-drawers-sobre-un-modal.md) | Un drawer abierto desde un modal se ancla a la pantalla | Proposed |
 | [0253](0253-emitido-separado-de-reservado.md) | Las líneas de orden separan lo emitido de lo reservado | Accepted |
 | [0254](0254-costo-unitario-de-compra-con-dos-decimales.md) | El costo unitario de compra admite dos decimales | Proposed |
+| [0255](0255-notas-en-modal.md) | El asistente de NC/ND es un modal y busca en el SII por el tipo de la nota | Proposed |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

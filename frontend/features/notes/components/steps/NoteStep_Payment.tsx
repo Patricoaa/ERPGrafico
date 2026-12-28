@@ -5,15 +5,7 @@
  *
  * Unified payment step for both sales and purchase note wizards.
  *
- * Logic:
- *   Sales:
- *     Credit Note → We refund client   → operation = 'purchases' (money out)
- *     Debit Note  → We charge client   → operation = 'sales'     (money in)
- *   Purchase:
- *     Credit Note → Supplier refunds us → operation = 'purchases' (money in, but treated as purchases for account types)
- *     Debit Note  → We pay supplier     → operation = 'sales'     (money out)
- *
- * Both modes: Debit → 'sales', Credit → 'purchases' — same rule, different semantics.
+ * The available methods follow the wizard mode (sales or purchases), not the note type.
  *
  * Replaces:
  *  - features/billing/components/checkout/Step4_Payment.tsx
@@ -26,6 +18,11 @@ import { useEffect } from 'react'
 import type { NoteType, NoteWizardMode } from '@/features/notes'
 import { FormStack, fadeInClass } from "@/components/shared"
 import { cn } from "@/lib/utils"
+
+/**
+ * El cobro de la nota no guarda datos de cheque ni cuotas. Esos pagos se registran después, desde el documento.
+ */
+const PURCHASE_EXCLUDED_METHODS = ['CHECK', 'CREDIT_CARD'] as const
 
 interface NoteStep_PaymentProps {
     mode: NoteWizardMode
@@ -96,7 +93,7 @@ export function NotePaymentStep({
                     total={total}
                     paymentData={paymentData}
                     onPaymentDataChange={setPaymentData}
-                    allowCreditBalanceAccumulation={isCreditNote}
+                    excludedMethods={mode === 'purchase' ? PURCHASE_EXCLUDED_METHODS : undefined}
                     labels={{
                         totalLabel: labels.totalLabel,
                         amountLabel: labels.amountLabel,

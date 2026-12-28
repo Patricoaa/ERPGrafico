@@ -9,6 +9,7 @@ el mismo par en la corrida siguiente hasta que el usuario lo devuelve (``release
 (spec §5.3): todo o nada, con el índice del cambio que rompe una regla.
 """
 
+import logging
 from collections.abc import Callable, Collection, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -93,6 +94,8 @@ NO_DOCUMENT = "El grupo no tiene un documento del ERP."
 NOT_IN_MATCH = "El documento no entra al cuadre."
 SETTLED_GROUP = "El grupo está cuadrado o excluido: no admite esta unión."
 EXCLUDED_GROUP = "El cuadre está excluido: no admite cambios."
+
+logger = logging.getLogger(__name__)
 
 P = ParamSpec("P")
 R = TypeVar("R")
@@ -659,6 +662,31 @@ def apply_changes(group: FiscalMatch, changes: list[Change]) -> FiscalMatch:
             current = _apply_one(batch, current, changes[i])
     touched = set(batch.groups) | set(batch.unlinked)
     return _finish(touched, current.pk, *reversed(batch.unlinked))
+
+
+def link_picked_group(fiscal_match_id: int | None, invoice: Invoice) -> bool:
+    """Une el documento recién creado al grupo del SII elegido en su asistente (ADR-0255).
+
+    Un vínculo que no se puede hacer no impide crear el documento: se deshace solo, queda un
+    aviso en el registro y el grupo sigue pendiente en el cuadre.
+    """
+    if not fiscal_match_id:
+        return False
+    try:
+        with transaction.atomic():
+            group = FiscalMatch.objects.filter(pk=fiscal_match_id, invoice__isnull=True).first()
+            if group is None:
+                return False
+            apply_changes(group, [{"op": "link", "part": "erp", "id": invoice.pk}])
+    except Exception as e:
+        logger.warning(
+            "No se pudo vincular FiscalMatch %s al documento %s: %s",
+            fiscal_match_id,
+            invoice.pk,
+            e,
+        )
+        return False
+    return True
 
 
 @_exclusive

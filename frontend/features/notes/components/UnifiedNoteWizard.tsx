@@ -5,9 +5,11 @@
  *
  * Single wizard component that handles both Sales and Purchase note flows.
  *
- * Surface: `Drawer` bottom/embedded a pantalla completa + `DrawerLayout`, el
- * mismo patrón que `PurchaseCheckoutWizard`. El hook `useNoteWizardState` es la
+ * Surface: `BaseModal` a tamaño completo + `DrawerLayout` (ADR-0255), el mismo
+ * patrón que `PurchaseCheckoutWizard`. El hook `useNoteWizardState` es la
  * única fuente de verdad del paso (secuencia dinámica + validación).
+ *
+ * El modo (venta o compra) sale del documento origen.
  *
  * Sales  (mode='sales'):
  *   Sequence: items → [manufacturing] → [logistics] → registration → payment
@@ -26,7 +28,7 @@ import { showApiError } from '@/lib/errors'
 import { toast } from 'sonner'
 import { CheckCircle2, ChevronLeft, ChevronRight, FileText } from 'lucide-react'
 
-import { CancelButton, Chip, Drawer, DrawerLayout, SkeletonShell, SubmitButton } from "@/components/shared"
+import { BaseModal, CancelButton, Chip, DrawerLayout, SkeletonShell, SubmitButton } from "@/components/shared"
 
 // Shared steps
 import {
@@ -49,7 +51,6 @@ import type {
     NoteLineItem,
     NoteType,
     NoteWizardFeatures,
-    NoteWizardMode,
     NoteWizardPayload,
     NoteWizardSourceDocument,
 } from '../types'
@@ -61,9 +62,6 @@ import type {
 export interface UnifiedNoteWizardProps {
     open: boolean
     onOpenChange: (open: boolean) => void
-
-    /** Drives which sidebar, step sequence, and labels to use */
-    mode: NoteWizardMode
 
     /** Pre-selected note type. In purchase flow with allowTypeChange=true, used as initial value only */
     initialType: NoteType
@@ -131,7 +129,6 @@ const RAIL_COLLAPSED_STORAGE_KEY = 'erpgrafico.notes.railCollapsed'
 export function UnifiedNoteWizard({
     open,
     onOpenChange,
-    mode,
     initialType,
     allowTypeChange = false,
     features: featuresProp = {},
@@ -153,7 +150,6 @@ export function UnifiedNoteWizard({
 
     const state = useNoteWizardState({
         open,
-        mode,
         initialType,
         allowTypeChange,
         features,
@@ -163,6 +159,7 @@ export function UnifiedNoteWizard({
 
     const {
         sourceDocument,
+        mode,
         initializing,
         noteType,
         setNoteType,
@@ -201,7 +198,7 @@ export function UnifiedNoteWizard({
         try {
             const payload = buildPayload()
             await onSubmit(payload)
-            toast.success('Nota generada exitosamente.')
+            toast.success(mode === 'purchase' ? 'Nota registrada.' : 'Nota emitida.')
             onSuccess?.()
             onOpenChange(false)
         } catch (err: unknown) {
@@ -212,7 +209,10 @@ export function UnifiedNoteWizard({
     }
 
     // ---- Title ----
-    const title = isCreditNote ? 'Emitir Nota de Crédito' : 'Emitir Nota de Débito'
+    const noteLabel = isCreditNote ? 'Nota de Crédito' : 'Nota de Débito'
+    const actionLabel = `${mode === 'purchase' ? 'Registrar' : 'Emitir'} ${noteLabel}`
+    // Antes de cargar el origen no se sabe si es venta o compra.
+    const title = sourceDocument ? actionLabel : noteLabel
 
     // ---- Step content ----
     const renderStep = () => {
@@ -236,25 +236,13 @@ export function UnifiedNoteWizard({
                 )
 
             case 'items':
-                if (mode === 'sales') {
-                    return (
-                        <NoteLineItemsStep
-                            selectionMode="select"
-                            noteType={noteType}
-                            lines={sourceDocument?.lines ?? []}
-                            selectedLines={lines.filter(l => l.noteQuantity > 0)}
-                            onLinesChange={setLines}
-                            isExempt={isExempt}
-                        />
-                    )
-                }
                 return (
                     <NoteLineItemsStep
-                        selectionMode="edit"
                         noteType={noteType}
-                        lines={lines}
+                        lines={sourceDocument?.lines ?? []}
                         selectedLines={lines.filter(l => l.noteQuantity > 0)}
                         onLinesChange={setLines}
+                        isExempt={isExempt}
                     />
                 )
 
@@ -283,7 +271,6 @@ export function UnifiedNoteWizard({
                         direction={mode === 'sales' ? 'sale' : 'purchase'}
                         counterpartyRut={sourceDocument?.counterpartyRut}
                         total={total}
-                        invoiceId={sourceDocument?.invoiceId}
                     />
                 )
 
@@ -328,18 +315,20 @@ export function UnifiedNoteWizard({
     )
 
     return (
-        <Drawer
+        <BaseModal
             open={open}
-            onOpenChange={(val) => { if (!busy) onOpenChange(val) }}
-            side="bottom"
-            boundary="embedded"
-            defaultSize="100%"
-            resizable={false}
-            fillContent
-            contentClassName="p-0 flex flex-col overflow-hidden bg-card"
+            onOpenChange={(val) => { if (!submitting) onOpenChange(val) }}
+            asDialog
+            variant="wizard"
+            size="full"
+            hideScrollArea
+            headerClassName="border-b border-border"
+            footerClassName="border-t border-border"
+            // Un clic fuera del modal no debe descartar la nota a medio ingresar.
+            onInteractOutside={(event) => event.preventDefault()}
             icon={FileText}
             title={title}
-            subtitle={
+            description={
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     <span className="font-mono font-bold text-primary">
                         {String(currentStepIndex).padStart(2, '0')} / {String(totalStepsCount).padStart(2, '0')}
@@ -372,7 +361,7 @@ export function UnifiedNoteWizard({
                             Atrás
                         </CancelButton>
                     ) : (
-                        <CancelButton onClick={() => onOpenChange(false)} disabled={busy}>
+                        <CancelButton onClick={() => onOpenChange(false)} disabled={submitting}>
                             Cancelar
                         </CancelButton>
                     )}
@@ -384,7 +373,7 @@ export function UnifiedNoteWizard({
                             icon={CheckCircle2}
                             className="bg-success hover:bg-success/90 text-success-foreground"
                         >
-                            {isCreditNote ? 'Emitir Nota de Crédito' : 'Emitir Nota de Débito'}
+                            {actionLabel}
                         </SubmitButton>
                     ) : (
                         <SubmitButton onClick={handleNext} disabled={busy} icon={ChevronRight}>
@@ -426,6 +415,6 @@ export function UnifiedNoteWizard({
             >
                 {content}
             </DrawerLayout>
-        </Drawer>
+        </BaseModal>
     )
 }

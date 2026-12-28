@@ -1,7 +1,7 @@
 "use client"
 
 import React, { createContext, useContext, useState, type ReactNode, useCallback, useMemo, useEffect, Suspense, lazy } from "react"
-import { FilePlus2, type LucideIcon } from "lucide-react"
+import { type LucideIcon } from "lucide-react"
 import dynamic from "next/dynamic"
 import { ENTITY_DRAWERS, hasEntityDrawer } from "@/lib/entity-drawers"
 import { formatEntityDisplay, getEntityName, getEntityMetadata, type EntityLabel } from "@/lib/entity-registry"
@@ -45,38 +45,33 @@ export interface PanelTabState {
     display?: string
 }
 
-/** Nota de crédito/débito en emisión sobre una factura (pestaña propia, ver `openNoteWizard`). */
-export interface NoteTabState {
+/** Nota de crédito/débito por crear sobre una factura (modal, ver `openNoteWizard`). */
+export interface NoteWizardTarget {
     invoiceId: number
     noteType: "NOTA_CREDITO" | "NOTA_DEBITO"
-    /** Texto de la pestaña (p. ej. el folio de la factura origen). */
-    display?: string
 }
 
-/** Pestaña efímera del espacio de trabajo: un documento (`entity`), un drawer de la página (`panel`) o una nota en emisión (`note`). */
+/** Pestaña efímera del espacio de trabajo: un documento (`entity`) o un drawer de la página (`panel`). */
 type WorkspaceTab =
     | ({ type: "entity" } & OpenEntityState)
     | ({ type: "panel" } & PanelTabState)
-    | ({ type: "note" } & NoteTabState)
 
 /** Ficha que se muestra como modal en vez de pestaña (ADR-0234). */
 type ModalEntity = OpenEntityState & { anchor: string | null }
 
 const entityKey = (label: string, id: number) => `${label}:${id}`
-const noteKey = ({ invoiceId, noteType }: Pick<NoteTabState, "invoiceId" | "noteType">) => `note:${noteType}:${invoiceId}`
 /** Clave de la pestaña de un drawer de la página (la usa `useEntityPanelTab` para saber si está activa). */
 export const panelTabKey = ({ label, id, variant }: Pick<PanelTabState, "label" | "id" | "variant">) => `panel:${label}${variant ? `:${variant}` : ""}:${id ?? "new"}`
 const panelKey = panelTabKey
 const tabKey = (tab: WorkspaceTab) => {
     if (tab.type === "entity") return entityKey(tab.label, tab.id)
-    if (tab.type === "note") return noteKey(tab)
     return panelKey(tab)
 }
 
 /** Vista de una pestaña para la barra (ADR-0101). */
 export interface WorkspaceTabView {
     key: string
-    kind: "entity" | "tool" | "panel"
+    kind: "entity" | "panel"
     title: string
     /** Nombre del documento (contraparte o nombre propio), si la fila que lo abrió lo trae. */
     name?: string
@@ -121,9 +116,9 @@ class LiveMirror {
     }
 }
 
-/** Wizard de NC/ND (pestaña propia, ver `openNoteWizard`). */
-const NoteWizardTab = dynamic(
-    () => import("@/features/orders").then(m => ({ default: m.NoteWizardTab })),
+/** Asistente de NC/ND (modal sobre el espacio de trabajo, ver `openNoteWizard`; ADR-0255). */
+const OrderNoteWizard = dynamic(
+    () => import("@/features/orders").then(m => ({ default: m.OrderNoteWizard })),
     { ssr: false },
 )
 
@@ -141,12 +136,6 @@ function entityTabLabel(entity: OpenEntityState): string {
 }
 
 function tabView(tab: WorkspaceTab, active: boolean, pageModuleId: string | undefined): WorkspaceTabView {
-    if (tab.type === "note") {
-        const isCredit = tab.noteType === "NOTA_CREDITO"
-        const title = `${isCredit ? "NC" : "ND"}${tab.display ? ` · ${tab.display}` : ""}`
-        const kind = isCredit ? "Nota de crédito" : "Nota de débito"
-        return { key: noteKey(tab), kind: "tool", title, description: `Emitir ${kind.toLowerCase()}${tab.display ? ` sobre ${tab.display}` : ""}`, icon: FilePlus2, active }
-    }
     const metadata = getEntityMetadata(tab.label)
     const documentModule = getEntityModule(tab.label)
     const title = tab.type === "panel"
@@ -196,10 +185,10 @@ interface GlobalModalActionsContextType {
      */
     openWorkbench: (statementId: number) => void
     /**
-     * Abre el wizard de nota de crédito/débito sobre una factura como pestaña propia del espacio de
-     * trabajo (o activa la existente). La pestaña conserva lo ingresado al cambiar de pestaña.
+     * Abre el asistente de nota de crédito/débito sobre una factura como modal, encima de lo que esté
+     * abierto (ADR-0255). Cerrarlo descarta lo ingresado.
      */
-    openNoteWizard: (note: NoteTabState) => void
+    openNoteWizard: (note: NoteWizardTarget) => void
     /**
      * Registra un drawer montado por la página como pestaña activa (`useEntityPanelTab`). `onClose` se
      * invoca cuando el usuario cierra la pestaña (×, Delete): la página debe cerrar su drawer. Devuelve
@@ -313,12 +302,15 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
     const [origins] = useState(() => new Map<string, string | null>())
     // Último registro guardado desde una pestaña: la colección de la página resalta su fila.
     const [savedRecord, setSavedRecord] = useState<SavedRecord | null>(null)
+    // Asistente de NC/ND abierto (modal).
+    const [noteTarget, setNoteTarget] = useState<NoteWizardTarget | null>(null)
     if (trackedPath !== pathname) {
         setTrackedPath(pathname)
         setTabs([])
         setActiveKey(null)
         setSavedRecord(null)
         setModal(null)
+        setNoteTarget(null)
     }
 
     useEffect(() => {
@@ -363,7 +355,7 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
         setPendingLeave(null)
     }, [live])
 
-    const closeEntity = useCallback(() => { origins.clear(); setTabs([]); setActiveKey(null); setModal(null) }, [origins])
+    const closeEntity = useCallback(() => { origins.clear(); setTabs([]); setActiveKey(null); setModal(null); setNoteTarget(null) }, [origins])
 
     /** Quita una pestaña y, si era la activa, vuelve a la que la abrió (o a la vecina). */
     const removeTab = useCallback((key: string) => {
@@ -528,10 +520,7 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
     const [workbenchStatementId, setWorkbenchStatementId] = useState<number | null>(null)
     const openWorkbench = useCallback((statementId: number) => setWorkbenchStatementId(statementId), [])
 
-    const openNoteWizard = useCallback((note: NoteTabState) => {
-        if (live.activeKey === noteKey(note)) return
-        runGuarded(() => addTab({ type: "note", ...note }))
-    }, [runGuarded, live, addTab])
+    const openNoteWizard = useCallback((note: NoteWizardTarget) => setNoteTarget(note), [])
 
     const registerSheet = useCallback((id: string, fullWidth: number, priority: number, forced: boolean = false) => {
         setSheetStack(prev => {
@@ -719,9 +708,6 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
         )
     }
 
-    // La nota en emisión vive mientras su pestaña exista (conserva lo ingresado).
-    const noteTabs = tabs.filter((tab): tab is Extract<WorkspaceTab, { type: "note" }> => tab.type === "note")
-
     return (
         <GlobalModalActionsContext.Provider value={actionsValue}>
         <GlobalModalStateContext.Provider value={stateValue}>
@@ -739,23 +725,21 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
                     />
                 </ErrorBoundary>
             )}
+            {noteTarget !== null && (
+                <ErrorBoundary variant="inline">
+                    <OrderNoteWizard
+                        key={`${noteTarget.noteType}:${noteTarget.invoiceId}`}
+                        invoiceId={noteTarget.invoiceId}
+                        noteType={noteTarget.noteType}
+                        onOpenChange={(open) => { if (!open) setNoteTarget(null) }}
+                    />
+                </ErrorBoundary>
+            )}
             {/* Fuera del contexto de panel: aquí los modales son modales. */}
             <ErrorBoundary variant="inline">{renderModal()}</ErrorBoundary>
             <ErrorBoundary variant="inline">
                 <PersistentPanelContext.Provider value={true}>
                     {renderActiveTab()}
-                    {noteTabs.map(note => {
-                        const key = noteKey(note)
-                        return (
-                            <NoteWizardTab
-                                key={key}
-                                invoiceId={note.invoiceId}
-                                noteType={note.noteType}
-                                open={activeKey === key}
-                                onOpenChange={handleDrawerOpenChange}
-                            />
-                        )
-                    })}
                 </PersistentPanelContext.Provider>
             </ErrorBoundary>
             {pendingLeave !== null && (
@@ -792,12 +776,9 @@ export function useGlobalModalActions() {
  */
 export function EntityNavigationScope({
     open,
-    openNote,
     children,
 }: {
     open: (label: string, id: number, data?: unknown, options?: OpenEntityOptions) => void
-    /** Si se indica, el asistente de NC/ND se abre aquí (apilado) en lugar de como pestaña global. */
-    openNote?: (note: NoteTabState) => void
     children: ReactNode
 }) {
     const actions = useOptionalGlobalModalActions()
@@ -806,10 +787,9 @@ export function EntityNavigationScope({
             ? {
                 ...actions,
                 openEntity: (label: string, id: number, data?: unknown, _segmenter?: ReactNode, options?: OpenEntityOptions) => open(label, id, data, options),
-                ...(openNote ? { openNoteWizard: openNote } : {}),
             }
             : undefined),
-        [actions, open, openNote],
+        [actions, open],
     )
     const opener = useMemo(
         () => ({

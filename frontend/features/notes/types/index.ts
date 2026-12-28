@@ -16,11 +16,7 @@ import type { PaymentData } from '@/features/treasury'
 export type NoteType = 'NOTA_CREDITO' | 'NOTA_DEBITO'
 
 // ---------------------------------------------------------------------------
-// Canonical line item
-//
-// Covers both:
-//   - Sales: item selected from the original invoice (selectionMode = 'select')
-//   - Purchase: line from a PO / purchase invoice (selectionMode = 'edit')
+// Canonical line item: a line of the source sale or purchase invoice
 // ---------------------------------------------------------------------------
 
 export interface NoteLineItem {
@@ -158,6 +154,9 @@ export type NoteWizardStepId =
 export interface NoteWizardSourceDocument {
     /** Display label, e.g. "FACTURA ELECTRONICA 45223" */
     label: string
+
+    /** Side of the source document: decides labels, payment methods and the SII search direction */
+    mode: NoteWizardMode
 
     /** Whether the original document is tax-exempt */
     isExempt: boolean

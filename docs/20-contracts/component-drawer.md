@@ -77,13 +77,12 @@ supersedes:
 
 Usar el helper `formDrawerWidth(complexity, hasSidebar)` de `@/lib/form-widths`. Nunca hardcodear porcentajes.
 
-**Excepción:** `defaultSize="100%"` está autorizado para wizards `side="bottom"` con `boundary="embedded"` que ocupan el viewport completo (ej: `WorkOrderWizard`, `UnifiedNoteWizard`).
+**Excepción:** `defaultSize="100%"` está autorizado para wizards `side="bottom"` con `boundary="embedded"` que ocupan el viewport completo (hoy ninguno lo usa: los asistentes son modales).
 
-> El wizard de notas (`UnifiedNoteWizard`) usa `Drawer` + `DrawerLayout`
-> con rail de pasos (`DrawerResizableRail` + `WizardStepsSidebar`) y rail de resumen colapsable; ver
-> [ADR-0143](../10-architecture/adr/0143-wizard-de-notas-sobre-drawer-layout.md). `GenericWizard`
-> (`surface="drawer"`) se reserva para wizards sin rail de proceso; API en **[component-modal.md](./component-modal.md)**.
-> El wizard de compra es un modal (`BaseModal` + `DrawerLayout`): [ADR-0220](../10-architecture/adr/0220-wizard-de-compra-en-modal.md).
+> Los asistentes de compra ([ADR-0220](../10-architecture/adr/0220-wizard-de-compra-en-modal.md)) y de notas
+> ([ADR-0255](../10-architecture/adr/0255-notas-en-modal.md)) son modales: `BaseModal` + `DrawerLayout` con riel de
+> pasos y riel de resumen colapsable. `GenericWizard` se reserva para asistentes sin riel de proceso; API en
+> **[component-modal.md](./component-modal.md)**.
 
 | `FormComplexity` | Campos | Creación | Edición (con sidebar) |
 |:----------------:|:------:|:--------:|:---------------------:|

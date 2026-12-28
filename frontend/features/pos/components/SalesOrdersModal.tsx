@@ -18,8 +18,8 @@ import {
     fadeInClass,
 } from "@/components/shared"
 import { EntityNavigationScope } from "@/components/providers/GlobalModalProvider"
-import { InvoiceSheet, NoteWizardTab, OrderSheet } from "@/features/orders"
-import { usePosDocumentStack, POS_NOTE_WIZARD_LABEL } from "../hooks/usePosDocumentStack"
+import { InvoiceSheet, OrderSheet } from "@/features/orders"
+import { usePosDocumentStack } from "../hooks/usePosDocumentStack"
 import { setPosOperatorHeaders } from "@/lib/pos-operator"
 import { useOperatorGate } from "../operator"
 import { overlayEntriesOf, paneEntryOf, type StackEntry } from "../utils/documentStack"
@@ -41,7 +41,7 @@ const POS_DRAWER_SCOPE: DrawerScopeValue = { boundary: "screen" }
 export function SalesOrdersModal({ open, onOpenChange, posSessionId, initialOrderId }: SalesOrdersModalProps) {
     const [viewMode, setViewMode] = useState<'orders' | 'notes'>('orders')
     const [shouldRenderContent, setShouldRenderContent] = useState(open)
-    const { state, open: openInPanel, openNote, setRoot, back, reset } = usePosDocumentStack()
+    const { state, open: openInPanel, setRoot, back, reset } = usePosDocumentStack()
 
     // Las fichas que son modal (la OT, ADR-0234) no se apilan como panel: se abren sobre el documento,
     // que queda donde estaba, y al cerrarlas se vuelve a él.
@@ -187,9 +187,6 @@ export function SalesOrdersModal({ open, onOpenChange, posSessionId, initialOrde
             body = <OrderSheet id={entry.id} kind="sale" open={open} onOpenChange={onOpenChange} posSessionId={posSessionId} onActionSuccess={handleActionSuccess} />
         } else if (entry.label === "billing.invoice") {
             body = <InvoiceSheet id={entry.id} open={open} onOpenChange={onOpenChange} posSessionId={posSessionId} onActionSuccess={handleActionSuccess} />
-        } else if (entry.label === POS_NOTE_WIZARD_LABEL) {
-            const noteType = (entry.data as { noteType: "NOTA_CREDITO" | "NOTA_DEBITO" }).noteType
-            body = <NoteWizardTab invoiceId={entry.id} noteType={noteType} open={open} onOpenChange={onOpenChange} />
         } else if (entry.label === "treasury.possession") {
             body = <POSSessionDrawer id={entry.id} open={open} onOpenChange={onOpenChange} />
         } else {
@@ -200,7 +197,7 @@ export function SalesOrdersModal({ open, onOpenChange, posSessionId, initialOrde
     }
 
     return (
-        <EntityNavigationScope open={openEntityScoped} openNote={openNote}>
+        <EntityNavigationScope open={openEntityScoped}>
             <BaseModal
                 open={open}
                 onOpenChange={handleOpenChange}
