@@ -166,6 +166,9 @@ export function NoteLineItemsStep({
                         ...line,
                         noteQuantity,
                         noteUnitPrice,
+                        taxAmountPerUnit: line.taxRate === undefined
+                            ? line.taxAmountPerUnit
+                            : noteUnitPrice * (line.taxRate / 100),
                         reason: v.textValues?.motivo ?? "",
                     }]
                 })
