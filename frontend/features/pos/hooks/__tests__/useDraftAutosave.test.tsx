@@ -11,6 +11,7 @@ const base = (over: Partial<Props> = {}): Props => ({
     session,
     items,
     customerId: null,
+    discount: 0,
     wizardState: null,
     loading: false,
     save: vi.fn(),

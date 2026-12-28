@@ -3,7 +3,7 @@
 // useCart Hook
 // Manages cart operations with stock validation and pricing
 
-import { useCallback } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { usePOS } from '../contexts/POSProvider'
 import type { Product, CartItem } from '../types'
 import { toast } from 'sonner'
@@ -20,6 +20,7 @@ import { parseEffectivePrice, type EffectivePrice } from '../utils/effectivePric
 export function useCart() {
     const {
         items,
+        getItems,
         addItem,
         updateItem,
         removeItem,
@@ -36,6 +37,19 @@ export function useCart() {
     const { ensureOperator } = useOperatorGate()
     const { rate } = useVatRate()
     const taxRate = rate / 100
+
+    // Los cambios que consultan al servidor se aplican de a uno y sobre el carrito vigente: dos lecturas
+    // seguidas del mismo producto calculaban desde la misma cantidad y se perdía una unidad.
+    const queueRef = useRef<Promise<void>>(Promise.resolve())
+    const [pendingChanges, setPendingChanges] = useState(0)
+    const enqueue = useCallback((change: () => Promise<void>): Promise<void> => {
+        setPendingChanges(n => n + 1)
+        const run = queueRef.current.then(change).finally(() => setPendingChanges(n => n - 1))
+        queueRef.current = run.catch(() => undefined)
+        return run
+    }, [])
+    /** Último pedido de cantidad por línea: los que esperan turno y ya fueron superados se omiten. */
+    const quantityRequestRef = useRef(new Map<string, number>())
 
     // Fetch BOM wrapper
     const fetchBOM = useCallback(async (productId: number) => {
@@ -131,111 +145,144 @@ export function useCart() {
             return
         }
 
-        const isManufacturable = product.product_type === 'MANUFACTURABLE'
-        await preloadBom(product)
+        await enqueue(async () => {
+            const isManufacturable = product.product_type === 'MANUFACTURABLE'
+            await preloadBom(product)
 
-        // Check if already exists in cart (only for non-manufacturable)
-        const existing = !isManufacturable ? items.find(i => i.id === product.id) : null
+            // Check if already exists in cart (only for non-manufacturable)
+            const cart = getItems()
+            const existing = !isManufacturable ? cart.find(i => i.id === product.id) : null
 
-        let projectedItems = [...items]
-        let newQty = 1
+            let projectedItems = [...cart]
+            let newQty = 1
 
-        if (existing) {
-            newQty = existing.qty + 1
-            projectedItems = items.map(i =>
-                i.cartItemId === existing.cartItemId
-                    ? { ...i, qty: newQty }
-                    : i
-            )
-        } else {
-            const tempItem = { ...product, qty: 1, cartItemId: 'temp' } as CartItem
-            projectedItems.push(tempItem)
-        }
-
-        // Validate stock
-        const check = await validateStock(projectedItems)
-        if (!check.valid) {
-            toast.error(check.error)
-            return
-        }
-
-        // Fetch prices
-        const defaultUom = product.uom || 0
-        const defaultUomName = product.uom_name || uoms.find(u => u.id === defaultUom)?.name
-        const price = await fetchEffectivePrice(product, newQty, defaultUom)
-        if (!price) return
-        const prices = price.kind === "fixed" ? price : { net: 0, gross: 0 }
-
-        if (existing) {
-            // Update existing item
-            const updated = price.kind === "open" || Validation.isOpenPriceItem(existing, products)
-                ? CartUtils.updateCartItemQuantity(existing, newQty, existing.unit_price_net, existing.unit_price_gross, taxRate)
-                : CartUtils.updateCartItemQuantity(existing, newQty, prices.net, prices.gross, taxRate)
-            updateItem(existing.cartItemId, updated)
-            toast.success(`Cantidad actualizada: ${product.name}`)
-        } else {
-            // Add new item
-            const newItem = CartUtils.createCartItem(
-                product,
-                1,
-                defaultUom,
-                defaultUomName,
-                prices.net,
-                prices.gross,
-                taxRate,
-                0,
-                0,
-                manufacturingData
-            )
-            if (price.kind === "open") {
-                addItem({ ...newItem, price_mode: "OPEN" })
-                toast.info(`Ingrese el precio de ${product.name}`)
+            if (existing) {
+                newQty = existing.qty + 1
+                projectedItems = cart.map(i =>
+                    i.cartItemId === existing.cartItemId
+                        ? { ...i, qty: newQty }
+                        : i
+                )
             } else {
-                addItem(newItem)
-                toast.success(`Agregado al carrito: ${product.name}`)
+                const tempItem = { ...product, qty: 1, cartItemId: 'temp' } as CartItem
+                projectedItems.push(tempItem)
             }
-        }
-    }, [items, products, preloadBom, validateStock, fetchEffectivePrice, addItem, updateItem, uoms, currentDraftId, ensureOperator, taxRate])
+
+            // Validate stock
+            const check = await validateStock(projectedItems)
+            if (!check.valid) {
+                toast.error(check.error)
+                return
+            }
+
+            // Fetch prices
+            const defaultUom = product.uom || 0
+            const defaultUomName = product.uom_name || uoms.find(u => u.id === defaultUom)?.name
+            const price = await fetchEffectivePrice(product, newQty, defaultUom)
+            if (!price) return
+            const prices = price.kind === "fixed" ? price : { net: 0, gross: 0 }
+
+            // Mientras se consultaba pudieron cambiar su precio o descuento, o quitarla.
+            const current = existing && getItems().find(i => i.cartItemId === existing.cartItemId)
+            if (current) {
+                // Update existing item
+                const updated = price.kind === "open" || Validation.isOpenPriceItem(current, products)
+                    ? CartUtils.updateCartItemQuantity(current, newQty, current.unit_price_net, current.unit_price_gross, taxRate)
+                    : CartUtils.updateCartItemQuantity(current, newQty, prices.net, prices.gross, taxRate)
+                updateItem(current.cartItemId, updated)
+                toast.success(`Cantidad actualizada: ${product.name}`)
+            } else {
+                // Add new item
+                const newItem = CartUtils.createCartItem(
+                    product,
+                    1,
+                    defaultUom,
+                    defaultUomName,
+                    prices.net,
+                    prices.gross,
+                    taxRate,
+                    0,
+                    0,
+                    manufacturingData
+                )
+                if (price.kind === "open") {
+                    addItem({ ...newItem, price_mode: "OPEN" })
+                    toast.info(`Ingrese el precio de ${product.name}`)
+                } else {
+                    addItem(newItem)
+                    toast.success(`Agregado al carrito: ${product.name}`)
+                }
+            }
+        })
+    }, [enqueue, getItems, products, preloadBom, validateStock, fetchEffectivePrice, addItem, updateItem, uoms, currentDraftId, ensureOperator, taxRate])
 
     // Update quantity
     const updateQuantity = useCallback(async (cartItemId: string, qty: number | string) => {
-        const item = items.find(i => i.cartItemId === cartItemId)
-        if (!item) return
-
         const newQty = Validation.validateQuantity(qty)
+        const request = (quantityRequestRef.current.get(cartItemId) ?? 0) + 1
+        quantityRequestRef.current.set(cartItemId, request)
 
-        // Project the change
-        const projectedItems = items.map(i =>
-            i.cartItemId === cartItemId ? { ...i, qty: newQty } : i
-        )
+        await enqueue(async () => {
+            if (quantityRequestRef.current.get(cartItemId) !== request) return
+            const cart = getItems()
+            const item = cart.find(i => i.cartItemId === cartItemId)
+            if (!item) return
 
-        // Validate stock
-        const check = await validateStock(projectedItems)
-        if (!check.valid) {
-            toast.error(check.error)
-            return
-        }
+            // Project the change
+            const projectedItems = cart.map(i =>
+                i.cartItemId === cartItemId ? { ...i, qty: newQty } : i
+            )
 
-        // Precio abierto: se conserva el ingresado; si no, se pide el precio de la nueva cantidad.
+            // Validate stock
+            const check = await validateStock(projectedItems)
+            if (!check.valid) {
+                toast.error(check.error)
+                return
+            }
+
+            // Precio abierto: se conserva el ingresado; si no, se pide el precio de la nueva cantidad.
+            if (Validation.isOpenPriceItem(item, products)) {
+                updateItem(cartItemId, CartUtils.updateCartItemQuantity(item, newQty, item.unit_price_net, item.unit_price_gross, taxRate))
+                return
+            }
+            const price = await fetchEffectivePrice(item, newQty, item.uom || item.id)
+            if (!price) return
+            const prices = price.kind === "fixed" ? price : { net: item.unit_price_net, gross: item.unit_price_gross }
+
+            // Update: mientras se consultaba pudieron cambiar su descuento, o quitarla.
+            const current = getItems().find(i => i.cartItemId === cartItemId)
+            if (!current) return
+            updateItem(cartItemId, CartUtils.updateCartItemQuantity(current, newQty, prices.net, prices.gross, taxRate))
+        })
+    }, [enqueue, getItems, products, validateStock, fetchEffectivePrice, updateItem, taxRate])
+
+    /** Cambia la unidad de una línea; conserva cantidad y porcentaje de descuento. */
+    const changeUom = useCallback((cartItemId: string, uomId: number, uomName: string) => enqueue(async () => {
+        const item = getItems().find(i => i.cartItemId === cartItemId)
+        if (!item) return
+        // Precio abierto (ADR-0163): se conserva el ingresado; un error deja la línea como estaba.
         if (Validation.isOpenPriceItem(item, products)) {
-            updateItem(cartItemId, CartUtils.updateCartItemQuantity(item, newQty, item.unit_price_net, item.unit_price_gross, taxRate))
+            updateItem(cartItemId, { uom: uomId, uom_name: uomName })
             return
         }
-        const price = await fetchEffectivePrice(item, newQty, item.uom || item.id)
-        if (!price) return
-        const prices = price.kind === "fixed" ? price : { net: item.unit_price_net, gross: item.unit_price_gross }
-
-        // Update
-        const updated = CartUtils.updateCartItemQuantity(item, newQty, prices.net, prices.gross, taxRate)
-        updateItem(cartItemId, updated)
-    }, [items, products, validateStock, fetchEffectivePrice, updateItem, taxRate])
+        const price = await fetchEffectivePrice(item, item.qty, uomId)
+        const current = getItems().find(i => i.cartItemId === cartItemId)
+        if (!price || !current) return
+        const prices = price.kind === "fixed" ? price : { net: current.unit_price_net, gross: current.unit_price_gross }
+        updateItem(cartItemId, {
+            ...CartUtils.updateCartItemQuantity(current, current.qty, prices.net, prices.gross, taxRate),
+            uom: uomId,
+            uom_name: uomName,
+        })
+    }), [enqueue, getItems, products, fetchEffectivePrice, updateItem, taxRate])
 
     /**
      * Cambia la variante de una línea y conserva cantidad, unidad, descuento y especificaciones. Si otra
      * línea ya vende esa variante en la misma unidad, se suman (salvo fabricables: cada una es su trabajo).
      */
-    const changeVariant = useCallback(async (cartItemId: string, variant: Product) => {
-        const item = items.find(i => i.cartItemId === cartItemId)
+    const changeVariant = useCallback((cartItemId: string, variant: Product) => enqueue(async () => {
+        const cart = getItems()
+        const item = cart.find(i => i.cartItemId === cartItemId)
         if (!item || item.id === variant.id) return
 
         const canAdd = CartUtils.canAddToCart(variant)
@@ -251,10 +298,10 @@ export function useCart() {
         const uomName = keepsUom ? item.uom_name : variant.uom_name
         const twin = variant.product_type === 'MANUFACTURABLE'
             ? undefined
-            : items.find(i => i.cartItemId !== cartItemId && i.id === variant.id && i.uom === uom)
+            : cart.find(i => i.cartItemId !== cartItemId && i.id === variant.id && i.uom === uom)
         const qty = item.qty + (twin?.qty ?? 0)
 
-        const check = await validateStock(items
+        const check = await validateStock(cart
             .filter(i => i.cartItemId !== twin?.cartItemId)
             .map(i => i.cartItemId === cartItemId ? { ...variant, cartItemId, qty, uom } as CartItem : i))
         if (!check.valid) {
@@ -284,7 +331,7 @@ export function useCart() {
         if (twin) removeItem(cartItemId)
         if (price.kind === "open" && !prices.gross) toast.info(`Ingrese el precio de ${variant.name}`)
         else toast.success(`Variante cambiada: ${variant.name}`)
-    }, [items, products, uoms, preloadBom, validateStock, fetchEffectivePrice, updateItem, removeItem, taxRate])
+    }), [enqueue, getItems, products, uoms, preloadBom, validateStock, fetchEffectivePrice, updateItem, removeItem, taxRate])
 
     // Remove from cart
     const removeFromCart = useCallback((cartItemId: string) => {
@@ -317,8 +364,11 @@ export function useCart() {
     return {
         items,
         totals,
+        /** Quedan cambios esperando al servidor: todavía no se puede cobrar. */
+        isUpdating: pendingChanges > 0,
         addProductToCart,
         updateQuantity,
+        changeUom,
         changeVariant,
         removeFromCart,
         clearCart,

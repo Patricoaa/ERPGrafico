@@ -27,6 +27,8 @@ vi.mock("../../contexts/POSProvider", () => ({
     usePOS: () => ({
         items: [{ id: 1, qty: 1, uom: 1, unit_price_net: 100, unit_price_gross: 119, cartItemId: "c1" }],
         setItems: vi.fn(),
+        totalDiscountAmount: 0,
+        setTotalDiscountAmount: vi.fn(),
         selectedCustomerId: null,
         setSelectedCustomerId: vi.fn(),
         currentSession: { id: 5, my_mode: "MULTI" },
@@ -36,6 +38,7 @@ vi.mock("../../contexts/POSProvider", () => ({
         setWizardState: vi.fn(),
     }),
 }))
+vi.mock("@/hooks/useVatRate", () => ({ useVatRate: () => ({ rate: 19, multiplier: 1.19 }) }))
 vi.mock("@/features/realtime", () => ({ useRealtime: () => ({ markLocalMutation: vi.fn() }) }))
 vi.mock("../../api/posApi", () => ({
     posApi: {

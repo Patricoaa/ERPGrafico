@@ -13,6 +13,7 @@ const state: { items: CartItem[] } = { items: [] }
 vi.mock("../../contexts/POSProvider", () => ({
     usePOS: () => ({
         items: state.items,
+        getItems: () => state.items,
         addItem,
         updateItem,
         removeItem,

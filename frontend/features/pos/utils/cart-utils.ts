@@ -68,26 +68,25 @@ export function createCartItem(
 }
 
 /**
- * Update cart item quantities and prices
+ * Update cart item quantities and prices. The line discount keeps its percentage: its amount
+ * follows the new quantity and price.
  */
 export function updateCartItemQuantity(
     item: CartItem,
     newQty: number,
     newPriceNet: number,
     newPriceGross: number,
-    taxRate: number,
-    newDiscountPercentage: number = 0,
-    newDiscountAmount: number = 0
+    taxRate: number
 ): CartItem {
-    const linePricing = PricingUtils.calculateLineFromGross(newQty, newPriceGross, newDiscountAmount, taxRate);
+    const discountAmount = PricingUtils.calculateDiscountAmount(newQty * newPriceGross, item.discount_percentage || 0)
+    const linePricing = PricingUtils.calculateLineFromGross(newQty, newPriceGross, discountAmount, taxRate);
 
     return {
         ...item,
         qty: newQty,
         unit_price_net: newPriceNet,
         unit_price_gross: newPriceGross,
-        discount_percentage: newDiscountPercentage,
-        discount_amount: newDiscountAmount,
+        discount_amount: discountAmount,
         total_net: linePricing.net,
         total_gross: linePricing.gross
     }
