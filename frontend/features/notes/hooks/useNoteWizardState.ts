@@ -164,6 +164,9 @@ function buildStepsSequence(
 
     steps.push('items')
 
+    // Same place as in the sale and purchase wizards: right after the lines, before the conditional steps.
+    steps.push('registration')
+
     const selectedLines = lines.filter(l => l.noteQuantity > 0)
 
     if (
@@ -186,8 +189,6 @@ function buildStepsSequence(
     ) {
         steps.push('logistics')
     }
-
-    steps.push('registration')
 
     if (features.reviewStep) steps.push('review')
 

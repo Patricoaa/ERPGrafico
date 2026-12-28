@@ -52,7 +52,7 @@ interface PurchaseCheckoutWizardProps {
 const PURCHASE_STEP_LABELS: Record<number, string> = {
     1: 'Proveedor',
     2: 'Productos',
-    3: 'Factura (DTE)',
+    3: 'Documento',
     4: 'Recepción',
     5: 'Pago',
 }
