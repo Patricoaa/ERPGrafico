@@ -56,4 +56,5 @@ class Command(BaseCommand):
         )
         for group in groups:
             side = group["purchase_order__supplier__name"] or "venta"
-            yield f"Folio repetido: {group['dte_type']} {group['number']} ({side}) · {group['total']} notas"
+            folio = f"{group['dte_type']} {group['number']} ({side})"
+            yield f"Folio repetido: {folio} · {group['total']} notas"

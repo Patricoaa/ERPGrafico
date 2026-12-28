@@ -13,7 +13,6 @@ function Host({ source, onChange }: { source: NoteLineItem; onChange: (l: NoteLi
     const [selected, setSelected] = useState<NoteLineItem[]>([{ ...source, noteQuantity: 1 }])
     return (
         <NoteLineItemsStep
-            selectionMode="select"
             noteType="NOTA_DEBITO"
             lines={[source]}
             selectedLines={selected}
