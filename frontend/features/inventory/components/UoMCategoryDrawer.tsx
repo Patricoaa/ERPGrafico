@@ -75,7 +75,7 @@ export function UoMCategoryDrawer({ open, onOpenChange, initialData, recordPendi
                 form={{ id: "uom-category-form", pending: saving, fields: ["name"] }}
             >
                 <Form {...form}>
-                    <form id="uom-category-form" onSubmit={form.handleSubmit(onSubmit)}>
+                    <form id="uom-category-form" onSubmit={(e) => { e.stopPropagation(); void form.handleSubmit(onSubmit)(e) }}>
                         <Section title="General">
                             <FormStack level="sections">
                                 <FormField control={form.control} name="name" render={({ field, fieldState }) => (

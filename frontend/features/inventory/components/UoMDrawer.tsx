@@ -44,11 +44,13 @@ interface UoMDrawerProps {
     initialData?: Partial<UoM>
     /** The detail is still loading (ADR-0170): the form stays disabled. */
     recordPending?: boolean
-    onSuccess?: () => void
+    /** Creation from a selector limited to one category: preset and not editable. */
+    lockedCategoryId?: number
+    onSuccess?: (uom: UoM) => void
 }
 
 /** Unidad de medida — arquetipo catálogo (ADR-0170). */
-export function UoMDrawer({ open, onOpenChange, initialData, recordPending = false, onSuccess }: UoMDrawerProps) {
+export function UoMDrawer({ open, onOpenChange, initialData, recordPending = false, lockedCategoryId, onSuccess }: UoMDrawerProps) {
     const [isCreateCategoryOpen, setIsCreateCategoryOpen] = useState(false)
     const frozen = frozenFieldsOf(initialData)
 
@@ -87,7 +89,7 @@ export function UoMDrawer({ open, onOpenChange, initialData, recordPending = fal
             name_singular: "",
             name_plural: "",
             abbreviation: "",
-            category: undefined,
+            category: lockedCategoryId,
             uom_type: undefined,
             ratio: undefined,
         }),
@@ -95,14 +97,14 @@ export function UoMDrawer({ open, onOpenChange, initialData, recordPending = fal
 
     async function onSubmit(data: UoMFormValues) {
         try {
-            await saveUoM({
+            const saved = await saveUoM({
                 id: initialData?.id,
                 ...data,
                 ratio: data.uom_type === 'REFERENCE' ? '1.0' : String(data.ratio)
             })
             form.reset()
             onOpenChange(false)
-            if (onSuccess) onSuccess()
+            onSuccess?.(saved)
         } catch (error: unknown) {
             console.error("Error saving UoM:", error)
             showApiError(error, "Error al guardar la unidad de medida")
@@ -143,7 +145,11 @@ export function UoMDrawer({ open, onOpenChange, initialData, recordPending = fal
                 <Form {...form}>
                     <form
                         id="uom-form"
-                        onSubmit={form.handleSubmit(onSubmit)}
+                        onSubmit={(e) => {
+                            // Opened from a selector inside another form: React bubbles the submit through the portal.
+                            e.stopPropagation()
+                            void form.handleSubmit(onSubmit)(e)
+                        }}
                     >
                         <Section title="General">
                                     <FormStack level="sections">
@@ -217,7 +223,7 @@ export function UoMDrawer({ open, onOpenChange, initialData, recordPending = fal
                                                         <PopoverTrigger asChild>
                                                             <SelectorTrigger
                                                                 hasValue={!!field.value}
-                                                                disabled={frozen.has("category")}
+                                                                disabled={frozen.has("category") || lockedCategoryId !== undefined}
                                                                 placeholder="Seleccionar..."
                                                                 showChevron={false}
                                                                 className="h-6! py-0 px-3"

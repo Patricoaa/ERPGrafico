@@ -1,9 +1,14 @@
-import React, { useMemo } from 'react'
-import { Info, Check, Search } from 'lucide-react'
+"use client"
+
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { Info, Check } from 'lucide-react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from "@/lib/utils"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { LabeledContainer, SelectorTrigger } from "@/components/shared"
+import { LabeledContainer, SearchablePopover, SelectorTrigger } from "@/components/shared"
+
+const UoMDrawer = lazy(() =>
+    import("@/features/inventory/components/UoMDrawer").then((m) => ({ default: m.UoMDrawer })),
+)
 
 interface UoM {
     id: number
@@ -38,6 +43,8 @@ interface UoMSelectorProps {
     required?: boolean
     /** Placeholder when no value is selected. Default: "Seleccionar..." */
     placeholder?: string
+    /** `+` button next to the search that creates a unit. Hidden where the product limits the units ('sale', 'stock'). */
+    showPlusButton?: boolean
 }
 
 export function UoMSelector({
@@ -55,8 +62,14 @@ export function UoMSelector({
     variant = 'standalone',
     className,
     required,
-    placeholder = 'Seleccionar...'
+    placeholder = 'Seleccionar...',
+    showPlusButton = true
 }: UoMSelectorProps) {
+    const baseUom = useMemo(() => {
+        const productUomId = product?.uom && typeof product.uom === 'object' ? product.uom.id : product?.uom
+        return productUomId ? uoms.find(u => String(u.id) === String(productUomId)) : undefined
+    }, [product, uoms])
+
     // Get filtered UoMs based on context
     const filteredUoMs = useMemo(() => {
         // If categoryId is directly provided, just filter by it (ignores context restrictions usually applied to product)
@@ -64,28 +77,36 @@ export function UoMSelector({
             return uoms.filter(u => u.category === categoryId)
         }
 
-        if (!product) return uoms
-
-        const productUomId = product.uom && typeof product.uom === 'object' ? product.uom.id : product.uom
-        if (!productUomId) return uoms
-
-        const baseUom = uoms.find(u => String(u.id) === String(productUomId))
-        if (!baseUom) return uoms
+        if (!product || !baseUom) return uoms
 
         if (context === 'stock') {
             // Only base UoM
-            return uoms.filter(u => String(u.id) === String(productUomId))
+            return [baseUom]
         } else if (context === 'sale') {
             // Base + allowed_sale_uoms (restrictive)
-            const allowedIds = [String(productUomId), ...(product.allowed_sale_uoms || []).map(id => String(id))]
+            const allowedIds = [String(baseUom.id), ...(product.allowed_sale_uoms || []).map(id => String(id))]
             return uoms.filter(u => allowedIds.includes(String(u.id)))
-        } else if (context === 'purchase' || context === 'bom') {
-            // Full category (flexible)
-            return uoms.filter(u => u.category === baseUom.category)
         }
+        // purchase / bom: full category (flexible)
+        return uoms.filter(u => u.category === baseUom.category)
+    }, [product, categoryId, context, uoms, baseUom])
 
-        return []
-    }, [product, categoryId, context, uoms])
+    // 'sale' and 'stock' only accept the units the product already declares: a new one could not be chosen.
+    const restrictedToProduct = !categoryId && !!baseUom && (context === 'sale' || context === 'stock')
+    const canCreate = showPlusButton && !restrictedToProduct
+    // The list only shows this category, so the new unit has to belong to it.
+    const lockedCategoryId = categoryId || baseUom?.category
+
+    const [isCreateOpen, setIsCreateOpen] = useState(false)
+    const createdIdRef = useRef<number | null>(null)
+
+    // Select the new unit once the caller's list has it: `onChange` handlers look it up in `uoms`.
+    useEffect(() => {
+        const createdId = createdIdRef.current
+        if (createdId === null || !filteredUoMs.some(u => u.id === createdId)) return
+        createdIdRef.current = null
+        onChange(String(createdId))
+    }, [filteredUoMs, isCreateOpen, onChange])
 
     // Get conversion hint
     const conversionHint = useMemo(() => {
@@ -105,9 +126,8 @@ export function UoMSelector({
     }, [showConversionHint, product, value, quantity, uoms])
 
 
-
-    const [open, setOpen] = React.useState(false)
-    const [searchTerm, setSearchTerm] = React.useState("")
+    const [open, setOpen] = useState(false)
+    const [searchTerm, setSearchTerm] = useState("")
 
     const filteredAndSearchedUoMs = useMemo(() => {
         if (!searchTerm) return filteredUoMs
@@ -119,9 +139,34 @@ export function UoMSelector({
         return uoms.find(u => String(u.id) === String(value))
     }, [uoms, value])
 
+    const handleSelect = (id: number) => {
+        onChange(String(id))
+        setOpen(false)
+        setSearchTerm("")
+    }
+
     const selectComponent = (
-        <Popover open={open} onOpenChange={setOpen}>
-            <PopoverTrigger asChild>
+        <SearchablePopover
+            open={open}
+            onOpenChange={setOpen}
+            searchValue={searchTerm}
+            onSearchChange={setSearchTerm}
+            searchPlaceholder="Buscar UdM..."
+            items={filteredAndSearchedUoMs}
+            selectedId={selectedUoM?.id ?? null}
+            getId={(uom) => uom.id}
+            onSelect={(uom) => handleSelect(uom.id)}
+            onCreate={canCreate ? () => { setOpen(false); setSearchTerm(""); setIsCreateOpen(true) } : undefined}
+            createLabel="Nueva unidad"
+            emptyTitle="No se encontraron unidades"
+            className="w-[max(var(--radix-popover-trigger-width),16rem)]"
+            renderItem={(uom) => (
+                <>
+                    <span className="flex-1 truncate">{uom.name}</span>
+                    {selectedUoM?.id === uom.id && <Check className="ml-2 h-3.5 w-3.5 text-primary" />}
+                </>
+            )}
+            trigger={
                 <SelectorTrigger
                     hasValue={!!selectedUoM}
                     placeholder={placeholder}
@@ -133,48 +178,8 @@ export function UoMSelector({
                 >
                     <span className="text-sm text-foreground truncate">{selectedUoM?.name}</span>
                 </SelectorTrigger>
-            </PopoverTrigger>
-            <PopoverContent className="w-[max(var(--radix-popover-trigger-width),13rem)] p-0 rounded-sm" align="start">
-                <div className="p-2">
-                    <div className="flex items-center px-3 border rounded-sm mb-2 bg-background">
-                        <Search className="mr-2 h-3.5 w-3.5 shrink-0 text-muted-foreground/60" />
-                        <input
-                            className="flex h-control-sm w-full bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/60"
-                            placeholder="Buscar UdM..."
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            autoFocus
-                        />
-                    </div>
-                    <div className="max-h-[200px] overflow-y-auto space-y-0.5">
-                        {filteredAndSearchedUoMs.map((uom) => (
-                            <div
-                                key={uom.id}
-                                className={cn(
-                                    "relative flex cursor-pointer select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent hover:text-accent-foreground transition-colors",
-                                    String(value) === String(uom.id) && "bg-accent"
-                                )}
-                                onClick={() => {
-                                    onChange(String(uom.id))
-                                    setOpen(false)
-                                    setSearchTerm("")
-                                }}
-                            >
-                                <span className="flex-1 truncate">{uom.name}</span>
-                                {String(value) === String(uom.id) && (
-                                    <Check className="ml-2 h-3.5 w-3.5 text-primary" />
-                                )}
-                            </div>
-                        ))}
-                        {filteredAndSearchedUoMs.length === 0 && (
-                            <div className="p-3 text-xs text-center text-muted-foreground">
-                                {product || categoryId ? "No se encontraron unidades" : "Seleccione producto primero"}
-                            </div>
-                        )}
-                    </div>
-                </div>
-            </PopoverContent>
-        </Popover>
+            }
+        />
     )
 
     const wrappedComponent = variant === 'standalone' ? (
@@ -223,5 +228,19 @@ export function UoMSelector({
         ) : selectComponent
     )
 
-    return wrappedComponent
+    return (
+        <>
+            {wrappedComponent}
+            {isCreateOpen && (
+                <Suspense fallback={null}>
+                    <UoMDrawer
+                        open={isCreateOpen}
+                        onOpenChange={setIsCreateOpen}
+                        lockedCategoryId={lockedCategoryId}
+                        onSuccess={(uom) => { createdIdRef.current = uom.id }}
+                    />
+                </Suspense>
+            )}
+        </>
+    )
 }

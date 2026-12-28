@@ -43,4 +43,18 @@ describe("UoMDrawer sobre EntityDrawer (ADR-0170)", () => {
         fireEvent.pointerDown(screen.getByRole("button", { name: "Acciones" }), { button: 0, ctrlKey: false })
         expect(screen.getByRole("menuitem", { name: "Archivar" })).toBeInTheDocument()
     })
+
+    it("categoría fijada por el selector: precargada y no editable", () => {
+        render(<UoMDrawer open onOpenChange={vi.fn()} lockedCategoryId={1} />)
+        const category = screen.getByText("Peso").closest("button")
+        expect(category).toBeDisabled()
+    })
+
+    it("guardar no envía el formulario que contiene al selector", async () => {
+        const outerSubmit = vi.fn()
+        render(<form onSubmit={outerSubmit}><UoMDrawer open onOpenChange={vi.fn()} /></form>)
+        fireEvent.submit(document.querySelector("#uom-form")!)
+        expect(await screen.findByText("El nombre es requerido")).toBeInTheDocument()
+        expect(outerSubmit).not.toHaveBeenCalled()
+    })
 })
