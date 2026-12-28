@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.399](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.398...v0.4.399) (2026-12-28)
+
+
+### 🐛 Bug Fixes
+
+* **compras:** confirmar una OC en borrador abre el asistente ([d8d3828](https://github.com/Patricoaa/ERPGrafico/commit/d8d382849f106b4a3780f9fcd09151514ce69653))
+
 ### [0.4.398](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.397...v0.4.398) (2026-12-28)
 
 
