@@ -11,7 +11,8 @@ export const ledgerMovementEntity = defineEntity<LedgerMovement>()((f) => ({
         // ledgerDate kind registered via `features/accounting/index.ts` side-effect import
         date: f.value("ledgerDate", (m) => ({ date: m.date, createdAt: m.created_at }), { label: "Fecha" }),
         // text kind has built-in title tooltip on truncation
-        description: f.text((m) => m.label ?? m.description, { label: "Descripción" }),
+        // The entry's own text, as in the printed ledger; `label` belongs to the single line and may be empty.
+        description: f.text("description", { label: "Glosa" }),
         // Return null for zero so the cell renders "—" (showZeroAsDash equivalent)
         debit: f.money((m) => (Number(m.debit) > 0 ? m.debit : null), { label: "Debe" }),
         credit: f.money((m) => (Number(m.credit) > 0 ? m.credit : null), { label: "Haber" }),
@@ -21,7 +22,7 @@ export const ledgerMovementEntity = defineEntity<LedgerMovement>()((f) => ({
     },
     // Command bar of the ledger lists (ADR-0158). Chronological order only: the running balance depends on it.
     query: {
-        search: { placeholder: "Buscar por descripción…" },
+        search: { placeholder: "Buscar por glosa…" },
     },
 }))
 

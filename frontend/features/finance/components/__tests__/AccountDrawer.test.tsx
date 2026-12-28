@@ -8,6 +8,9 @@ const m = vi.hoisted(() => ({
     updateAccount: vi.fn(async () => ({})),
     createAccount: vi.fn(async () => ({})),
     useLedger: vi.fn<(...args: unknown[]) => { data: unknown; isLoading: boolean }>(() => ({ data: undefined, isLoading: false })),
+    open: vi.fn(),
+    setEntityView: vi.fn(),
+    actionsCtx: null as { onViewEntry: (id: number) => void } | null,
     output: vi.fn<(ref: unknown) => { print: () => void; download: () => void }>(() => ({ print: vi.fn(), download: vi.fn() })),
 }))
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: m.can }) }))
@@ -21,9 +24,8 @@ vi.mock("@/features/accounting", () => ({
     accountActions: {
         structured: (item: { is_active: boolean }) => [{ action: item.is_active ? "archive" : "restore", onClick: vi.fn() }],
     },
-    JournalEntryDrawer: () => null,
     LedgerSummaryPanel: () => null,
-    ledgerMovementActions: { forCollection: () => undefined },
+    ledgerMovementActions: { forCollection: (ctx: { onViewEntry: (id: number) => void }) => { m.actionsCtx = ctx; return undefined } },
     ledgerMovementDrawerViews: { table: {} },
     ledgerMovementEntity: { fields: {} },
     useLedger: (...args: unknown[]) => m.useLedger(...args),
@@ -37,6 +39,11 @@ vi.mock("@/components/entity-view", async (importOriginal) => ({
     Collection: Object.assign(() => null, { Root: () => null, Toolbar: () => null, View: () => null }),
     useCollectionQuery: () => ({ search: { filterFn: (rows: unknown[]) => rows, isFiltered: false } }),
     useEntityCollection: () => ({}),
+}))
+vi.mock("@/hooks/useNavigator", () => ({ useNavigator: () => ({ open: m.open }) }))
+vi.mock("@/components/providers/GlobalModalProvider", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/components/providers/GlobalModalProvider")>(),
+    useOptionalGlobalModalActions: () => ({ setEntityView: m.setEntityView }),
 }))
 vi.mock("@/hooks/useServerDate", () => ({ useServerDate: () => ({ serverDate: new Date("2026-12-01") }) }))
 vi.mock("@/components/selectors/AccountSelector", () => ({ AccountSelector: ({ disabled }: { disabled?: boolean }) => <button disabled={disabled}>Cuenta padre</button> }))
@@ -72,6 +79,13 @@ describe("AccountDrawer sobre EntityDrawer master (ADR-0170)", () => {
         openMenu()
         expect(screen.getByRole("menuitem", { name: "Imprimir" })).toBeInTheDocument()
         expect(screen.getByRole("menuitem", { name: "Descargar PDF" })).toBeInTheDocument()
+    })
+
+    it("un asiento del libro mayor se abre en su pestaña y la cuenta recuerda dónde quedó", () => {
+        render(<AccountDrawer open onOpenChange={vi.fn()} account={caja} view="ledger:2026-01-01:2026-11-30" />)
+        expect(m.setEntityView).toHaveBeenLastCalledWith("accounting.account", 7, "ledger:2026-01-01:2026-11-30")
+        m.actionsCtx?.onViewEntry(31)
+        expect(m.open).toHaveBeenCalledWith({ label: "accounting.journalentry", id: 31 })
     })
 
     it("en la pestaña Ficha el ⋮ no ofrece el PDF del libro mayor", () => {
