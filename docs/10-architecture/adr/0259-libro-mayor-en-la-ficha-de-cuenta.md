@@ -28,6 +28,12 @@ Una cuenta del balance general o del estado de resultados abría `LedgerDrawer`,
 - Se pueden tener abiertas varias cuentas del mismo informe.
 - Hay una sola pantalla de libro mayor.
 
+## Enmienda 1 (2026-12-28)
+
+- El asiento de un movimiento se abre como pestaña (`useNavigator`), no como drawer sobre la cuenta.
+- La pestaña recuerda la vista en que quedó la ficha (`setEntityView`): al volver a la cuenta siguen el libro mayor y su período.
+- La columna de texto del libro mayor es la **Glosa** del asiento (`JournalEntry.description`), como en el PDF. Antes mostraba la etiqueta del apunte, que puede venir vacía.
+
 ## Alternativas consideradas
 
 - Modal `3xl` con el libro mayor: rechazada; mantenía la segunda copia, tapaba el informe y solo mostraba una cuenta.

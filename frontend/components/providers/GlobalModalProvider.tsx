@@ -208,6 +208,11 @@ interface GlobalModalActionsContextType {
      * Lo llama la ficha cuando carga su número (ADR-0083). No-op si no está abierta.
      */
     setEntityDisplay: (label: string, id: number, display: string) => void
+    /**
+     * Recuerda en la pestaña la vista en que quedó la ficha: solo se monta la pestaña activa, así que
+     * al volver se abre ahí (ADR-0259). `undefined` = vista inicial. No-op si no está abierta.
+     */
+    setEntityView: (label: string, id: number, view: string | undefined) => void
     /** Registra un formulario en la guarda de cambios sin guardar. Devuelve la función que lo retira. */
     registerDirty: (entry: DirtyEntry) => () => void
     /**
@@ -463,6 +468,12 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
             : prev)
     }, [])
 
+    const setEntityView = useCallback((label: string, id: number, view: string | undefined) => {
+        setTabs(prev => prev.some(t => t.type === "entity" && t.label === label && t.id === id && t.view !== view)
+            ? prev.map(t => (t.type === "entity" && t.label === label && t.id === id ? { ...t, view } : t))
+            : prev)
+    }, [])
+
     /** Añade la pestaña (o solo la activa si ya existe). Sin tope: la barra comprime y desplaza las pestañas. */
     const addTab = useCallback((tab: WorkspaceTab) => {
         const key = tabKey(tab)
@@ -611,12 +622,13 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
         closeTab,
         closeTabs,
         setEntityDisplay,
+        setEntityView,
         registerDirty: (entry: DirtyEntry) => registry.register(entry),
         runGuarded,
         requestLeave,
         registerSheet,
         unregisterSheet,
-    }), [openEntity, closeEntity, openWorkbench, openNoteWizard, registerPanelTab, activateTab, showPage, closeTab, closeTabs, setEntityDisplay, registry, runGuarded, requestLeave, registerSheet, unregisterSheet])
+    }), [openEntity, closeEntity, openWorkbench, openNoteWizard, registerPanelTab, activateTab, showPage, closeTab, closeTabs, setEntityDisplay, setEntityView, registry, runGuarded, requestLeave, registerSheet, unregisterSheet])
 
     const tabViews = useMemo(
         () => disambiguateTitles(tabs.map(tab => tabView(tab, tabKey(tab) === activeKey, pageModuleId))),

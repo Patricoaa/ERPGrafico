@@ -1,15 +1,14 @@
 "use client"
 
-import { useState } from "react"
 import { format } from "date-fns"
 import { useParams, useRouter } from "next/navigation"
 import { SkeletonShell } from '@/components/shared'
 import { Collection, useEntityCollection } from "@/components/entity-view"
 import { Button } from "@/components/ui/button"
+import { useNavigator } from "@/hooks/useNavigator"
 import { useServerDate } from "@/hooks/useServerDate"
 import { ArrowLeft } from "lucide-react"
-import { JournalEntryDrawer, useLedger, useJournalEntry, ledgerMovementEntity, ledgerMovementPageViews } from "@/features/accounting"
-import type { JournalEntryInitialData } from "@/types/forms"
+import { useLedger, ledgerMovementEntity, ledgerMovementPageViews } from "@/features/accounting"
 import type { LedgerMovement } from "@/features/accounting"
 
 export default function AccountLedgerPage() {
@@ -25,8 +24,7 @@ export default function AccountLedgerPage() {
     const { data: ledger, isLoading: ledgerLoading } = useLedger(Number(accountId), startStr, endStr)
     // Mientras no hay fecha del servidor la consulta espera: sigue siendo «cargando», no «no encontrada».
     const isLoading = ledgerLoading || !serverDate
-    const [selectedEntryId, setSelectedEntryId] = useState<number | null>(null)
-    const { data: selectedEntryData } = useJournalEntry(selectedEntryId ?? undefined)
+    const navigator = useNavigator()
 
     const account = ledger?.account ?? null
     const movements = (ledger?.movements ?? []) as LedgerMovement[]
@@ -61,7 +59,7 @@ export default function AccountLedgerPage() {
             <div className="flex-1 min-h-0">
                 <Collection.Root
                     collection={collection}
-                    onOpen={(mov: LedgerMovement) => setSelectedEntryId(mov.entry_id)}
+                    onOpen={(mov: LedgerMovement) => navigator.open({ label: "accounting.journalentry", id: mov.entry_id })}
                 >
                     <Collection.View
                         table={ledgerMovementPageViews.table}
@@ -70,13 +68,6 @@ export default function AccountLedgerPage() {
                     />
                 </Collection.Root>
             </div>
-
-            <JournalEntryDrawer
-                open={selectedEntryId !== null}
-                onOpenChange={(open) => { if (!open) setSelectedEntryId(null) }}
-                initialData={selectedEntryData as unknown as JournalEntryInitialData}
-                onSuccess={() => { setSelectedEntryId(null) }}
-            />
         </div>
     )
 }

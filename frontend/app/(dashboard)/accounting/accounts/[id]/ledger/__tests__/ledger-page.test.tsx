@@ -1,22 +1,22 @@
-import { render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 const m = vi.hoisted(() => ({
     useLedger: vi.fn<(...args: unknown[]) => unknown>(),
     serverDate: null as Date | null,
+    open: vi.fn(),
 }))
 
 vi.mock("next/navigation", () => ({ useParams: () => ({ id: "12" }), useRouter: () => ({ back: vi.fn() }) }))
+vi.mock("@/hooks/useNavigator", () => ({ useNavigator: () => ({ open: m.open }) }))
 vi.mock("@/hooks/useServerDate", () => ({ useServerDate: () => ({ serverDate: m.serverDate }) }))
 vi.mock("@/features/accounting", () => ({
     useLedger: (...args: unknown[]) => m.useLedger(...args),
-    useJournalEntry: () => ({ data: undefined }),
-    JournalEntryDrawer: () => null,
     ledgerMovementEntity: {},
     ledgerMovementPageViews: { table: {} },
 }))
 vi.mock("@/components/entity-view", () => ({
-    Collection: Object.assign(() => null, { Root: ({ children }: { children: React.ReactNode }) => <div>{children}</div>, View: () => null }),
+    Collection: Object.assign(() => null, { Root: ({ children, onOpen }: { children: React.ReactNode; onOpen: (m: { entry_id: number }) => void }) => <div data-testid="fila" onClick={() => onOpen({ entry_id: 31 })}>{children}</div>, View: () => null }),
     useEntityCollection: () => ({}),
 }))
 vi.mock("@/components/shared", () => ({ SkeletonShell: ({ isLoading, children }: { isLoading: boolean; children: React.ReactNode }) => (isLoading ? <div>cargando</div> : children) }))
@@ -35,6 +35,13 @@ describe("Libro mayor de una cuenta", () => {
         render(<AccountLedgerPage />)
         expect(m.useLedger).toHaveBeenCalledWith(12, "2026-01-01", "2026-12-25")
         expect(screen.getByText("1.1.01 - Caja")).toBeInTheDocument()
+    })
+
+    it("un movimiento abre su asiento como pestaña", () => {
+        m.serverDate = new Date(2026, 11, 25)
+        render(<AccountLedgerPage />)
+        fireEvent.click(screen.getByTestId("fila"))
+        expect(m.open).toHaveBeenCalledWith({ label: "accounting.journalentry", id: 31 })
     })
 
     it("mientras no hay fecha del servidor sigue cargando, no dice «no encontrada»", () => {

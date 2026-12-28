@@ -58,7 +58,7 @@ function NoteButton() {
 
 /** Botones que disparan las acciones del provider y lista las pestañas con su estado. */
 function Controls() {
-    const { openEntity, closeEntity, setEntityDisplay, tabs, activateTab, closeTab, closeTabs, showPage } = useGlobalModals()
+    const { openEntity, closeEntity, setEntityDisplay, setEntityView, tabs, activateTab, closeTab, closeTabs, showPage } = useGlobalModals()
     return (
         <div>
             <Button onClick={() => openEntity("sales.saledelivery", 1, undefined, undefined, { display: "DES-1" })}>abrir-despacho</Button>
@@ -68,6 +68,7 @@ function Controls() {
             <Button onClick={() => openEntity("inventory.stockmove", 8, undefined, undefined, { display: "MOV-8" })}>abrir-move-8</Button>
             <Button onClick={() => openEntity("inventory.stockmove", 9, undefined, undefined, { display: "MOV-7" })}>abrir-move-9-mismo-titulo</Button>
             <Button onClick={() => setEntityDisplay("sales.saleorder", 42, "OV-000042")}>nombrar-ov</Button>
+            <Button onClick={() => setEntityView("inventory.stockmove", 7, "lines")}>recordar-vista-move</Button>
             <Button onClick={() => openEntity("production.workorder", 6)}>abrir-ot</Button>
             <Button onClick={closeEntity}>cerrar-todo</Button>
             <Button onClick={showPage}>ver-pagina</Button>
@@ -179,6 +180,16 @@ describe("GlobalModalProvider workspace tabs", () => {
         click("abrir-despacho")
         click("abrir-move-lineas")
         expect(tabTitles()).toEqual(["tab:MOV-7*", "tab:DES-1"])
+        expect(screen.getByText("view:lines")).toBeInTheDocument()
+    })
+
+    it("a tab returns to the view its sheet was left in (ADR-0259)", () => {
+        setup()
+        click("abrir-move")
+        click("recordar-vista-move")
+        click("abrir-despacho")
+        expect(screen.queryByText("view:lines")).toBeNull()
+        click("tab:MOV-7")
         expect(screen.getByText("view:lines")).toBeInTheDocument()
     })
 

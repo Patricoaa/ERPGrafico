@@ -16,7 +16,6 @@ import { datesOf, periodOf, presetsOf, REPORT_PERIOD_PRESETS } from "@/lib/date-
 import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
 import { EntityDrawer, useRecordActions } from "@/features/_shared"
 import {
-    JournalEntryDrawer,
     LedgerSummaryPanel,
     ledgerMovementActions,
     ledgerMovementDrawerViews,
@@ -26,8 +25,10 @@ import {
 } from "@/features/accounting"
 import { format } from "date-fns"
 import { useServerDate } from "@/hooks/useServerDate"
+import { useNavigator } from "@/hooks/useNavigator"
+import { useOptionalGlobalModalActions } from "@/components/providers/GlobalModalProvider"
 import { useDocumentOutput } from "@/features/documents"
-import { parseLedgerView, type LedgerRange } from "../lib/ledgerView"
+import { ledgerView, parseLedgerView, type LedgerRange } from "../lib/ledgerView"
 
 const ACCOUNT_PERIOD_PRESETS = presetsOf(REPORT_PERIOD_PRESETS)
 
@@ -217,6 +218,13 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
         }
     }, [serverDate, dateRange, activeTab])
 
+    // Al volver del asiento la ficha se monta de nuevo: la pestaña recuerda el libro mayor y su período.
+    const setEntityView = useOptionalGlobalModalActions()?.setEntityView
+    const currentView = activeTab === "ledger" ? ledgerView(dateRange) : undefined
+    useEffect(() => {
+        if (open && account?.id) setEntityView?.("accounting.account", account.id, currentView)
+    }, [open, account?.id, currentView, setEntityView])
+
     // Fetch ledger data only when on the ledger tab and with an account id
     const accountId = account?.id
     const startStr = dateRange ? format(dateRange.from, 'yyyy-MM-dd') : ''
@@ -239,7 +247,9 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
     const { filterFn: filterLedger } = ledgerSearch
     const filteredMovements = useMemo(() => filterLedger(ledgerData?.movements ?? []), [filterLedger, ledgerData?.movements])
 
-    const [viewingEntry, setViewingEntry] = useState<{ id: number | string } | null>(null)
+    // El asiento se abre en su propia pestaña (ADR-0168).
+    const navigator = useNavigator()
+    const openEntry = (id: number) => navigator.open({ label: "accounting.journalentry", id })
 
     const collection = useEntityCollection(
         ledgerMovementEntity,
@@ -248,7 +258,7 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
     )
 
     const ledgerMovementActionsCtx: LedgerMovementActionsCtx = {
-        onViewEntry: (entryId: number) => setViewingEntry({ id: entryId }),
+        onViewEntry: openEntry,
     }
 
     const ledgerContent = accountId ? (
@@ -273,7 +283,7 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
                                 collection={collection}
                                 query={ledgerQuery}
                                 actions={ledgerMovementActions.forCollection(ledgerMovementActionsCtx)}
-                                onOpen={(mov) => setViewingEntry({ id: mov.entry_id })}
+                                onOpen={(mov) => openEntry(mov.entry_id)}
                             >
                                 <Collection.Toolbar>
                                     <PeriodPicker
@@ -296,16 +306,6 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
                             </div>
                         )}
                     </div>
-
-                    {viewingEntry && (
-                        <JournalEntryDrawer
-                            journalEntryId={Number(viewingEntry.id)}
-                            mode="view"
-                            open={!!viewingEntry}
-                            onOpenChange={(open) => !open && setViewingEntry(null)}
-                            side="left"
-                        />
-                    )}
                 </div>
             </SkeletonShell>
         </div>
