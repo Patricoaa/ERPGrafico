@@ -114,6 +114,7 @@ const CLASSIFICATION: Record<string, Entry> = {
     "features/treasury/loans/LoanViewDrawer.tsx": { kind: "host" },
     "features/treasury/loans/PrepayLoanModal.tsx": { kind: "operation", form: "action" },
     "features/workflow/components/ApprovalPoliciesView.tsx": { kind: "host" },
+    "features/workflow/components/CreditApprovalModal.tsx": { kind: "operation", form: "action" },
     "features/workflow/components/TaskInboxModal.tsx": { kind: "viewer" },
 }
 

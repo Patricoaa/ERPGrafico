@@ -80,7 +80,7 @@ const BASELINE: Record<string, number> = {
     "features/treasury/components/PaymentMethodSelector.tsx": 1,
     "features/treasury/entity-view/movementPath.tsx": 1,
     "features/workflow/components/TaskEvidenceControl.tsx": 1,
-    "features/workflow/components/TaskInbox.tsx": 23,
+    "features/workflow/components/TaskInbox.tsx": 8,
     "features/workflow/components/TaskInboxModal.tsx": 1,
     "lib/movement-icons.ts": 1,
 }

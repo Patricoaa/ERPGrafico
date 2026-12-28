@@ -369,6 +369,7 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
   // The current stage is waiting for an approval: its section closes the stage's content.
   const needsApproval = isViewingCurrentStage && !isTerminalOrder && pendingTasks.length > 0
   const [isRestartApprovalOpen, setIsRestartApprovalOpen] = useState(false)
+  const [rejectingTask, setRejectingTask] = useState<WorkOrderTask | null>(null)
 
   // Actions rendered inside each step's StepHeader.rightContent — view/edit toggle and reopen.
   const stageHeaderActions = useMemo((): ReactNode => {
@@ -999,6 +1000,7 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
                           onNoteChange={setTaskNote}
                           onAttachmentsChange={setTaskAttachments}
                           onConfirmationChange={setTaskConfirmation}
+                          onReject={setRejectingTask}
                           onRestart={() => setIsRestartApprovalOpen(true)}
                         />
                       )}
@@ -1053,6 +1055,21 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
         confirmText="Reiniciar"
         description="La aprobación de esta etapa vuelve a quedar pendiente. El rechazo anterior se conserva en el historial."
         onConfirm={async (reason) => { await mutations.restartApproval(reason ?? '') }}
+      />
+
+      <ActionConfirmModal
+        open={rejectingTask !== null}
+        onOpenChange={(isOpen) => { if (!isOpen) setRejectingTask(null) }}
+        title="Rechazar aprobación"
+        variant="destructive"
+        requireReason
+        reasonLabel="Motivo del rechazo"
+        reasonPlaceholder="Indique por qué se rechaza…"
+        confirmText="Rechazar"
+        description="La etapa queda detenida hasta que alguien reinicie la aprobación. El motivo queda en el historial."
+        onConfirm={async (reason) => {
+          if (rejectingTask) await mutations.rejectApproval({ taskId: Number(rejectingTask.id), reason: reason ?? '' })
+        }}
       />
 
       {/* PO Preview */}

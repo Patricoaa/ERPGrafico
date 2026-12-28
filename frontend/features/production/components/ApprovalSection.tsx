@@ -19,6 +19,8 @@ interface ApprovalSectionProps {
     onNoteChange: (taskId: string | number, note: string) => void
     onAttachmentsChange: (taskId: string | number, value: AttachmentValue[]) => void
     onConfirmationChange: (taskId: string | number, key: string, value: boolean) => void
+    /** Stop the stage; the reason is asked afterwards. */
+    onReject: (task: WorkOrderTask) => void
     /** Start a new cycle of a rejected or cancelled approval. */
     onRestart: () => void
 }
@@ -29,7 +31,7 @@ interface ApprovalSectionProps {
  */
 export function ApprovalSection({
     pending, canComplete, taskNotes, taskAttachments, taskConfirmations,
-    onNoteChange, onAttachmentsChange, onConfirmationChange, onRestart,
+    onNoteChange, onAttachmentsChange, onConfirmationChange, onReject, onRestart,
 }: ApprovalSectionProps) {
     const blocked = pending.some(isBlockedApproval)
     const who = assignee(pending[0])
@@ -85,6 +87,9 @@ export function ApprovalSection({
                                         onChange={(value) => onAttachmentsChange(task.id, value)}
                                         accept=".pdf,image/*"
                                     />
+                                    <Button type="button" variant="outline" size="sm" className="self-start text-destructive" onClick={() => onReject(task)}>
+                                        Rechazar…
+                                    </Button>
                                 </>
                             ) : (
                                 <p className="flex items-center gap-1.5 text-xs text-destructive">

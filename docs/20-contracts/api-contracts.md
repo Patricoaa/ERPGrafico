@@ -1311,7 +1311,8 @@ Response key fields:
   "priority": "string",
   "created_by": "number",
   "created_at": "ISO-8601",
-  "completed_at": "ISO-8601 | null"
+  "completed_at": "ISO-8601 | null",
+  "target": "{label, id, display_id?, reference?} | null — registro que abre la tarea; solo en la lista (ADR-0262)"
 }
 ```
 
@@ -1321,6 +1322,10 @@ Response key fields:
 GET    /api/workflow/notifications/         list (own notifications)
 POST   /api/workflow/notifications/{id}/mark_read/   action — marcar leída
 ```
+
+`target` (`{label, id, display_id?, reference?} | null`) es el registro que abre el aviso (ADR-0168). `display_id` es su
+código visible (`OCS-4`) y `reference`, con qué reconocerlo (el proveedor); `reference` es `null` sin permiso para
+ver ese tipo de registro. Llegan en la lista y en el aviso en vivo, y faltan si el registro ya no existe (ADR-0262).
 
 ### Otros recursos de workflow
 

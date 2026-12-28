@@ -77,6 +77,16 @@ export interface TaskContextData {
 
 // ─── Core Interfaces ──────────────────────────────────────
 
+/** Registro de una tarea o aviso (ADR-0262). `display_id` es su código visible («OCS-4»). */
+export interface InboxTarget {
+    label: string
+    id: number
+    /** Falta si el registro ya no existe. */
+    display_id?: string
+    /** Con qué reconocerlo: cliente de la OV, proveedor de la OCS… `null` sin permiso para verlo. */
+    reference?: string | null
+}
+
 export interface Task {
     id: number
     title: string
@@ -101,6 +111,8 @@ export interface Task {
     /** Append-only history (approved, rejected, reopened…), oldest first. */
     events_data?: TaskEvent[]
     data?: TaskContextData
+    /** Registro que abre la tarea; `null` en las que no tienen (F29, cierre de período). */
+    target?: InboxTarget | null
 }
 
 export interface TaskDecisionResult {
@@ -130,7 +142,7 @@ export interface Notification {
     /** Destino que no es un documento (p. ej. `/sales/pos?draftId=`). */
     link?: string
     /** Registro que abre la notificación (ADR-0168): `navigator.open(target)`. */
-    target?: { label: string; id: number } | null
+    target?: InboxTarget | null
     notification_type?: string
     /** Contexto libre; los comentarios (ADR-0111) envían `{ label, id, comment_id, thread_id }`. */
     data?: Record<string, unknown>
