@@ -86,7 +86,8 @@ for (const [file, found] of violations) current[file] = found.map(idOf)
 describe("ENTITY_DRAWERS — cuerpo por arquetipo (ADR-0172 §5)", () => {
     it("analiza todos los drawers del registro y los libros", () => {
         expect(TARGETS.filter((t) => t.ctx.kind !== "ledger").length).toBeGreaterThanOrEqual(45)
-        expect(TARGETS.filter((t) => t.ctx.kind === "ledger").length).toBeGreaterThanOrEqual(3)
+        // Cuenta corriente de crédito y pagos de remuneraciones; el libro mayor es una pestaña (ADR-0259).
+        expect(TARGETS.filter((t) => t.ctx.kind === "ledger").length).toBeGreaterThanOrEqual(2)
     })
 
     it("cada drawer analizado declara su arquetipo (un valor no literal apagaría las reglas)", () => {
