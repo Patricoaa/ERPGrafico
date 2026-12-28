@@ -119,7 +119,7 @@ const STEP_LABELS: Record<string, string> = {
     items: 'Productos',
     manufacturing: 'Fabricación',
     logistics: 'Logística',
-    registration: 'Registro',
+    registration: 'Documento',
     review: 'Revisión',
     payment: 'Pago',
 }

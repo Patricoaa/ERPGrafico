@@ -56,8 +56,8 @@ describe('useNoteWizardState navigation', () => {
         act(() => result.current.setLines(result.current.lines.map(l => ({ ...l, noteQuantity: 2 }))))
         await act(async () => { await result.current.handleNext() })
 
-        expect(result.current.stepsSequence).toEqual(['items', 'logistics', 'registration', 'payment'])
-        expect(result.current.currentStepId).toBe('logistics')
+        expect(result.current.stepsSequence).toEqual(['items', 'registration', 'logistics', 'payment'])
+        expect(result.current.currentStepId).toBe('registration')
     })
 
     it('goToStep permite retroceder pero no saltar más de un paso', async () => {
@@ -69,7 +69,7 @@ describe('useNoteWizardState navigation', () => {
         expect(result.current.currentStepId).toBe('items')
 
         act(() => result.current.goToStep(1)) // un paso adelante con items válidos
-        expect(result.current.currentStepId).toBe('logistics')
+        expect(result.current.currentStepId).toBe('registration')
 
         act(() => result.current.goToStep(0)) // retroceso libre
         expect(result.current.currentStepId).toBe('items')
@@ -79,10 +79,8 @@ describe('useNoteWizardState navigation', () => {
         const { result } = setup()
         await waitFor(() => expect(result.current.initializing).toBe(false))
         act(() => result.current.setLines(result.current.lines.map(l => ({ ...l, noteQuantity: 2 }))))
-        while (result.current.currentStepId !== 'registration') {
-            await act(async () => { await result.current.handleNext() })
-            if (result.current.currentStepId === 'logistics') act(() => result.current.setLogisticsData({} as never))
-        }
+        await act(async () => { await result.current.handleNext() })
+        expect(result.current.currentStepId).toBe('registration')
         const error = vi.spyOn(toast, 'error')
 
         await act(async () => { await result.current.handleNext() })
@@ -95,7 +93,26 @@ describe('useNoteWizardState navigation', () => {
 
         act(() => result.current.setIsPeriodValid(true))
         await act(async () => { await result.current.handleNext() })
-        expect(result.current.currentStepId).toBe('payment')
+        expect(result.current.currentStepId).toBe('logistics')
+    })
+
+    it('el documento va justo después de los productos, también con fabricación', async () => {
+        const { result } = renderHook(() =>
+            useNoteWizardState({
+                open: true,
+                initialType: 'NOTA_DEBITO',
+                allowTypeChange: false,
+                features: { logistics: true, manufacturing: true, reviewStep: false },
+                serverDateString: '2026-11-19',
+                fetchSource: async () => ({
+                    ...source(),
+                    lines: [line({ productType: 'MANUFACTURABLE', hasBom: false, noteQuantity: 1 })],
+                }),
+            }),
+        )
+        await waitFor(() => expect(result.current.initializing).toBe(false))
+
+        expect(result.current.stepsSequence).toEqual(['items', 'registration', 'manufacturing', 'logistics', 'payment'])
     })
 
     it('goToStep hacia adelante respeta la validación del paso actual', async () => {
@@ -180,7 +197,7 @@ describe('useNoteWizardState navigation', () => {
 
         act(() => result.current.setLines(result.current.lines.map(l => ({ ...l, noteQuantity: 1 }))))
 
-        expect(result.current.stepsSequence).toEqual(['items', 'logistics', 'registration', 'payment'])
+        expect(result.current.stepsSequence).toEqual(['items', 'registration', 'logistics', 'payment'])
     })
 
     it('en compras suma el IVA de cada línea: una línea exenta no lo paga', async () => {
