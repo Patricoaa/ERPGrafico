@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.403](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.402...v0.4.403) (2026-12-28)
+
+
+### 🐛 Bug Fixes
+
+* **pos:** no perder unidades al escanear ni arrastrar o borrar descuentos ([c098e2c](https://github.com/Patricoaa/ERPGrafico/commit/c098e2ce15f50db03db5044ae25d4252ee8ae0ab))
+* **pos:** sumar al precio de la unidad de la línea al volver a escanear ([bd90e15](https://github.com/Patricoaa/ERPGrafico/commit/bd90e15254d9a9fdb70e92365b860b1e3ce1d908))
+
 ### [0.4.402](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.401...v0.4.402) (2026-12-28)
 
 
