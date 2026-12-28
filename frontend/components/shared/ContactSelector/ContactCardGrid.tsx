@@ -7,7 +7,7 @@
 import { lazy, Suspense, useState } from "react"
 import { formatPlainDate } from "@/lib/utils"
 import { useDebounce } from "@/hooks/useDebounce"
-import { useContactSearch } from "@/hooks/useContactSearch"
+import { useContactSearch, useSingleContact } from "@/hooks/useContactSearch"
 import { useDeviceContext } from "@/hooks/useDeviceContext"
 import { EmptyState } from "../EmptyState"
 import { CardSkeleton } from "../CardSkeleton"
@@ -127,6 +127,13 @@ export function ContactCardGrid({ selectedId, onSelect, placeholder = "Buscar co
         limit: 8 // Show more cards in grid mode
     }, true)
 
+    // The search returns one page: a contact chosen beforehand may not be in it, so it goes first.
+    const { contact: selectedContact } = useSingleContact(selectedId)
+    const selectedIsMissing = !searchTerm && !!selectedContact
+        && selectedContact.id.toString() === selectedId
+        && !contacts.some((contact) => contact.id === selectedContact.id)
+    const shownContacts = selectedIsMissing ? [selectedContact, ...contacts] : contacts
+
     const gridCols = isTouchPOS
         ? "grid-cols-2 sm:grid-cols-3"
         : "grid-cols-2 lg:grid-cols-3"
@@ -142,7 +149,7 @@ export function ContactCardGrid({ selectedId, onSelect, placeholder = "Buscar co
 
             {loading ? (
                 <CardSkeleton variant="contact-card" count={6} gridClassName={gridCols} />
-            ) : contacts.length === 0 ? (
+            ) : shownContacts.length === 0 ? (
                 <div className="flex min-h-[16rem] flex-1 items-center justify-center">
                         <EmptyState
                             context="search"
@@ -160,7 +167,7 @@ export function ContactCardGrid({ selectedId, onSelect, placeholder = "Buscar co
             ) : (
                 <ChoiceGroup label="Contactos" columns={gridCols}>
                     {onCreate && <ContactCreateCard onCreate={onCreate} />}
-                    {contacts.map((contact: Contact) => (
+                    {shownContacts.map((contact: Contact) => (
                         <ContactCard
                             key={contact.id}
                             contact={contact}

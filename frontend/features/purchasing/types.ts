@@ -67,6 +67,10 @@ export interface PurchaseOrderAPI {
     lines: PurchaseOrderLineAPI[]
     work_order?: number | null
     work_order_number?: string | null
+    /** Contract that generated the order, its period and its usual document (ADR-0257). */
+    subscription?: number | null
+    subscription_period?: string | null
+    subscription_invoice_type?: string | null
 }
 
 export interface PartialReceiptLine {

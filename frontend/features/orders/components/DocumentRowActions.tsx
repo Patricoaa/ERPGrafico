@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { ChevronRight, Edit, MoreVertical, Ban, Trash2 } from "lucide-react"
+import { CheckCircle2, ChevronRight, MoreVertical, Ban, Trash2 } from "lucide-react"
 import { ActionConfirmModal, DataCell, type ActionMenuItem, type DocumentActionItem } from "@/components/shared"
 import { Button } from "@/components/ui/button"
 import {
@@ -87,7 +87,7 @@ function OrderRowMenu({ id, kind, onOpen }: DocumentRowActionsProps) {
     const isSale = kind === "sale-order"
     const { order, permissions, isLoading, refetch } = useOrderDocument(id, isSale ? "sale" : "purchase")
     const invalidateDocuments = useInvalidateDocuments()
-    const [editing, setEditing] = useState(false)
+    const [confirming, setConfirming] = useState(false)
 
     const handleSuccess = () => {
         void refetch()
@@ -109,8 +109,9 @@ function OrderRowMenu({ id, kind, onOpen }: DocumentRowActionsProps) {
             ...plan.secondary.map(toItem),
             ...plan.overflow.map(toItem),
         ]
-        if (order.status === "DRAFT" && !isSale) {
-            list.push({ id: "edit-order", label: "Editar orden", icon: Edit, onClick: () => setEditing(true) })
+        // ADR-0257: a draft purchase is completed and confirmed in the checkout wizard.
+        if (order.status === "DRAFT" && !isSale && permissions.includes("purchasing.confirm_purchaseorder")) {
+            list.push({ id: "confirm-order", label: "Confirmar orden", icon: CheckCircle2, onClick: () => setConfirming(true) })
         }
         const cancelPerm = isSale ? "sales.cancel_saleorder" : "purchasing.cancel_purchaseorder"
         const annulPerm = isSale ? "sales.annul_saleorder" : "purchasing.annul_purchaseorder"
@@ -133,16 +134,16 @@ function OrderRowMenu({ id, kind, onOpen }: DocumentRowActionsProps) {
             <DataCell.ActionMenu defaultOpen loading={isLoading} items={toMenuItems(items, onOpen && (() => onOpen(id)))} />
             {engine.host}
             <ActionConfirmModal {...modalProps} />
-            {editing && order && (
+            {confirming && order && (
                 <PurchaseCheckoutWizard
-                    open={editing}
-                    onOpenChange={(isOpen) => { if (!isOpen) setEditing(false) }}
+                    open={confirming}
+                    onOpenChange={(isOpen) => { if (!isOpen) setConfirming(false) }}
                     orderId={order.id}
                     order={null}
                     orderLines={[]}
                     total={0}
                     onComplete={() => {
-                        setEditing(false)
+                        setConfirming(false)
                         handleSuccess()
                     }}
                 />

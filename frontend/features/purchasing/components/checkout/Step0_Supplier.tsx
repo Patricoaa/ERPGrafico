@@ -11,7 +11,6 @@ export interface Step0_SupplierProps {
     selectedSupplierId: string | null
     setSelectedSupplierId: (id: string | null) => void
     setSelectedSupplierName: (name: string) => void
-    setSelectedSupplierRut?: (rut: string) => void
     selectedWorkOrderId: string | null
     setSelectedWorkOrderId: (id: string | null) => void
 }
@@ -20,7 +19,6 @@ export function Step0_Supplier({
     selectedSupplierId,
     setSelectedSupplierId,
     setSelectedSupplierName,
-    setSelectedSupplierRut,
     selectedWorkOrderId,
     setSelectedWorkOrderId
 }: Step0_SupplierProps) {
@@ -34,10 +32,9 @@ export function Step0_Supplier({
                     // Fetch contacts filtered by default vendor flag
                     const suppliers = await purchasingApi.getDefaultSupplier()
                     if (suppliers && suppliers.length > 0) {
-                        const defaultSupplier = suppliers[0] as { id: number; name: string; tax_id?: string }
+                        const defaultSupplier = suppliers[0] as { id: number; name: string }
                         setSelectedSupplierId(defaultSupplier.id.toString())
                         setSelectedSupplierName(defaultSupplier.name)
-                        if (defaultSupplier.tax_id) setSelectedSupplierRut?.(defaultSupplier.tax_id)
                     }
                 } catch (error) {
                     console.error("Failed to fetch default supplier", error)
@@ -47,7 +44,7 @@ export function Step0_Supplier({
             }
         }
         fetchDefaultSupplier()
-    }, [selectedSupplierId, setSelectedSupplierId, setSelectedSupplierName, setSelectedSupplierRut])
+    }, [selectedSupplierId, setSelectedSupplierId, setSelectedSupplierName])
 
     return (
         <FormStack>
@@ -72,7 +69,6 @@ export function Step0_Supplier({
                     onSelect={(contact) => {
                         setSelectedSupplierId(contact.id.toString())
                         setSelectedSupplierName(contact.name)
-                        if (contact.tax_id) setSelectedSupplierRut?.(contact.tax_id)
                     }}
                     contactType="SUPPLIER"
                     creatable

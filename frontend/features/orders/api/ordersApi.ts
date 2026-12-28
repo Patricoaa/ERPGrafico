@@ -33,8 +33,6 @@ export const ordersApi = {
     // ── Purchasing ──
     getPurchaseOrder: (id: string | number) =>
         api.get<unknown>(`/purchasing/orders/${id}/`).then(r => r.data),
-    confirmPurchaseOrder: (id: number) =>
-        api.post<unknown>(`/purchasing/orders/${id}/confirm/`).then(r => r.data),
     annulPurchaseOrder: (id: number, reason: string = '', force: boolean = false) =>
         api.post<unknown>(`/purchasing/orders/${id}/annul/`, { force, reason }).then(r => r.data),
     cancelPurchaseOrder: (id: number, reason: string = '') =>

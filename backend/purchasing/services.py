@@ -2,7 +2,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from django.contrib.contenttypes.models import ContentType
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import models, transaction
 from django.utils import timezone
 
@@ -1225,6 +1225,8 @@ class PurchasingService:
         except (ValueError, TypeError):
             installments = 1
 
+        PurchasingService._check_can_confirm_draft(request.user, order_data)
+
         params = {
             "order_data": order_data,
             "dte_type": data.get("dte_type", "FACTURA"),
@@ -1250,6 +1252,29 @@ class PurchasingService:
             "user": request.user,
         }
         return PurchasingService.purchase_checkout(**params)
+
+    @staticmethod
+    def _check_can_confirm_draft(user, order_data) -> None:
+        """Finalizar un borrador existente lo confirma: pide el mismo permiso (ADR-0257)."""
+        order_id = (order_data or {}).get("id")
+        if not order_id or user.has_perm("purchasing.confirm_purchaseorder"):
+            return
+        if PurchaseOrder.objects.filter(pk=order_id, status=PurchaseOrder.Status.DRAFT).exists():
+            raise PermissionDenied("No tiene permiso para confirmar órdenes de compra.")
+
+    @staticmethod
+    def _subscription_receipt(order: PurchaseOrder, receipt_type: str):
+        """(tipo, fecha) de recepción de la OC de un contrato (ADR-0257).
+
+        El gasto va en la fecha del período. Si aún no llega, la recepción queda pendiente
+        y la hace la tarea diaria; si su mes contable ya cerró, se registra hoy.
+        """
+        from tax.services import AccountingPeriodService
+
+        today, period = timezone.localdate(), order.subscription_period
+        if period > today:
+            return "DEFERRED", None
+        return receipt_type, today if AccountingPeriodService.is_period_closed(period) else period
 
     @staticmethod
     def purchase_checkout(*args, **kwargs):
@@ -1348,6 +1373,9 @@ class PurchasingService:
                 raise ValidationError(flatten_messages(order_serializer.errors))
             order = order_serializer.save()
 
+        if order.subscription_id and order.total <= 0:
+            raise ValidationError("Ingrese el monto de la suscripción antes de confirmar la orden.")
+
         # Confirm order if still DRAFT (+ copia del texto fijo vigente, ADR-0169 §6)
         if order.status == PurchaseOrder.Status.DRAFT:
             from core.models import DocumentSettings
@@ -1400,6 +1428,12 @@ class PurchasingService:
         receipt = None
         warehouse = order.warehouse or Warehouse.objects.first()
 
+        receipt_date = None
+        if order.subscription_id and order.subscription_period:
+            receipt_type, receipt_date = PurchasingService._subscription_receipt(
+                order, receipt_type
+            )
+
         # Extract subscription dates from receipt_data if present
         subscription_dates = None
         if receipt_data and "subscriptionDates" in receipt_data:
@@ -1418,7 +1452,7 @@ class PurchasingService:
             receipt = PurchasingService.receive_order(
                 order=order,
                 warehouse=target_warehouse or Warehouse.objects.first(),
-                receipt_date=timezone.localdate(),
+                receipt_date=receipt_date or timezone.localdate(),
                 delivery_reference=receipt_data.get("delivery_reference", "")
                 if receipt_data
                 else "",
@@ -1430,7 +1464,9 @@ class PurchasingService:
                 order=order,
                 warehouse=warehouse,
                 line_data=receipt_data.get("line_data", []),
-                receipt_date=receipt_data.get("receipt_date") or timezone.localdate(),
+                receipt_date=receipt_date
+                or receipt_data.get("receipt_date")
+                or timezone.localdate(),
                 delivery_reference=receipt_data.get("delivery_reference", ""),
                 notes=receipt_data.get("notes", ""),
                 subscription_dates=subscription_dates,

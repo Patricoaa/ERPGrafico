@@ -16,7 +16,7 @@ class PurchaseOrderSelector:
 
         return (
             PurchaseOrder.objects.select_related(
-                "supplier", "warehouse", "work_order", "payment_method_ref"
+                "supplier", "warehouse", "work_order", "payment_method_ref", "subscription"
             )
             .prefetch_related(
                 Prefetch(

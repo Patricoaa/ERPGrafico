@@ -8,15 +8,19 @@ import { orderedOf, receiptQuantitiesEditable, subscriptionKeyOf, subscriptionSt
 import { type ReceiptData, type CheckoutLine } from "../../types"
 import { type Warehouse, type UoM } from "@/types/entities"
 import {Receipt, FileText, FileCheck} from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, formatPlainDate } from "@/lib/utils"
 import { isService } from "@/lib/product-traits"
 interface Step4_ReceiptProps {
     receiptData: ReceiptData
     setReceiptData: (data: ReceiptData | ((prev: ReceiptData) => ReceiptData)) => void
     orderLines?: CheckoutLine[]
+    /** Period of the contract that generated the order: its receipt takes this date (ADR-0257). */
+    subscriptionPeriod?: string | null
+    /** The period has not arrived: only the deferred receipt is available. */
+    awaitsPeriod?: boolean
 }
 
-export function Step4_Receipt({ receiptData, setReceiptData, orderLines = [] }: Step4_ReceiptProps) {
+export function Step4_Receipt({ receiptData, setReceiptData, orderLines = [], subscriptionPeriod = null, awaitsPeriod = false }: Step4_ReceiptProps) {
     const [uoms, setUoMs] = useState<UoM[]>([])
     const [warehouses, setWarehouses] = useState<Warehouse[]>([])
 
@@ -185,6 +189,7 @@ export function Step4_Receipt({ receiptData, setReceiptData, orderLines = [] }: 
                             description={type.description}
                             icon={type.icon}
                             iconClassName={type.color}
+                            disabled={awaitsPeriod && type.id !== 'DEFERRED'}
                         />
                     ))}
                 </ChoiceGroup>
@@ -204,7 +209,7 @@ export function Step4_Receipt({ receiptData, setReceiptData, orderLines = [] }: 
                 </div>
             )}
 
-            {hasServices && (receiptData.type as string) !== 'DEFERRED' && (
+            {hasServices && !subscriptionPeriod && (receiptData.type as string) !== 'DEFERRED' && (
                 <div className={cn("space-y-4", fadeInClass({ from: "top" }))}>
                     <Section.Header title="Iniciar suscripción (opcional)" />
                     <EditableCollection
@@ -248,7 +253,9 @@ export function Step4_Receipt({ receiptData, setReceiptData, orderLines = [] }: 
                     <div className="space-y-1">
                         <p className="text-xs font-bold uppercase tracking-wider">Nota de {receiptLabel} Diferida</p>
                         <p className="text-sm">
-                            {allServices
+                            {awaitsPeriod
+                                ? `El período de esta suscripción comienza el ${formatPlainDate(subscriptionPeriod)}. El servicio se recibirá automáticamente en esa fecha.`
+                                : allServices
                                 ? 'Los servicios no serán confirmados. Podrá registrar la confirmación más tarde desde la lista de órdenes de compra.'
                                 : 'La mercancía no será recibida en inventario. Podrá registrar la recepción más tarde desde la lista de órdenes de compra.'
                             }
