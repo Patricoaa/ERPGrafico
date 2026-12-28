@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.397](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.396...v0.4.397) (2026-12-28)
+
+
+### ✨ Features
+
+* **selectors:** crear unidades desde el selector de unidad de medida ([633626a](https://github.com/Patricoaa/ERPGrafico/commit/633626acb9b8e17c7b8056b13ceb737e6d2a45fc))
+
 ### [0.4.396](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.395...v0.4.396) (2026-12-28)
 
 ### [0.4.395](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.394...v0.4.395) (2026-12-28)
