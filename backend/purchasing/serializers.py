@@ -111,6 +111,10 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
     work_order_number = serializers.CharField(
         source="work_order.number", read_only=True, allow_null=True
     )
+    # ADR-0257: el asistente completa el borrador con los datos del contrato
+    subscription_invoice_type = serializers.CharField(
+        source="subscription.default_invoice_type", read_only=True, default=None
+    )
     # ADR-0083 U6: resumen tipado (reemplaza `related_documents`)
     invoices = serializers.SerializerMethodField()
     notes = serializers.SerializerMethodField()
@@ -150,6 +154,9 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
             "payment_method_ref_method_type",
             "work_order",
             "work_order_number",
+            "subscription",
+            "subscription_period",
+            "subscription_invoice_type",
             "invoices",
             "notes",
             "receipts",
@@ -167,6 +174,8 @@ class PurchaseOrderSerializer(serializers.ModelSerializer):
             "total_net",
             "total_tax",
             "total",
+            "subscription",
+            "subscription_period",
         ]
 
     def get_total_paid(self, obj):

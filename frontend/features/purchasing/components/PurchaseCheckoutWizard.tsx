@@ -24,6 +24,7 @@ import { Step1_ProductSelection } from "./checkout/Step1_ProductSelection"
 import { CheckCircle2, ChevronLeft, ChevronRight, Link2, ShoppingCart } from "lucide-react"
 import { useVatRate } from '@/hooks/useVatRate'
 import { useServerDate } from "@/hooks/useServerDate"
+import { useSingleContact } from "@/hooks/useContactSearch"
 import {
     BaseModal,
     DrawerLayout,
@@ -85,7 +86,7 @@ export function PurchaseCheckoutWizard({
     
     const [selectedSupplierId, setSelectedSupplierId] = useState<string | null>(initialSupplierId)
     const [selectedSupplierName, setSelectedSupplierName] = useState("")
-    const [selectedSupplierRut, setSelectedSupplierRut] = useState("")
+    const { contact: supplierContact } = useSingleContact(selectedSupplierId)
     const [selectedWorkOrderId, setSelectedWorkOrderId] = useState<string | null>(null)
     const [selectedWarehouseId, setSelectedWarehouseId] = useState(initialWarehouseId)
     const [selectedWarehouseName, setSelectedWarehouseName] = useState("")
@@ -161,6 +162,8 @@ export function PurchaseCheckoutWizard({
                     setSelectedWarehouseId(data.warehouse ? (typeof data.warehouse === 'object' ? String((data.warehouse as unknown as Record<string, unknown>).id) : String(data.warehouse)) : "")
                     if (data.warehouse_name) setSelectedWarehouseName(data.warehouse_name)
                     if (data.work_order) setSelectedWorkOrderId(String(data.work_order))
+                    const contractType = data.subscription_invoice_type
+                    if (contractType) setDteData(prev => ({ ...prev, type: contractType }))
                     // Pre-populate DTE step if invoice already exists on this order
                     if (data.invoice_details) {
                         const inv = data.invoice_details
@@ -175,6 +178,8 @@ export function PurchaseCheckoutWizard({
                 } catch (error) {
                     console.error("Error fetching order in wizard:", error)
                     toast.error("Error al cargar la orden")
+                    // Without the order, finishing would create a second one.
+                    onOpenChange(false)
                 } finally {
                     setLoading(false)
                 }
@@ -187,8 +192,11 @@ export function PurchaseCheckoutWizard({
     useEffect(() => {
         if (open) {
             requestAnimationFrame(() => {
-                setCurrentOrderLines(orderLines)
-                setCurrentTotal(total)
+                // With `orderId` the lines come from the fetched order.
+                if (!orderId) {
+                    setCurrentOrderLines(orderLines)
+                    setCurrentTotal(total)
+                }
                 setStep(1)
                 setWizardTab('checkout')
             })
@@ -238,6 +246,12 @@ export function PurchaseCheckoutWizard({
         partialQuantities: []
     })
 
+    // ADR-0257: el servicio de un contrato se recibe en la fecha de su período. Si aún no llega,
+    // la recepción queda diferida y la registra la tarea diaria.
+    const subscriptionPeriod = internalOrder?.subscription_period ?? null
+    const awaitsPeriod = !!subscriptionPeriod && !!dateString && subscriptionPeriod > dateString
+    const receipt: ReceiptData = awaitsPeriod ? { ...receiptData, type: 'DEFERRED' } : receiptData
+
     // ADR-0215: no hay compras «solo de suscripciones»; los servicios pasan por la recepción,
     // donde cada uno puede iniciar un contrato.
     const totalSteps = 5
@@ -282,6 +296,10 @@ export function PurchaseCheckoutWizard({
             const invalidLine = currentOrderLines.find(l => !l.product && !l.id)
             if (invalidLine) {
                 toast.error("Todos las líneas deben tener un producto seleccionado.")
+                return false
+            }
+            if (internalOrder?.subscription && currentOrderLines.some(l => !(Number(l.unit_cost) > 0))) {
+                toast.error("Ingrese el monto de la suscripción para continuar.")
                 return false
             }
         }
@@ -382,16 +400,16 @@ export function PurchaseCheckoutWizard({
             for (const [key, value] of Object.entries(purchasePaymentFields(paymentData))) formData.append(key, value)
 
             // Receipt data
-            formData.append('receipt_type', receiptData.type)
+            formData.append('receipt_type', receipt.type)
             const receiptPayload: Record<string, unknown> = {
                 delivery_reference: receiptData.deliveryReference,
                 notes: receiptData.notes
             }
 
             // Add partial quantities if applicable
-            if (receiptData.type === 'PARTIAL' && receiptData.partialQuantities) {
-                receiptPayload.line_data = receiptData.partialQuantities.map((pq) => ({
-                    line_id: pq.lineId,
+            if (receipt.type === 'PARTIAL' && receipt.partialQuantities) {
+                // No line id: saving the order recreates its lines.
+                receiptPayload.line_data = receipt.partialQuantities.map((pq) => ({
                     product_id: pq.productId,
                     quantity: pq.receivedQty,
                     uom: pq.uom
@@ -435,7 +453,6 @@ export function PurchaseCheckoutWizard({
                         selectedSupplierId={selectedSupplierId}
                         setSelectedSupplierId={setSelectedSupplierId}
                         setSelectedSupplierName={setSelectedSupplierName}
-                        setSelectedSupplierRut={setSelectedSupplierRut}
                         selectedWorkOrderId={selectedWorkOrderId}
                         setSelectedWorkOrderId={setSelectedWorkOrderId}
                     />
@@ -456,7 +473,7 @@ export function PurchaseCheckoutWizard({
                         dteData={dteData}
                         setDteData={setDteData}
                         contactId={selectedSupplierId}
-                        supplierRut={selectedSupplierRut}
+                        supplierRut={supplierContact?.tax_id}
                         total={currentTotal}
                         onValidityChange={(isValid) => setIsFolioValid(isValid)}
                         onPeriodValidityChange={(isValid) => setIsPeriodValid(isValid)}
@@ -465,7 +482,9 @@ export function PurchaseCheckoutWizard({
             case 4:
                 return (
                     <Step4_Receipt
-                        receiptData={receiptData}
+                        receiptData={receipt}
+                        subscriptionPeriod={subscriptionPeriod}
+                        awaitsPeriod={awaitsPeriod}
                         setReceiptData={(data) => {
                             setReceiptData(data)
                             if (typeof data !== 'function' && data.warehouseId) {
@@ -626,7 +645,7 @@ export function PurchaseCheckoutWizard({
                         supplierName={selectedSupplierName}
                         warehouseName={selectedWarehouseName}
                         dteType={step > 2 ? dteData.type : undefined}
-                        receiptData={step > 3 ? receiptData : undefined}
+                        receiptData={step > 3 ? receipt : undefined}
                         paymentData={step > 4 ? {
                             method: (paymentData.payments?.length ?? 0) > 1 ? 'Varios medios' : paymentData.method,
                             amount: paymentData.amount,

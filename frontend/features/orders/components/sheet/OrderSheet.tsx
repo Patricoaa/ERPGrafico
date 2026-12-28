@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
-import { Ban, CheckCircle2, Edit, FileText, Link2, Trash2 } from "lucide-react"
+import { Ban, CheckCircle2, FileText, Link2, Trash2 } from "lucide-react"
 import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
 import { Button } from "@/components/ui/button"
 import {
@@ -34,7 +34,6 @@ import { useOrderDocument } from "../../hooks/useCommercialDocument"
 import { useCancelOrderFlow } from "../../hooks/useCancelOrderFlow"
 import { useOrderActionEngine } from "../../hooks/useOrderActionEngine"
 import { useOrderRelatedActions } from "../../hooks/useOrderRelatedActions"
-import { useConfirmPurchaseOrder } from "../../hooks/useOrdersMutations"
 import { getOrderLifecycle } from "../../utils/lifecycle"
 import { planOrderSheetActions, SHEET_EXCLUDED_ACTIONS } from "../../utils/orderSheetActions"
 import type { Order, OrderLine } from "../../types"
@@ -74,7 +73,7 @@ export function OrderSheet({ id, kind, open, onOpenChange, embedded = false, pos
     const [tab, setTab] = useState("summary")
     const [domain, setDomain] = useState<DocumentDomain | null>(null)
     const [creatingWorkOrderLine, setCreatingWorkOrderLine] = useState<OrderLine | null>(null)
-    const [editingPurchaseOrder, setEditingPurchaseOrder] = useState(false)
+    const [confirmingPurchase, setConfirmingPurchase] = useState(false)
 
     const handleSuccess = () => {
         void fetchOrderDetails()
@@ -87,8 +86,6 @@ export function OrderSheet({ id, kind, open, onOpenChange, embedded = false, pos
     const { requestCancel, modalProps: cancelModalProps, isAnnulBlocked, annulBlockedReason } = useCancelOrderFlow(
         kind, { onSuccess: handleSuccess, orderId: order?.id },
     )
-
-    const { confirmPurchaseOrder, isConfirmingPurchaseOrder } = useConfirmPurchaseOrder()
 
     // PDF de la OV o la OC desde la salida documental (ADR-0169)
     const orderId = order?.id
@@ -133,30 +130,14 @@ export function OrderSheet({ id, kind, open, onOpenChange, embedded = false, pos
             })
         }
     }
-    if (order?.status === "DRAFT" && !isSale) {
-        managementActions.unshift({ id: "edit-order", label: "Editar orden", icon: Edit, onClick: () => setEditingPurchaseOrder(true) })
-    }
-
-    const draftPurchaseFooter = order?.status === "DRAFT" && !isSale ? (
-        <div className="flex gap-2 justify-end">
-            <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setEditingPurchaseOrder(true)}
-            >
-                <Edit className="mr-2 h-4 w-4" />
-                Editar orden
+    // ADR-0257: a draft purchase is completed and confirmed in the checkout wizard.
+    const canConfirmDraft = !isSale && order?.status === "DRAFT" && permissions.includes("purchasing.confirm_purchaseorder")
+    const draftPurchaseFooter = canConfirmDraft ? (
+        <div className="flex justify-end">
+            <Button size="sm" onClick={() => setConfirmingPurchase(true)}>
+                <CheckCircle2 className="mr-2 h-4 w-4" />
+                Confirmar orden
             </Button>
-            {permissions.includes("purchasing.confirm_purchaseorder") && (
-                <Button
-                    size="sm"
-                    disabled={isConfirmingPurchaseOrder}
-                    onClick={() => void confirmPurchaseOrder(order.id).then(handleSuccess)}
-                >
-                    <CheckCircle2 className="mr-2 h-4 w-4" />
-                    Confirmar Orden
-                </Button>
-            )}
         </div>
     ) : undefined
 
@@ -250,16 +231,16 @@ export function OrderSheet({ id, kind, open, onOpenChange, embedded = false, pos
             {related.host}
             <ActionConfirmModal {...cancelModalProps} />
 
-            {editingPurchaseOrder && order && (
+            {confirmingPurchase && order && (
                 <PurchaseCheckoutWizard
-                    open={editingPurchaseOrder}
-                    onOpenChange={(isOpen) => { if (!isOpen) setEditingPurchaseOrder(false) }}
+                    open={confirmingPurchase}
+                    onOpenChange={(isOpen) => { if (!isOpen) setConfirmingPurchase(false) }}
                     orderId={order.id}
                     order={null}
                     orderLines={[]}
                     total={0}
                     onComplete={() => {
-                        setEditingPurchaseOrder(false)
+                        setConfirmingPurchase(false)
                         handleSuccess()
                     }}
                 />

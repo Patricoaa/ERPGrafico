@@ -939,7 +939,7 @@ class ContactSelectorExt:
         from .serializers import ContactSerializer
 
         sos = contact.sale_orders.all().order_by("-date")
-        pos = contact.purchase_orders.all().order_by("-date")
+        pos = contact.purchase_orders.select_related("subscription").order_by("-date")
         wor = contact.related_work_orders.exclude(sale_order__customer=contact).order_by(
             "-created_at"
         )
