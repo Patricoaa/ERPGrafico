@@ -43,7 +43,7 @@ describe("VariantSelectorModal", () => {
         expect(screen.queryByText("$0")).toBeNull()
     })
 
-    it("con dos atributos elige en una tabla, y no deja elegir la que no está disponible", () => {
+    it("con dos atributos también es una lista, y no deja elegir la que no está disponible", () => {
         const onSelect = vi.fn()
         render(
             <VariantSelectorModal
@@ -54,10 +54,10 @@ describe("VariantSelectorModal", () => {
                 variantBlockReason={(v) => v.id === 22 ? "Sin stock" : null}
             />,
         )
-        expect(screen.getAllByRole("button", { name: /^Elegir/ })).toHaveLength(3)
-        expect(screen.getByRole("button", { name: "Elegir Volante (Bond, Oficio)" })).toBeDisabled()
+        expect(screen.getAllByRole("listitem")).toHaveLength(3)
+        expect(screen.getByRole("button", { name: /Volante \(Bond, Oficio\)/ })).toBeDisabled()
 
-        fireEvent.click(screen.getByRole("button", { name: "Elegir Volante (Couché, Carta)" }))
+        fireEvent.click(screen.getByRole("button", { name: /Volante \(Couché, Carta\)/ }))
         expect(onSelect).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: 23 }))
     })
 

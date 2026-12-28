@@ -1,7 +1,7 @@
 "use client"
 
 // Único selector de variantes (#851): POS, ventas, compras, conteos, LdM y OT.
-// Con dos atributos muestra una tabla; si no, una lista con buscador.
+// Siempre es una lista, con buscador si hay muchas variantes (ADR-0263).
 
 /** Desde esta cantidad de variantes se muestra el buscador. */
 const SEARCH_THRESHOLD = 8
@@ -19,7 +19,6 @@ import { resolveMediaUrl } from '@/lib/media-url'
 import type { BaseProduct, ProductCategory } from '@/features/inventory'
 import { useVariants } from '@/hooks/useVariants'
 import { PRODUCT_TYPE_ICON } from './productTypeIcon'
-import { variantMatrix } from './variantMatrix'
 
 export interface VariantSelectorModalProps {
     open: boolean
@@ -71,7 +70,6 @@ export function VariantSelectorModal({
         const excluded = new Set(excludedKey.split(','))
         return listed.filter(v => !excluded.has(String(v.id)))
     }, [listed, excludedKey])
-    const matrix = useMemo(() => variantMatrix(variants), [variants])
 
     // Resolve dynamic limits asynchronously
     useEffect(() => {
@@ -169,7 +167,7 @@ export function VariantSelectorModal({
 
     if (!product) return null
 
-    const showSearch = !matrix && variants.length > SEARCH_THRESHOLD
+    const showSearch = variants.length > SEARCH_THRESHOLD
 
     return (
         <BaseModal
@@ -179,7 +177,7 @@ export function VariantSelectorModal({
             icon={Package}
             title={product.name}
             description={loading ? "Cargando variantes…" : variants.length > 0 && availableCount === 0 ? "Ninguna variante está disponible" : `Elige una variante · ${availableCount} de ${variants.length} disponibles`}
-            size={matrix ? "lg" : "md"}
+            size="md"
             hideScrollArea
             onCloseAutoFocus={onCloseAutoFocus}
         >
@@ -208,46 +206,6 @@ export function VariantSelectorModal({
                         title="Sin variantes"
                         description={query ? "Ninguna variante coincide con el filtro." : listed.length > 0 ? "Ya agregaste todas las variantes de este producto." : "Este producto no tiene variantes disponibles."}
                     />
-                ) : matrix ? (
-                    <div className="max-h-[60vh] w-full overflow-auto rounded-sm border border-border">
-                        <div
-                            className="grid min-w-max gap-px bg-border"
-                            style={{ gridTemplateColumns: `minmax(7rem, auto) repeat(${matrix.columns.length}, minmax(6.5rem, 1fr))` }}
-                        >
-                            <span className="sticky left-0 z-10 bg-card px-3 py-2 text-2xs text-muted-foreground">{matrix.rowName} / {matrix.columnName}</span>
-                            {matrix.columns.map((column) => (
-                                <span key={column.id} className="bg-card px-3 py-2 text-center text-sm font-semibold">{column.value}</span>
-                            ))}
-                            {matrix.rows.map((row) => (
-                                <React.Fragment key={row.id}>
-                                    <span className="sticky left-0 z-10 flex items-center bg-card px-3 py-2 text-sm font-semibold">{row.value}</span>
-                                    {matrix.columns.map((column) => {
-                                        const v = matrix.at(row, column)
-                                        if (!v) return <span key={column.id} className="flex items-center justify-center bg-card text-muted-foreground" aria-hidden>—</span>
-                                        return (
-                                            <Button
-                                                key={column.id}
-                                                type="button"
-                                                variant="ghost"
-                                                disabled={blockReasonOf(v) !== null}
-                                                aria-current={v.id === currentVariantId || undefined}
-                                                onClick={() => handleSelect(v)}
-                                                aria-label={`Elegir ${variantLabel(v)}`}
-                                                className={cn(
-                                                    "h-auto min-h-16 flex-col gap-1 rounded-none bg-card px-2 py-2 hover:bg-muted active:bg-muted/70 disabled:pointer-events-none disabled:opacity-50",
-                                                    v.id === currentVariantId && "ring-2 ring-inset ring-primary"
-                                                )}
-                                            >
-                                                {picture(v, "size-8", "size-4")}
-                                                {amount(v, "font-mono text-sm font-black tabular-nums")}
-                                                {stockChip(v)}
-                                            </Button>
-                                        )
-                                    })}
-                                </React.Fragment>
-                            ))}
-                        </div>
-                    </div>
                 ) : (
                     <div className="max-h-[55vh] w-full overflow-y-auto rounded-sm border border-border">
                         <ul className="w-full divide-y divide-border">
