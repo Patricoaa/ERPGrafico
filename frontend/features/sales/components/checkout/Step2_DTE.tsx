@@ -59,13 +59,11 @@ export function Step2_DTE({
         }
     }, [dateString, dteData.date, dteData.type, setDteData, dteData])
 
-    const fiscalContext = useMemo<FiscalMatchContext>(() => {
-        const code = getDteSiiCode(dteData.type as DteClass)
+    const fiscalContext = useMemo((): FiscalMatchContext => {
         return {
-            direction: "sale",
-            sii_code: code ?? undefined,
+            sii_code: getDteSiiCode(dteData.type as DteClass),
             counterparty_rut: customerRut || undefined,
-            total: total && total > 0 ? total : undefined,
+            amount: total && total > 0 ? total : undefined,
         }
     }, [dteData.type, customerRut, total])
 
@@ -124,6 +122,7 @@ export function Step2_DTE({
                     issueDate: dteData.date || "",
                     attachment: dteData.attachment || null,
                     pickedFiscalMatchId: dteData.pickedFiscalMatchId ?? null,
+                    pickedFiscalMatchDate: dteData.pickedFiscalMatchDate ?? null,
                 }}
                 onChange={(next) => {
                     setDteData({
@@ -134,6 +133,7 @@ export function Step2_DTE({
                         date: next.issueDate,
                         attachment: next.attachment,
                         pickedFiscalMatchId: next.pickedFiscalMatchId ?? null,
+                        pickedFiscalMatchDate: next.pickedFiscalMatchDate ?? null,
                     })
                 }}
                 direction="sale"

@@ -27,6 +27,8 @@ export interface DteRegistrationData {
     isPending: boolean
     pickedFiscalMatchId?: number | null
     pickedFiscalMatchFolio?: string | null
+    /** Fecha de emisión del documento del SII elegido: es la que registra el servidor. */
+    pickedFiscalMatchDate?: string | null
 }
 
 export function emptyDteRegistration(dteClass: DteClass, today: string = ''): DteRegistrationData {
@@ -38,6 +40,7 @@ export function emptyDteRegistration(dteClass: DteClass, today: string = ''): Dt
         isPending: false,
         pickedFiscalMatchId: null,
         pickedFiscalMatchFolio: null,
+        pickedFiscalMatchDate: null,
     }
 }
 
@@ -124,6 +127,27 @@ export function getDteDescription(cls: DteClass, direction: DteDirection): strin
 
 export function isDteClassAutoIssued(cls: DteClass, direction: DteDirection): boolean {
     return direction === 'sale' && AUTO_ISSUED_DTE_SALE.has(cls)
+}
+
+/** Solo las boletas de compra admiten registro manual; el resto se elige del SII. */
+export function allowsManualDte(cls: DteClass, direction: DteDirection): boolean {
+    return direction === 'purchase' && (cls === 'BOLETA' || cls === 'BOLETA_EXENTA')
+}
+
+/** Qué falta en un registro desde el SII, o `null` si no hay nada que corregir ahí. */
+export function siiRegistrationError(
+    data: Pick<DteRegistrationData, 'dteClass' | 'isPending' | 'pickedFiscalMatchId'>,
+    direction: DteDirection,
+    isPeriodValid: boolean,
+): string | null {
+    if (data.isPending || isDteClassAutoIssued(data.dteClass, direction)) return null
+    if (data.pickedFiscalMatchId) {
+        return isPeriodValid ? null : 'El documento del SII es de un período cerrado y no se puede registrar.'
+    }
+    if (allowsManualDte(data.dteClass, direction)) return null
+    return direction === 'sale'
+        ? 'Elija el documento del SII o indique que lo emitirá después.'
+        : 'Elija el documento del SII o indique que aún no lo ha recibido.'
 }
 
 export interface FiscalMatchContext {

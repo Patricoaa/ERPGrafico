@@ -14,6 +14,7 @@
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { toast } from 'sonner'
+import { siiRegistrationError } from '@/lib/dte'
 import type {
     NoteLineItem,
     NoteLogisticsData,
@@ -37,6 +38,7 @@ export interface RegistrationData {
     isPending: boolean
     attachment: File | null
     pickedFiscalMatchId?: number | null
+    pickedFiscalMatchDate?: string | null
 }
 
 // ---------------------------------------------------------------------------
@@ -344,25 +346,16 @@ export function useNoteWizardState({
                 }
                 return true
 
-            case 'registration':
-                if (registration.pickedFiscalMatchId) {
-                    return true
-                }
-                if (!registration.isPending) {
-                    if (!registration.attachment) {
-                        toast.error('El archivo adjunto es obligatorio.')
-                        return false
-                    }
-                    if (!registration.documentNumber) {
-                        toast.error('Ingrese el número de folio.')
-                        return false
-                    }
-                    if (!isPeriodValid) {
-                        toast.error('No se puede registrar. El periodo está cerrado.')
-                        return false
-                    }
-                }
-                return true
+            case 'registration': {
+                // Una nota se registra siempre desde el SII o queda para después; no hay ingreso manual.
+                const error = siiRegistrationError(
+                    { dteClass: noteType, isPending: !!registration.isPending, pickedFiscalMatchId: registration.pickedFiscalMatchId },
+                    mode === 'purchase' ? 'purchase' : 'sale',
+                    isPeriodValid,
+                )
+                if (error) toast.error(error)
+                return !error
+            }
 
             case 'review':
                 return true
@@ -376,7 +369,7 @@ export function useNoteWizardState({
             default:
                 return true
         }
-    }, [currentStepId, lines, totalNet, logisticsData, registration, isPeriodValid, payment])
+    }, [currentStepId, lines, totalNet, logisticsData, registration, isPeriodValid, noteType, mode, payment])
 
     const handleNext = useCallback(async () => {
         if (!validateCurrentStep()) return

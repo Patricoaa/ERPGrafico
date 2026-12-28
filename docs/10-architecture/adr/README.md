@@ -314,5 +314,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0253](0253-emitido-separado-de-reservado.md) | Las líneas de orden separan lo emitido de lo reservado | Accepted |
 | [0254](0254-costo-unitario-de-compra-con-dos-decimales.md) | El costo unitario de compra admite dos decimales | Proposed |
 | [0255](0255-notas-en-modal.md) | El asistente de NC/ND es un modal y busca en el SII por el tipo de la nota | Proposed |
+| [0256](0256-fecha-del-documento-del-sii.md) | Un documento registrado desde el SII lleva su fecha de emisión | Proposed |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

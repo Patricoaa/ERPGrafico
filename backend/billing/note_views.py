@@ -13,6 +13,7 @@ from billing.note_workflow import NoteWorkflow
 from billing.selectors import NoteWorkflowSelector
 from core.api.pagination import StandardResultsSetPagination
 from core.mixins import AuditHistoryMixin
+from tax.fiscal_match.services import link_status
 
 
 class NoteWorkflowViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
@@ -59,9 +60,10 @@ class NoteWorkflowViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
             workflow = NoteCheckoutService.process_full_checkout_from_serializer(
                 serializer.validated_data, request
             )
-            return Response(NoteWorkflowSerializer(workflow).data, status=status.HTTP_201_CREATED)
+            data = {**NoteWorkflowSerializer(workflow).data, **link_status(workflow)}
+            return Response(data, status=status.HTTP_201_CREATED)
         except ValidationError as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": " ".join(e.messages)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             import traceback
 

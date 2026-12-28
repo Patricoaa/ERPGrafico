@@ -1082,6 +1082,7 @@ class PurchasingService:
         return {
             "order": PurchaseOrderSerializer(result["order"]).data,
             "invoice": InvoiceSerializer(result["invoice"]).data if result["invoice"] else None,
+            "fiscal_link_failed": getattr(result["invoice"], "fiscal_link_failed", False),
             "payment": TreasuryMovementSerializer(result["payment"]).data
             if result["payment"]
             else None,
@@ -1310,7 +1311,13 @@ class PurchasingService:
         from billing.models import Invoice
         from billing.services import BillingService
         from purchasing.serializers import WritePurchaseOrderSerializer
+        from tax.fiscal_match.services import link_picked_group, picked_document_date
         from treasury.services import TreasuryService
+
+        # Con un documento del SII, la factura lleva su emisión y el pago la fecha de hoy.
+        sii_date = picked_document_date(fiscal_match_id)
+        payment_date = timezone.localdate() if sii_date else document_date or timezone.localdate()
+        document_date = sii_date or document_date
 
         # 1. Get or Create Purchase Order
         order = None
@@ -1391,7 +1398,7 @@ class PurchasingService:
                         card_account=card_account,
                         installments=installments,
                         monthly_rate=Decimal("0"),
-                        date=document_date or timezone.localdate(),
+                        date=payment_date,
                         partner=order.supplier,
                         invoice=invoice,
                         purchase_order=order,
@@ -1413,7 +1420,7 @@ class PurchasingService:
                     partner=order.supplier,
                     invoice=invoice,
                     purchase_order=order,
-                    date=document_date or timezone.localdate(),
+                    date=payment_date,
                     created_by=user,
                     check_number=check_number,
                     check_bank_id=check_bank_id,
@@ -1486,8 +1493,6 @@ class PurchasingService:
 
         # 5. Link FiscalMatch if specified
         if invoice:
-            from tax.fiscal_match.services import link_picked_group
-
             link_picked_group(fiscal_match_id, invoice)
 
         return {"order": order, "invoice": invoice, "payment": payment, "receipt": receipt}

@@ -17,7 +17,7 @@ from purchasing.return_services import PurchaseReturnService
 from purchasing.services import PurchasingService
 from sales.return_services import ReturnService as SalesReturnService
 from sales.services import SalesService
-from tax.services import TaxPeriodService
+from tax.services import AccountingPeriodService, TaxPeriodService
 
 
 def _creates_stock_move_for_note(
@@ -53,6 +53,27 @@ def parse_line_files(files) -> dict[int, dict]:
             continue
         line_files.setdefault(line_idx, {"design": [], "approval": None})["design"].append(file_obj)
     return line_files
+
+
+def _note_line_tax_rate(corrected_invoice: Invoice, line_id, product: Product) -> Decimal:
+    """VAT rate (%) of the line a note adjusts; an exempt document never carries tax.
+
+    Reads the invoice's own lines, which may bill several orders; older invoices have none and
+    use the order's.
+    """
+    if corrected_invoice.is_tax_exempt:
+        return Decimal("0")
+    invoice_lines = corrected_invoice.lines.filter(product=product)
+    lines = [
+        line.order_line or line
+        for line in invoice_lines.select_related("sale_line", "purchase_line")
+    ]
+    order = corrected_invoice.sale_order or corrected_invoice.purchase_order
+    if not lines and order:
+        lines = list(order.lines.filter(product=product))
+    if not lines:
+        return Decimal("19.00")
+    return next((line for line in lines if str(line.pk) == str(line_id)), lines[0]).tax_rate
 
 
 def _note_warehouse(warehouse_id) -> Warehouse:
@@ -1028,11 +1049,19 @@ class NoteCheckoutService:
         if corrected_invoice.status != Invoice.Status.POSTED:
             raise ValidationError("Solo se pueden crear notas desde facturas Publicadas o Pagadas.")
 
+        from tax.fiscal_match.services import link_picked_group, picked_document_date
+
+        doc_date = (
+            picked_document_date(registration_data.get("fiscal_match_id"))
+            or registration_data.get("document_date")
+            or timezone.localdate()
+        )
+
         # 2. Initialize Invoice (Draft)
         invoice = Invoice.objects.create(
             dte_type=note_type,
             status=Invoice.Status.DRAFT,
-            date=registration_data.get("document_date") or timezone.localdate(),
+            date=doc_date,
             sale_order=corrected_invoice.sale_order,
             purchase_order=corrected_invoice.purchase_order,
             contact=corrected_invoice.contact,
@@ -1092,7 +1121,9 @@ class NoteCheckoutService:
 
             # Calculate Line Totals
             unit_price = Decimal(str(item.get("unit_price", 0)))
-            tax_amount = Decimal(str(item.get("tax_amount", 0)))
+            # The rate comes from the source line: the client's amount may belong to another price.
+            tax_rate = _note_line_tax_rate(corrected_invoice, item.get("line_id"), product)
+            tax_amount = unit_price * tax_rate / 100
             line_net = quantity * unit_price
             line_tax = quantity * tax_amount
 
@@ -1118,6 +1149,7 @@ class NoteCheckoutService:
                         product=product,
                         quantity=quantity,
                         unit_price=unit_price,
+                        tax_rate=tax_rate,
                         uom=product.uom,
                         description=f"Adicional Nota Débito: {product.name}"[:255],
                         related_note=workflow.invoice,
@@ -1137,6 +1169,7 @@ class NoteCheckoutService:
                         product=product,
                         quantity=quantity,
                         unit_cost=unit_price,
+                        tax_rate=tax_rate,
                         uom=product.uom,
                         related_note=workflow.invoice,
                     )
@@ -1315,14 +1348,28 @@ class NoteCheckoutService:
 
         # 6. document Registration (DTE & Accounting)
         doc_number = registration_data.get("document_number")
-        doc_date = registration_data.get("document_date") or timezone.localdate()
         val_is_pending = registration_data.get("is_pending", False)
+
+        from .services import BillingService
+
+        if workflow.sale_order or workflow.purchase_order:
+            BillingService._validate_document_uniqueness(
+                doc_number,
+                note_type,
+                supplier_id=None if workflow.sale_order else workflow.purchase_order.supplier_id,
+                exclude_id=invoice.id,
+            )
 
         # Tax Period Validation
         if TaxPeriodService.is_period_closed(doc_date):
             raise ValidationError(
                 f"No se puede registrar el documento con fecha {doc_date}. "
                 f"El periodo tributario correspondiente ya se encuentra CERRADO."
+            )
+        if AccountingPeriodService.is_period_closed(doc_date):
+            raise ValidationError(
+                f"No se puede registrar el documento con fecha {doc_date}. "
+                f"El periodo CONTABLE correspondiente ya se encuentra CERRADO."
             )
 
         invoice.number = doc_number
@@ -1357,14 +1404,13 @@ class NoteCheckoutService:
             NoteCheckoutService.process_payment(workflow.id, payment_data, created_by)
 
         # 8. Unir la nota al documento del SII elegido en el paso de registro
-        from tax.fiscal_match.services import link_picked_group
-
         link_picked_group(registration_data.get("fiscal_match_id"), invoice)
 
         # Reload workflow in case it was modified by process_payment
         workflow.refresh_from_db()
         workflow.current_stage = NoteWorkflow.Stage.COMPLETED
         workflow.save()
+        workflow.fiscal_link_failed = invoice.fiscal_link_failed
 
         # Trigger production for Debit Notes
         NoteCheckoutService._trigger_production_for_debit_note(workflow, files_by_line)

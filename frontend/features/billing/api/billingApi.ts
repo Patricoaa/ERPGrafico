@@ -125,8 +125,9 @@ export const billingApi = {
         await api.post('/treasury/payments/', formData, MULTIPART)
     },
 
-    noteWorkflowCheckout: async (formData: FormData): Promise<void> => {
-        await api.post('/billing/note-workflows/checkout/', formData, MULTIPART)
+    noteWorkflowCheckout: async (formData: FormData): Promise<unknown> => {
+        const { data } = await api.post<unknown>('/billing/note-workflows/checkout/', formData, MULTIPART)
+        return data
     },
 
     completeNoteWorkflow: async (id: number): Promise<Record<string, unknown>> => {

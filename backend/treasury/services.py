@@ -570,9 +570,15 @@ class TreasuryService:
                     inbound_role = Roles.CAPITAL_SOCIAL
 
             if not source_acc:
-                if allocated is not None and allocated._meta.model_name in ("invoice", "saleorder"):
-                    source_acc = settings.default_receivable_account
-                    inbound_role = Roles.CXC
+                if allocated is not None:
+                    # Un ingreso sobre un documento de compra es un reembolso del proveedor:
+                    # salda la cuenta que cargó la nota de crédito.
+                    if allocated.is_sale_document():
+                        source_acc = settings.default_receivable_account
+                        inbound_role = Roles.CXC
+                    else:
+                        source_acc = settings.default_payable_account
+                        inbound_role = Roles.CXP
                 elif movement.justify_reason:
                     source_acc = TreasuryService._get_reason_account(
                         settings, movement.justify_reason, "IN"
