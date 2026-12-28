@@ -321,5 +321,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0260](0260-descuentos-en-el-borrador-del-pos.md) | El borrador del POS guarda los descuentos de la venta | Proposed |
 | [0261](0261-descuentos-visibles-en-fichas-y-pdf.md) | Las fichas y los PDF de venta muestran los descuentos | Proposed |
 | [0262](0262-bandeja-tarjeta-unica-y-codigo-del-registro.md) | La bandeja solo abre registros y muestra su código; la decisión se toma en lo que abre | Proposed |
+| [0263](0263-selector-de-variantes-siempre-en-lista.md) | El selector de variantes es siempre una lista | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

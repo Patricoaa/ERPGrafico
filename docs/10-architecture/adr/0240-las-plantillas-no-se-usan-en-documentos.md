@@ -21,7 +21,7 @@ En pantalla había cuatro formas de elegir una variante: el modal del POS, una t
 1. **Una plantilla no puede ser línea de compra, componente o sustituto de una LdM, ni material de una OT.** Responde `400` y pide una variante. La regla es `sellable.template_reason`, la misma que usa la venta.
 2. **El producto de una LdM sí puede ser una plantilla:** es la LdM que se copia a sus variantes.
 3. **`VariantSelectorModal` es el único selector de variantes.** `ProductSelector` lo abre con todo producto que las tenga y nunca devuelve la plantilla, salvo con `shouldResolveVariants={false}`.
-4. **Con exactamente dos atributos muestra una tabla**, si caben (hasta cinco columnas); si no, la lista con buscador.
+4. **Con exactamente dos atributos muestra una tabla**, si caben (hasta cinco columnas); si no, la lista con buscador. *(Reemplazado por [ADR-0263](0263-selector-de-variantes-siempre-en-lista.md): siempre es una lista.)*
 
 ## Consecuencias
 

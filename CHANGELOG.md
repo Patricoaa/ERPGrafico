@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.406](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.405...v0.4.406) (2026-12-28)
+
+
+### 🐛 Bug Fixes
+
+* **variantes:** el selector de variantes es siempre una lista (ADR-0263) ([406f404](https://github.com/Patricoaa/ERPGrafico/commit/406f4044c1c5fe2c2aaa3454a3c8217cfb05ad85))
+
 ### [0.4.405](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.404...v0.4.405) (2026-12-28)
 
 
