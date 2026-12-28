@@ -1,4 +1,4 @@
-"""Un ingreso sobre un documento de compra (reembolso del proveedor) salda Proveedores, no Clientes."""
+"""Un reembolso del proveedor salda Proveedores, no Clientes."""
 
 from decimal import Decimal
 from io import StringIO
