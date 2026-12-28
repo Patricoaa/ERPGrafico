@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.407](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.406...v0.4.407) (2026-12-28)
+
+
+### ✨ Features
+
+* **cuadre:** una etiqueta con el motivo y montos en columnas ([14e03da](https://github.com/Patricoaa/ERPGrafico/commit/14e03dae75986c34edf3631b0c9fb898dfc20b86))
+
 ### [0.4.406](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.405...v0.4.406) (2026-12-28)
 
 
