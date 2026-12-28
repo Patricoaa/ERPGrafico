@@ -124,7 +124,7 @@ Combobox for inventory products. Popover with search, price, stock and manufactu
 | `canBePurchased` | `boolean` | ❌ | `false` | Server filter `can_be_purchased=true` |
 | `canBeSold` | `boolean` | ❌ | `false` | Server filter `can_be_sold=true` |
 | `context` | `'sale' \| 'purchase'` | ❌ | `'sale'` | Price shown in trigger and list: `sale` = sale price incl. IVA; `purchase` = net `cost_price` (BOM components, purchases) |
-| `shouldResolveVariants` | `boolean` | ❌ | `true` | A product with variants always asks which one with `VariantSelectorModal` (a table when there are exactly two attributes) and never returns the template. `false` only where the template itself is the answer (the product of a BOM). ADR-0240 |
+| `shouldResolveVariants` | `boolean` | ❌ | `true` | A product with variants always asks which one with `VariantSelectorModal` (always a list, ADR-0263) and never returns the template. `false` only where the template itself is the answer (the product of a BOM). ADR-0240 |
 | `onSelect` | `(product: Product) => void` | ❌ | — | Full product object on select (for price/uom auto-fill) |
 | `customFilter` | `(product: Product) => boolean` | ❌ | — | Additional client-side filter |
 | `className` | `string` | ❌ | — | Applied to the trigger (inline) or `LabeledContainer` (standalone) |
