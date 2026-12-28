@@ -176,12 +176,13 @@ export const purchasingApi = {
         return res.data
     },
 
-    createOrder: async (formData: FormData, idempotencyKey?: string): Promise<void> => {
+    createOrder: async (formData: FormData, idempotencyKey?: string): Promise<unknown> => {
         const headers: Record<string, string> = { 'Content-Type': 'multipart/form-data' }
         if (idempotencyKey) {
             headers['Idempotency-Key'] = idempotencyKey
         }
-        await api.post('/purchasing/orders/purchase_checkout/', formData, { headers })
+        const { data } = await api.post<unknown>('/purchasing/orders/purchase_checkout/', formData, { headers })
+        return data
     },
 
     updateOrder: async (id: number, data: Record<string, unknown>): Promise<void> => {

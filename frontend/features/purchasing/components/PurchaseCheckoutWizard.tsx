@@ -1,6 +1,8 @@
 "use client"
 
 import { showApiError } from "@/lib/errors"
+import { siiRegistrationError, type DteClass } from "@/lib/dte"
+import { warnIfFiscalLinkFailed } from "@/lib/fiscal-link"
 import { useState, useEffect, useRef, useCallback } from "react"
 
 import { Step2_PurchaseDTE } from "./checkout/Step2_PurchaseDTE"
@@ -285,20 +287,18 @@ export function PurchaseCheckoutWizard({
             }
         }
         if (targetStep === 3) {
+            const siiError = siiRegistrationError(
+                { dteClass: dteData.type as DteClass, isPending: dteData.isPending, pickedFiscalMatchId: dteData.pickedFiscalMatchId },
+                "purchase",
+                isPeriodValid,
+            )
+            if (siiError) {
+                toast.error(siiError)
+                return false
+            }
             if (dteData.pickedFiscalMatchId) {
                 return true
             }
-            if (dteData.type === 'FACTURA' && !dteData.isPending) {
-                if (!dteData.attachment) {
-                    toast.error("Debe adjuntar el archivo de la factura.")
-                    return false
-                }
-                if (!dteData.number) {
-                    toast.error("Debe ingresar el número de folio de la factura.")
-                    return false
-                }
-            }
-
             // Tax Period Validation (Handled visually in live, but enforced here)
             if (!dteData.isPending && dteData.date) {
                 if (!isPeriodValid) {
@@ -457,10 +457,11 @@ export function PurchaseCheckoutWizard({
 
             formData.append('receipt_data', JSON.stringify(receiptPayload))
 
-            await purchasingApi.createOrder(formData, idempotencyKeyRef.current)
+            const response = await purchasingApi.createOrder(formData, idempotencyKeyRef.current)
             idempotencyKeyRef.current = generateUuidV4()
 
             toast.success("Compra procesada correctamente")
+            warnIfFiscalLinkFailed(response)
             onComplete()
             onOpenChange(false)
         } catch (error: unknown) {

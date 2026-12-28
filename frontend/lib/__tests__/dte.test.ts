@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ATTACHMENT_REQUIRED_DTE, emptyDteRegistration, getDteDescription, getDteLabel, getDteSiiCode, isDteClassAutoIssued } from '../dte'
+import { ATTACHMENT_REQUIRED_DTE, emptyDteRegistration, getDteDescription, getDteLabel, getDteSiiCode, isDteClassAutoIssued, siiRegistrationError } from '../dte'
 
 describe('dte helpers and constants', () => {
     it('returns labels for all classes', () => {
@@ -47,5 +47,26 @@ describe('dte helpers and constants', () => {
     it('provides description for sale and purchase', () => {
         expect(getDteDescription('FACTURA', 'sale')).toContain('Venta')
         expect(getDteDescription('FACTURA', 'purchase')).toContain('proveedor')
+    })
+
+    describe('siiRegistrationError', () => {
+        const base = { dteClass: 'FACTURA' as const, isPending: false, pickedFiscalMatchId: null }
+
+        it('sin documento elegido dice qué hacer, según el sentido', () => {
+            expect(siiRegistrationError(base, 'purchase', true)).toBe('Elija el documento del SII o indique que aún no lo ha recibido.')
+            expect(siiRegistrationError({ ...base, dteClass: 'NOTA_DEBITO' }, 'sale', true)).toBe('Elija el documento del SII o indique que lo emitirá después.')
+        })
+
+        it('un documento de un período cerrado bloquea', () => {
+            expect(siiRegistrationError({ ...base, pickedFiscalMatchId: 9 }, 'purchase', true)).toBeNull()
+            expect(siiRegistrationError({ ...base, pickedFiscalMatchId: 9 }, 'purchase', false))
+                .toBe('El documento del SII es de un período cerrado y no se puede registrar.')
+        })
+
+        it('no opina sobre lo diferido, lo automático ni lo que admite registro manual', () => {
+            expect(siiRegistrationError({ ...base, isPending: true }, 'purchase', true)).toBeNull()
+            expect(siiRegistrationError({ ...base, dteClass: 'BOLETA' }, 'sale', true)).toBeNull()
+            expect(siiRegistrationError({ ...base, dteClass: 'BOLETA' }, 'purchase', true)).toBeNull()
+        })
     })
 })

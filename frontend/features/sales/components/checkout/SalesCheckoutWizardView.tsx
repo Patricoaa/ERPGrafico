@@ -1,6 +1,8 @@
 "use client"
 
 import { showApiError, getErrorMessage } from "@/lib/errors"
+import { siiRegistrationError, type DteClass } from "@/lib/dte"
+import { warnIfFiscalLinkFailed } from "@/lib/fiscal-link"
 import { isUnconfirmedCharge } from "./chargeOutcome"
 import { useState, useEffect, useMemo, useRef, forwardRef, useImperativeHandle, lazy, Suspense, useEffectEvent } from "react"
 import { Button } from "@/components/ui/button"
@@ -372,14 +374,17 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
                     return { isValid: true }
 
                 case 'dte':
+                    const siiError = siiRegistrationError(
+                        { dteClass: dteData.type as DteClass, isPending: dteData.isPending, pickedFiscalMatchId: dteData.pickedFiscalMatchId },
+                        "sale",
+                        isPeriodValid,
+                    )
+                    if (siiError) {
+                        setStepError(siiError)
+                        return { isValid: false }
+                    }
                     if (dteData.pickedFiscalMatchId) {
                         return { isValid: true }
-                    }
-                    if (dteData.type !== 'BOLETA' && !dteData.isPending) {
-                        if (!dteData.number || !dteData.date || !dteData.attachment) {
-                            setStepError("Faltan datos obligatorios del documento DTE.")
-                            return { isValid: false }
-                        }
                     }
 
                     // Tax Period Validation (Handled visually in live, but enforced here)
@@ -643,6 +648,7 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
                     const response = await posCheckout({ payload: formData, idempotencyKey }) as CheckoutResponse
                     idempotencyKeyRef.current = generateUuidV4()
                     toast.success("Venta procesada correctamente")
+                    warnIfFiscalLinkFailed(response)
                     onComplete(response)
                     return
                 } catch (retryError: unknown) {

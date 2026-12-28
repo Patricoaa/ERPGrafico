@@ -1,5 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { toast } from 'sonner'
 import type { NoteLineItem, NoteWizardSourceDocument } from '../../types'
 import { useNoteWizardState } from '../useNoteWizardState'
 
@@ -71,6 +72,29 @@ describe('useNoteWizardState navigation', () => {
 
         act(() => result.current.goToStep(0)) // retroceso libre
         expect(result.current.currentStepId).toBe('items')
+    })
+
+    it('sin documento del SII el registro pide elegirlo, no un adjunto que no está en pantalla', async () => {
+        const { result } = setup()
+        await waitFor(() => expect(result.current.initializing).toBe(false))
+        act(() => result.current.setLines(result.current.lines.map(l => ({ ...l, noteQuantity: 2 }))))
+        while (result.current.currentStepId !== 'registration') {
+            await act(async () => { await result.current.handleNext() })
+            if (result.current.currentStepId === 'logistics') act(() => result.current.setLogisticsData({} as never))
+        }
+        const error = vi.spyOn(toast, 'error')
+
+        await act(async () => { await result.current.handleNext() })
+        expect(error).toHaveBeenLastCalledWith('Elija el documento del SII o indique que lo emitirá después.')
+
+        act(() => result.current.setRegistration(prev => ({ ...prev, pickedFiscalMatchId: 9 })))
+        act(() => result.current.setIsPeriodValid(false))
+        await act(async () => { await result.current.handleNext() })
+        expect(result.current.currentStepId).toBe('registration')
+
+        act(() => result.current.setIsPeriodValid(true))
+        await act(async () => { await result.current.handleNext() })
+        expect(result.current.currentStepId).toBe('payment')
     })
 
     it('goToStep hacia adelante respeta la validación del paso actual', async () => {
