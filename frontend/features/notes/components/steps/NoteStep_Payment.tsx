@@ -5,7 +5,8 @@
  *
  * Unified payment step for both sales and purchase note wizards.
  *
- * The available methods follow the wizard mode (sales or purchases), not the note type.
+ * The available methods follow the wizard mode (sales or purchases), minus the ones that cannot
+ * move money in the note's direction.
  *
  * Replaces:
  *  - features/billing/components/checkout/Step4_Payment.tsx
@@ -14,15 +15,18 @@
 
 import { CheckCircle2 } from 'lucide-react'
 import { PaymentMethodSelector, type PaymentData } from '@/features/treasury'
-import { useEffect } from 'react'
 import type { NoteType, NoteWizardMode } from '@/features/notes'
 import { FormStack, fadeInClass } from "@/components/shared"
 import { cn } from "@/lib/utils"
 
 /**
- * El cobro de la nota no guarda datos de cheque ni cuotas. Esos pagos se registran después, desde el documento.
+ * La tarjeta de crédito propia solo paga: no recibe el reembolso del proveedor ni cobra ventas.
+ * El cheque de ventas es el recibido en cartera, así que no sirve para devolver dinero al cliente.
  */
-const PURCHASE_EXCLUDED_METHODS = ['CHECK', 'CREDIT_CARD'] as const
+function excludedMethodsFor(mode: NoteWizardMode, noteType: NoteType): readonly string[] {
+    if (mode === 'purchase') return noteType === 'NOTA_CREDITO' ? ['CREDIT_CARD'] : []
+    return noteType === 'NOTA_CREDITO' ? ['CREDIT_CARD', 'CHECK'] : ['CREDIT_CARD']
+}
 
 interface NoteStep_PaymentProps {
     mode: NoteWizardMode
@@ -43,13 +47,6 @@ export function NotePaymentStep({
 
     // Inherit payment methods according to the wizard mode (sales vs purchases)
     const operation: 'sales' | 'purchases' = mode === 'sales' ? 'sales' : 'purchases'
-
-    // Sync amount when totals change on mount
-    useEffect(() => {
-        if (paymentData.amount === 0 && total > 0) {
-            setPaymentData({ ...paymentData, amount: total })
-        }
-    }, [total]) // eslint-disable-line react-hooks/exhaustive-deps
 
     const labels = isCreditNote
         ? {
@@ -93,7 +90,7 @@ export function NotePaymentStep({
                     total={total}
                     paymentData={paymentData}
                     onPaymentDataChange={setPaymentData}
-                    excludedMethods={mode === 'purchase' ? PURCHASE_EXCLUDED_METHODS : undefined}
+                    excludedMethods={excludedMethodsFor(mode, noteType)}
                     labels={{
                         totalLabel: labels.totalLabel,
                         amountLabel: labels.amountLabel,

@@ -21,6 +21,7 @@ La compra ya era un modal; la nota seguía como `Drawer` en una pestaña propia.
 - El modo (venta o compra) sale de `is_sale_document` de la factura origen, no de quien abre el asistente. Decide textos («Emitir» / «Registrar»), medios de pago y sentido de la búsqueda.
 - La búsqueda usa el tipo de la nota (61 o 56) y su sentido. RUT y monto solo ordenan.
 - Al crear la nota se vincula el grupo elegido (`link_picked_group`, común a venta, compra y notas). Si el vínculo falla, la nota se crea igual y queda un aviso en el registro del servidor.
+- El pago usa el servicio de OC y OV (`PaymentOrchestrator`, `create_card_purchase`): admite cheque, cuotas, pago parcial y varios medios (`payment_data.payments`). La tarjeta propia no recibe dinero, y el cheque en cartera no sirve para devolver a un cliente. Un cheque propio queda ligado al documento que paga, también en una OC; anularlo lo reabre.
 - Reemplaza a ADR-0143 en la superficie y la pestaña; el hook sigue siendo la única fuente del paso.
 
 ## Consecuencias

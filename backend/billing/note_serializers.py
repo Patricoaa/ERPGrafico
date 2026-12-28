@@ -144,6 +144,6 @@ class FullNoteCheckoutSerializer(serializers.Serializer):
 
     # Step 4: Payment (Optional)
     payment_data = serializers.DictField(required=False, allow_null=True)
-    # expected keys: method, amount, treasury_account_id, transaction_number, is_pending
+    # expected keys: ver NoteCheckoutService.process_payment
 
     # document_attachment handled by View (request.FILES)

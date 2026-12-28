@@ -23,6 +23,8 @@ export {
     type RegistrationData,
 } from './hooks/useNoteWizardState'
 
+export { notePaymentParts } from './hooks/notePayment'
+
 // Steps
 export {
     NoteRegistrationStep,

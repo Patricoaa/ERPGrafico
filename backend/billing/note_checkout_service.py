@@ -18,7 +18,6 @@ from purchasing.services import PurchasingService
 from sales.return_services import ReturnService as SalesReturnService
 from sales.services import SalesService
 from tax.services import TaxPeriodService
-from treasury.models import TreasuryAccount
 
 
 def _creates_stock_move_for_note(
@@ -917,18 +916,18 @@ class NoteCheckoutService:
 
     @staticmethod
     @transaction.atomic
-    def process_payment(workflow_id: int, payment_data: Dict) -> NoteWorkflow:
+    def process_payment(workflow_id: int, payment_data: Dict, created_by=None) -> NoteWorkflow:
         """
         Stage 5: Process payment/refund
 
         Args:
             workflow_id: NoteWorkflow ID
             payment_data: Dict with:
-                - method: 'CASH', 'CARD', 'TRANSFER', 'CREDIT'
-                - amount: Decimal or str
-                - treasury_account_id: int (optional)
-                - transaction_number: str (optional)
-                - is_pending: bool
+                - method, amount, payment_method_id, treasury_account_id,
+                  transaction_number, is_pending
+                - check_number, check_bank_id, check_due_date (cheque)
+                - installments (tarjeta de crédito propia)
+                - payments: lista de partes con esas mismas claves (varios medios)
         """
         workflow = NoteWorkflow.objects.get(id=workflow_id)
         if workflow.current_stage != NoteWorkflow.Stage.PAYMENT_PENDING:
@@ -936,44 +935,9 @@ class NoteCheckoutService:
                 f"No se puede procesar pago en etapa {workflow.get_current_stage_display()}"
             )
 
-        # 1. Register payment logic via TreasuryService
-        from treasury.services import TreasuryService
+        from .note_payments import register_note_payments
 
-        method = payment_data.get("method")
-        amount = Decimal(str(payment_data.get("amount", 0)))
-        is_sale = workflow.sale_order is not None
-
-        # Resolve Treasury Account
-        treasury_account_id = payment_data.get("treasury_account_id")
-        treasury_account = None
-        if treasury_account_id:
-            treasury_account = TreasuryAccount.objects.filter(id=treasury_account_id).first()
-
-        if method != "CREDIT" and amount > 0:
-            # For Credit Note on Sale -> OUTBOUND (Refund)
-            # For Debit Note on Sale -> INBOUND (Payment)
-            # For Credit Note on Purchase -> INBOUND (Refund from supplier)
-            # For Debit Note on Purchase -> OUTBOUND (Payment to supplier)
-
-            if is_sale:
-                p_type = "OUTBOUND" if workflow.is_credit_note else "INBOUND"
-                partner = workflow.sale_order.customer
-            else:
-                p_type = "INBOUND" if workflow.is_credit_note else "OUTBOUND"
-                partner = workflow.purchase_order.supplier
-
-            TreasuryService.create_movement(
-                amount=amount,
-                movement_type=p_type,
-                payment_method=method,
-                reference=f"{workflow.invoice.dte_type[:3]}-{workflow.invoice.number}",
-                partner=partner,
-                invoice=workflow.invoice,
-                from_account=treasury_account if p_type == "OUTBOUND" else None,
-                to_account=treasury_account if p_type == "INBOUND" else None,
-                transaction_number=payment_data.get("transaction_number"),
-                is_pending_registration=payment_data.get("is_pending", False),
-            )
+        register_note_payments(workflow, payment_data, created_by)
 
         workflow.payment_data = payment_data
         workflow.current_stage = NoteWorkflow.Stage.COMPLETED
@@ -988,7 +952,9 @@ class NoteCheckoutService:
 
     @staticmethod
     @transaction.atomic
-    def complete_workflow(workflow_id: int, payment_data: Dict = None) -> NoteWorkflow:
+    def complete_workflow(
+        workflow_id: int, payment_data: Dict = None, created_by=None
+    ) -> NoteWorkflow:
         """
         Final verification and completion.
         If payment_data is provided, it calls process_payment first.
@@ -996,7 +962,7 @@ class NoteCheckoutService:
         workflow = NoteWorkflow.objects.get(id=workflow_id)
 
         if payment_data:
-            return NoteCheckoutService.process_payment(workflow_id, payment_data)
+            return NoteCheckoutService.process_payment(workflow_id, payment_data, created_by)
 
         if workflow.current_stage == NoteWorkflow.Stage.PAYMENT_PENDING:
             workflow.current_stage = NoteWorkflow.Stage.COMPLETED
@@ -1388,7 +1354,7 @@ class NoteCheckoutService:
         if payment_data:
             workflow.current_stage = NoteWorkflow.Stage.PAYMENT_PENDING
             workflow.save()
-            NoteCheckoutService.process_payment(workflow.id, payment_data)
+            NoteCheckoutService.process_payment(workflow.id, payment_data, created_by)
 
         # 8. Unir la nota al documento del SII elegido en el paso de registro
         from tax.fiscal_match.services import link_picked_group

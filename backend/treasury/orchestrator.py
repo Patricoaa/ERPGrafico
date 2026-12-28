@@ -14,6 +14,7 @@ from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from django.core.exceptions import ValidationError
+from django.utils.dateparse import parse_date
 
 from .models import TreasuryMovement
 
@@ -40,6 +41,11 @@ _LEGACY_METHOD_MAP: dict[str, str] = {
 
 def _to_legacy_method(method_type: str) -> str:
     return _LEGACY_METHOD_MAP.get(method_type, TreasuryMovement.Method.OTHER)
+
+
+def _as_date(value):
+    """Los asistentes envían las fechas del cheque como texto ISO."""
+    return parse_date(value) if isinstance(value, str) else value
 
 
 class PaymentOrchestrator:
@@ -115,6 +121,7 @@ class PaymentOrchestrator:
                 partner=partner,
                 invoice=invoice,
                 sale_order=sale_order,
+                purchase_order=purchase_order,
                 created_by=created_by,
                 notes=notes,
                 check_bank_id=check_bank_id,
@@ -173,6 +180,7 @@ class PaymentOrchestrator:
         partner,
         invoice,
         sale_order,
+        purchase_order,
         created_by,
         notes: str,
         check_bank_id: int | None,
@@ -200,8 +208,8 @@ class PaymentOrchestrator:
         from django.utils import timezone
 
         today = timezone.localdate()
-        issue_date = check_issue_date or today
-        due_date = check_due_date or today
+        issue_date = _as_date(check_issue_date) or today
+        due_date = _as_date(check_due_date) or today
 
         # Resolver checkbook si se proporciona
         checkbook = None
@@ -239,6 +247,9 @@ class PaymentOrchestrator:
                 counterparty_id=counterparty_id,
                 payment_account=settlement,
                 checkbook=checkbook,
+                invoice_id=invoice.id if invoice else None,
+                sale_order_id=sale_order.id if sale_order else None,
+                purchase_order_id=purchase_order.id if purchase_order else None,
                 created_by=created_by,
                 notes=notes,
             )

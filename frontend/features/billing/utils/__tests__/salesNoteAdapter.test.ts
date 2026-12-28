@@ -129,4 +129,42 @@ describe('buildSalesNoteFormData', () => {
         const pay = JSON.parse(String(buildSalesNoteFormData(7, payload).get('payment_data'))) as Record<string, unknown>
         expect(pay).toEqual({ method: 'CASH', amount: 1190, treasury_account_id: '7', payment_method_id: 3, is_pending: false })
     })
+
+    describe('pago', () => {
+        const paymentOf = (payment: NoteWizardPayload['payment']) => {
+            const raw = buildSalesNoteFormData(7, {
+                noteType: 'NOTA_DEBITO', totalNet: 1000, totalTax: 190, total: 1190, lines: [],
+                registration: { documentNumber: '', documentDate: '2026-11-19', isPending: true, attachment: null, pickedFiscalMatchId: null },
+                payment,
+            }).get('payment_data')
+            return raw === null ? null : JSON.parse(String(raw)) as unknown
+        }
+        const base = { treasuryAccountId: '7', paymentMethodId: 3, isPending: false }
+
+        it('envía los datos del cheque y las cuotas solo con su medio', () => {
+            const extras = { checkNumber: '77', checkBankId: 2, checkDueDate: '2027-01-30', installments: 3 }
+            expect(paymentOf({ ...base, ...extras, method: 'CHECK', amount: 500 })).toEqual({
+                method: 'CHECK', amount: 500, treasury_account_id: '7', payment_method_id: 3, is_pending: false,
+                check_number: '77', check_bank_id: 2, check_due_date: '2027-01-30',
+            })
+            expect(paymentOf({ ...base, ...extras, method: 'CREDIT_CARD', amount: 500 })).toEqual({
+                method: 'CREDIT_CARD', amount: 500, treasury_account_id: '7', payment_method_id: 3, is_pending: false, installments: 3,
+            })
+        })
+
+        it('envía cada parte de un pago con varios medios', () => {
+            const payments = [{ ...base, method: 'CASH', amount: 690 }, { ...base, method: 'TRANSFER', amount: 500, paymentMethodId: 4 }]
+            expect(paymentOf({ ...base, method: 'TRANSFER', amount: 1190, payments })).toEqual({
+                payments: [
+                    { method: 'CASH', amount: 690, treasury_account_id: '7', payment_method_id: 3, is_pending: false },
+                    { method: 'TRANSFER', amount: 500, treasury_account_id: '7', payment_method_id: 4, is_pending: false },
+                ],
+            })
+        })
+
+        it('sin monto no envía pago', () => {
+            expect(paymentOf({ ...base, method: 'CASH', amount: 0 })).toBeNull()
+            expect(paymentOf({ ...base, method: null, amount: 0, payments: [] })).toBeNull()
+        })
+    })
 })

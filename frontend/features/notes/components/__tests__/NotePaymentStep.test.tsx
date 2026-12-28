@@ -32,10 +32,16 @@ describe('NotePaymentStep', () => {
         expect(screen.queryByText('Saldo a Favor')).not.toBeInTheDocument()
     })
 
-    it.each(['NOTA_CREDITO', 'NOTA_DEBITO'] as const)('en compras (%s) no pide cheque ni cuotas, que la nota no registra', (noteType) => {
-        renderStep('purchase', noteType)
-        expect(screen.getByText('Efectivo')).toBeInTheDocument()
-        expect(screen.queryByText('Cheque')).not.toBeInTheDocument()
-        expect(screen.queryByText('T. Crédito')).not.toBeInTheDocument()
+    it.each([
+        ['purchase', 'NOTA_DEBITO', ['Cheque', 'T. Crédito'], []],
+        // Un reembolso no es un cargo de la tarjeta propia.
+        ['purchase', 'NOTA_CREDITO', ['Cheque'], ['T. Crédito']],
+        ['sales', 'NOTA_DEBITO', ['Cheque'], ['T. Crédito']],
+        // El cheque de ventas es el recibido en cartera: con él no se puede devolver dinero.
+        ['sales', 'NOTA_CREDITO', ['Efectivo'], ['Cheque', 'T. Crédito']],
+    ] as const)('%s / %s ofrece los medios que el servidor puede registrar', (mode, noteType, shown, hidden) => {
+        renderStep(mode, noteType)
+        shown.forEach(label => expect(screen.getByText(label)).toBeInTheDocument())
+        hidden.forEach(label => expect(screen.queryByText(label)).not.toBeInTheDocument())
     })
 })

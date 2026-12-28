@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { NoteLineItem, NoteWizardSourceDocument } from '../../types'
+import { notePaymentError } from '../notePayment'
 import { useNoteWizardState } from '../useNoteWizardState'
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }))
@@ -182,5 +183,48 @@ describe('useNoteWizardState navigation', () => {
 
         expect(result.current).toMatchObject({ mode: 'purchase', totalNet: 1500, totalTax: 190, total: 1690 })
         expect(result.current.stepsSequence).not.toContain('manufacturing')
+    })
+
+    describe('pago', () => {
+        const ready = async () => {
+            const { result } = setup()
+            await waitFor(() => expect(result.current.initializing).toBe(false))
+            act(() => result.current.setLines(result.current.lines.map(l => ({ ...l, noteQuantity: 2 }))))
+            return result
+        }
+        const cash = { method: 'CASH' as const, amount: 1000, treasuryAccountId: '7', paymentMethodId: 3 }
+
+        it('parte del total y conserva un pago parcial', async () => {
+            const result = await ready()
+            expect(result.current.payment).toMatchObject({ method: null, amount: 2380 })
+
+            act(() => result.current.setPayment(cash))
+            expect(result.current.buildPayload().payment).toMatchObject({ method: 'CASH', amount: 1000 })
+        })
+
+        it('si cambian las líneas, el monto vuelve al nuevo total', async () => {
+            const result = await ready()
+            act(() => result.current.setPayment({ ...cash, payments: [cash] }))
+            act(() => result.current.setLines(result.current.lines.map(l => ({ ...l, noteQuantity: 1 }))))
+
+            expect(result.current.payment.amount).toBe(1190)
+            expect(result.current.payment.payments).toBeUndefined()
+        })
+    })
+
+    it.each([
+        [{ method: 'CHECK' as const, amount: 500 }, 'Ingrese el número del cheque.'],
+        [{ method: 'CHECK' as const, amount: 500, checkNumber: '77' }, 'Seleccione el banco del cheque.'],
+        [{ method: 'CASH' as const, amount: 500, treasuryAccountId: null }, 'Seleccione la cuenta del pago.'],
+        [{ method: 'CHECK' as const, amount: 0 }, null],
+        [{ method: null, amount: 500 }, null],
+        [{ method: 'CHECK' as const, amount: 500, checkNumber: '77', checkBankId: 1 }, null],
+    ])('valida los datos del pago %#', (over, expected) => {
+        const base = { treasuryAccountId: '7', paymentMethodId: 3 }
+        expect(notePaymentError({ ...base, ...over })).toBe(expected)
+        if (over.method) {
+            const part = { ...base, ...over, method: over.method }
+            expect(notePaymentError({ ...base, method: 'CASH', amount: 500, payments: [part] })).toBe(expected)
+        }
     })
 })
