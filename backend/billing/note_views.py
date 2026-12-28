@@ -42,22 +42,30 @@ class NoteWorkflowViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             import traceback
+
             traceback.print_exc()
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     @action(detail=False, methods=["post"], url_path="checkout")
     def checkout(self, request):
-        serializer = FullNoteCheckoutSerializer(data=NoteCheckoutService.parse_formdata_json(request.data))
+        serializer = FullNoteCheckoutSerializer(
+            data=NoteCheckoutService.parse_formdata_json(request.data)
+        )
         if not serializer.is_valid():
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
         try:
             workflow = NoteCheckoutService.process_full_checkout_from_serializer(
                 serializer.validated_data, request
             )
-            return Response(NoteWorkflowSerializer(workflow).data, status=status.HTTP_201_CREATED)
+            data = {
+                **NoteWorkflowSerializer(workflow).data,
+                "fiscal_link_failed": getattr(workflow, "fiscal_link_failed", False),
+            }
+            return Response(data, status=status.HTTP_201_CREATED)
         except ValidationError as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": " ".join(e.messages)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             import traceback
+
             traceback.print_exc()
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

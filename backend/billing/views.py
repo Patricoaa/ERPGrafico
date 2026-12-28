@@ -158,14 +158,23 @@ class InvoiceViewSet(
         number = request.data.get("number")
         date = request.data.get("date")
         document_attachment = request.FILES.get("document_attachment")
+        fiscal_match_id = str(request.data.get("fiscal_match_id") or "")
 
         try:
             invoice = BillingService.confirm_invoice(
-                instance, number, document_attachment, date=date
+                instance,
+                number,
+                document_attachment,
+                date=date,
+                fiscal_match_id=int(fiscal_match_id) if fiscal_match_id.isdigit() else None,
             )
-            return Response(InvoiceSerializer(invoice).data)
+            data = {
+                **InvoiceSerializer(invoice).data,
+                "fiscal_link_failed": invoice.fiscal_link_failed,
+            }
+            return Response(data)
         except ValidationError as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"error": " ".join(e.messages)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -185,6 +194,7 @@ class InvoiceViewSet(
             data = {
                 **InvoiceSerializer(invoice).data,
                 "documents": BillingService.checkout_documents_summary(invoice),
+                "fiscal_link_failed": getattr(invoice, "fiscal_link_failed", False),
             }
             return Response(data, status=status.HTTP_201_CREATED)
         except ValidationError as e:

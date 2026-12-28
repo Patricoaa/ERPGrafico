@@ -147,6 +147,7 @@ export interface CheckoutDTEData {
     attachment: File | null
     isPending: boolean
     pickedFiscalMatchId?: number | null
+    pickedFiscalMatchDate?: string | null
 }
 
 import type { PaymentAllocation } from "@/features/treasury"

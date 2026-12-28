@@ -13,6 +13,7 @@ import logging
 from collections.abc import Callable, Collection, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from datetime import date
 from decimal import Decimal
 from functools import wraps
 from typing import Literal, NotRequired, ParamSpec, TypedDict, TypeVar
@@ -664,18 +665,40 @@ def apply_changes(group: FiscalMatch, changes: list[Change]) -> FiscalMatch:
     return _finish(touched, current.pk, *reversed(batch.unlinked))
 
 
+def picked_document_date(fiscal_match_id: int | None) -> date | None:
+    """Fecha de emisión del documento del SII elegido: manda sobre la que envía la pantalla."""
+    if not str(fiscal_match_id or "").isdigit():
+        return None
+    return (
+        RCVDocument.objects.filter(
+            fiscal_match_id=fiscal_match_id, fiscal_match__invoice__isnull=True
+        )
+        .order_by("id")
+        .values_list("issue_date", flat=True)
+        .first()
+    )
+
+
 def link_picked_group(fiscal_match_id: int | None, invoice: Invoice) -> bool:
     """Une el documento recién creado al grupo del SII elegido en su asistente (ADR-0255).
 
     Un vínculo que no se puede hacer no impide crear el documento: se deshace solo, queda un
-    aviso en el registro y el grupo sigue pendiente en el cuadre.
+    aviso en el registro y el grupo sigue pendiente en el cuadre. ``invoice.fiscal_link_failed``
+    lo informa a la respuesta, para que la pantalla lo diga.
     """
+    invoice.fiscal_link_failed = False
     if not fiscal_match_id:
         return False
+    invoice.fiscal_link_failed = True
     try:
         with transaction.atomic():
             group = FiscalMatch.objects.filter(pk=fiscal_match_id, invoice__isnull=True).first()
             if group is None:
+                logger.warning(
+                    "FiscalMatch %s ya no está disponible para el documento %s",
+                    fiscal_match_id,
+                    invoice.pk,
+                )
                 return False
             apply_changes(group, [{"op": "link", "part": "erp", "id": invoice.pk}])
     except Exception as e:
@@ -686,6 +709,7 @@ def link_picked_group(fiscal_match_id: int | None, invoice: Invoice) -> bool:
             e,
         )
         return False
+    invoice.fiscal_link_failed = False
     return True
 
 
