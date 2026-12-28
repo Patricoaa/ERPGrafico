@@ -62,11 +62,8 @@ def _f(expression):
     return Cast(expression, output_field=FloatField())
 
 
-def discount_ratio_expression():
-    """Fracción del bruto de la línea que es descuento (0..1); 0 si la línea no tiene precio bruto.
-
-    Replica ``SaleLine.calculate_subtotal``: solo se descuenta cuando hay ``unit_price_gross``.
-    """
+def _line_discount_ratio():
+    """Replica ``SaleLine.calculate_subtotal``: solo descuenta si hay ``unit_price_gross``."""
     raw = _f("sale_line__discount_amount") / (
         _f("sale_line__quantity") * _f("sale_line__unit_price_gross")
     )
@@ -80,6 +77,30 @@ def discount_ratio_expression():
         ),
         default=Value(0.0, output_field=FloatField()),
         output_field=FloatField(),
+    )
+
+
+def _global_discount_factor():
+    """Parte de la orden que queda tras su descuento global: se reparte en proporción a cada línea.
+
+    ``SaleOrder.total`` ya lo trae restado, así que ``total + descuento`` es la suma de las líneas.
+    """
+    total = _f("sale_line__order__total")
+    return Case(
+        When(
+            sale_line__order__total_discount_amount__gt=0,
+            then=total / (total + _f("sale_line__order__total_discount_amount")),
+        ),
+        default=Value(1.0, output_field=FloatField()),
+        output_field=FloatField(),
+    )
+
+
+def discount_ratio_expression():
+    """Fracción del bruto de la línea que es descuento, propio o global de la orden (0..1)."""
+    one = Value(1.0, output_field=FloatField())
+    return ExpressionWrapper(
+        one - (one - _line_discount_ratio()) * _global_discount_factor(), output_field=FloatField()
     )
 
 

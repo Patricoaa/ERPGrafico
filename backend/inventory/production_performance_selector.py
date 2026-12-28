@@ -57,7 +57,7 @@ class ProductionPerformanceSelector:
                     "stage_history__created_at", filter=Q(stage_history__stage="FINISHED")
                 ),
                 first_event_at=Min("stage_history__created_at"),
-                # Net of IVA and line discount (same basis as the sales-impact block).
+                # Net of IVA and discounts (same basis as the sales-impact block).
                 revenue_net=ExpressionWrapper(
                     _f("sale_line__quantity")
                     * _f("sale_line__unit_price")
