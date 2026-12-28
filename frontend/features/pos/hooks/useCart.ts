@@ -178,7 +178,8 @@ export function useCart() {
             // Fetch prices
             const defaultUom = product.uom || 0
             const defaultUomName = product.uom_name || uoms.find(u => u.id === defaultUom)?.name
-            const price = await fetchEffectivePrice(product, newQty, defaultUom)
+            // La línea puede estar en otra unidad (caja, ciento…): se suma en ella y a su precio.
+            const price = await fetchEffectivePrice(product, newQty, existing?.uom || defaultUom)
             if (!price) return
             const prices = price.kind === "fixed" ? price : { net: 0, gross: 0 }
 

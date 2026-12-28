@@ -98,6 +98,16 @@ describe("useCart · cambios seguidos y descuentos", () => {
         expect(result.current.pos.items[0]).toMatchObject({ uom: 2, uom_name: "Caja", discount_amount: 1000, total_gross: 9000 })
     })
 
+    it("volver a escanear una línea en otra unidad pide el precio de esa unidad", async () => {
+        getEffectiveSalePrice.mockImplementation((params: { uom_id: string }) => Promise.resolve(
+            params.uom_id === "2" ? { source: "BASE", price_gross: 5000, price_net: 4202 } : { source: "BASE", price_gross: 1000, price_net: 840 },
+        ))
+        const { result } = setup()
+        act(() => { result.current.pos.addItem({ ...discounted, uom: 2, uom_name: "Caja", qty: 1, unit_price_gross: 5000, discount_percentage: 0, discount_amount: 0 }) })
+        await act(async () => { await result.current.cart.addProductToCart(product) })
+        expect(result.current.pos.items[0]).toMatchObject({ qty: 2, uom: 2, uom_name: "Caja", unit_price_gross: 5000, total_gross: 10000 })
+    })
+
     it("vaciar el carrito quita el descuento global", () => {
         const { result } = setup()
         act(() => { result.current.pos.addItem(discounted); result.current.pos.setTotalDiscountAmount(500) })
