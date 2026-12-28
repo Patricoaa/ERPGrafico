@@ -6,9 +6,14 @@ from django.core.management.base import BaseCommand
 from django.db.models import Count
 
 from accounting.models import AccountingSettings
+from accounting.vat import gross_from_net
 from billing.models import Invoice, InvoiceLine
 
 NOTE_TYPES = [Invoice.DTEType.NOTA_CREDITO, Invoice.DTEType.NOTA_DEBITO]
+
+
+def _tax(net: Decimal, rate: Decimal) -> Decimal:
+    return gross_from_net(net, 1 + rate / 100) - gross_from_net(net, Decimal("1"))
 
 
 class Command(BaseCommand):
@@ -31,11 +36,12 @@ class Command(BaseCommand):
             .order_by("invoice__date", "pk")
         )
         for line in lines:
+            unit_charged = _tax(line.unit_price, line.tax_rate)
             # Bajo un peso por unidad es redondeo, no un IVA de otro precio.
-            if abs(line.unit_price * (vat - line.tax_rate) / 100) < 1:
+            if abs(_tax(line.unit_price, vat) - unit_charged) < 1:
                 continue
-            charged = line.quantity * line.unit_price * line.tax_rate / 100
-            expected = line.quantity * line.unit_price * vat / 100
+            net = line.quantity * line.unit_price
+            charged, expected = _tax(net, line.tax_rate), _tax(net, vat)
             yield (
                 f"IVA: {line.invoice.display_id} (id {line.invoice_id}, {line.invoice.date})"
                 f" · {line.description} · registrado ${charged:.0f}, corresponde ${expected:.0f}"
