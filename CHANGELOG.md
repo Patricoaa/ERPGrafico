@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.404](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.403...v0.4.404) (2026-12-28)
+
+
+### 🐛 Bug Fixes
+
+* **analitica:** restar el descuento global de ingresos y margen ([8b79592](https://github.com/Patricoaa/ERPGrafico/commit/8b79592cb4c8a0753e5de69911195454ffa2c34d))
+
 ### [0.4.403](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.402...v0.4.403) (2026-12-28)
 
 
