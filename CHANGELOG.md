@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.401](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.400...v0.4.401) (2026-12-28)
+
+
+### ✨ Features
+
+* **documentos:** fichas sin vista previa del PDF y con aviso de carga ([8dee2ed](https://github.com/Patricoaa/ERPGrafico/commit/8dee2edc4eab4283ffe968891da1863946778652))
+* **finanzas:** el libro mayor del balance se abre en la pestaña de la cuenta ([7bee57e](https://github.com/Patricoaa/ERPGrafico/commit/7bee57e24c1dfc022188dcab4df133d60faba584))
+
+
+### 🧪 Testing
+
+* **contratos:** dos libros tras retirar LedgerDrawer ([a98f8cc](https://github.com/Patricoaa/ERPGrafico/commit/a98f8cc88eb4ba10714baae57265751d870b598a))
+
 ### [0.4.400](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.399...v0.4.400) (2026-12-28)
 
 
