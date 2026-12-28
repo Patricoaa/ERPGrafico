@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.394](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.393...v0.4.394) (2026-12-28)
+
+
+### 🐛 Bug Fixes
+
+* **sii:** fecha de emisión, vínculo y avisos al registrar desde el SII ([be03bf6](https://github.com/Patricoaa/ERPGrafico/commit/be03bf6883392069dd0dd092bcae3b32a6590303))
+
+
+### ⚙️ Refactors
+
+* **billing:** acortar las vistas que informan el vínculo con el SII ([61faf72](https://github.com/Patricoaa/ERPGrafico/commit/61faf72ba2f8301e17406309eb59816ae28c2f65))
+
 ### [0.4.393](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.392...v0.4.393) (2026-12-28)
 
 
