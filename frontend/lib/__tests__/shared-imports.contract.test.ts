@@ -16,7 +16,7 @@ const SKIP_DIRS = new Set(["node_modules", ".next", "__tests__"])
  *   - `NumpadModal` promoted to `components/shared/NumpadModal.tsx`
  *     (was `features/pos/components/NumpadModal`, imported by shared).
  *   - `LedgerDrawer` bridge: `ReportTable` used to own the drawer; the click (ReportTable later moved to finance)
- *     now surfaces through `onDrillDown` and the feature renders its drawer.
+ *     now surfaces through `onDrillDown` and the feature opens the account tab (ADR-0259).
  * T5 relocated the whole `ProductSelector` grid family out of shared to
  * `components/selectors/ProductGridPicker` (its `@/features/inventory`
  * imports left the shared layer with it).

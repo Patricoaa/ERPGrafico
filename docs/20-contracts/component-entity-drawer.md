@@ -149,7 +149,7 @@ Estado de la migración: ADR-0170 §Consecuencias.
 ## Formularios de operación y ledgers (ADR-0170, cierre)
 
 - **Formulario de operación** (traspaso, pago, desembolso, registro de crédito, nueva liquidación): `archetype="catalog"` **sin `record`** (creación), con el `label` del registro al que pertenece la operación y `identityOptions` para el nombre de la operación («Traspaso entre Cuentas», «Desembolsar Crédito»). El pie lo pone el marco (`form={{ id, pending, submitLabel, disabled }}`) y no hay modo vista ni aviso de bloqueo, porque no hay registro. El resumen o cálculo en vivo va dentro del cuerpo.
-- **Ledger** (libro mayor, cuenta corriente de crédito, pagos de remuneraciones): `archetype="ledger"` con `record={{ id }}` del registro consultado; las acciones (PDF, imprimir, registrar pago) van en el ⋮ y se abre desde abajo (75vh).
+- **Ledger** (cuenta corriente de crédito, pagos de remuneraciones): `archetype="ledger"` con `record={{ id }}` del registro consultado; las acciones (PDF, imprimir, registrar pago) van en el ⋮ y se abre desde abajo (75vh). El libro mayor no usa este arquetipo: es una pestaña de la ficha de cuenta, que se abre ahí con la vista `ledger[:desde:hasta]` (ADR-0259).
 - **Fuera del marco** (lista cerrada y justificada en `lib/__tests__/drawer-frame.ratchet.test.ts`): wizards, subformularios del checkout y auxiliares que no son registros. Un archivo nuevo que monte `<Drawer>` a mano falla esa prueba.
 - La prueba `entity-drawers.frame.contract.test.ts` exige que cada entrada clasificada **renderice** el marco (no basta con nombrarlo).
 

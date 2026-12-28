@@ -4,7 +4,6 @@ import React, { useState, useEffect, useMemo } from "react"
 
 import { FadeIn, SkeletonShell, ReportToolbar, StaleDataBanner } from '@/components/shared'
 import { FinancialStatementTable } from './FinancialStatementTable'
-import { LedgerDrawer } from "@/features/accounting"
 import { CashFlowTable, type CashFlowData } from "@/features/finance/components/CashFlowTable"
 import { MappingConfigModal } from "@/features/finance/components/MappingConfigModal"
 import { useMappingDrawer } from "@/features/finance/hooks/useMappingDrawer"
@@ -15,6 +14,8 @@ import { format, startOfYear, subYears } from "date-fns"
 import { es } from 'date-fns/locale'
 import { exportReportToCsv } from "@/lib/utils/export-report"
 import { useServerDate } from "@/hooks/useServerDate"
+import { useNavigator } from "@/hooks/useNavigator"
+import { ledgerView } from "../lib/ledgerView"
 
 function SkeletonReportSection() {
     return (
@@ -51,7 +52,7 @@ export function FinancialStatementsReport({ activeTab, onPeriodLabelChange, hide
     )
     type HeaderFormat = 'year' | 'month-year' | 'day-month-year'
     const [headerFormat, setHeaderFormat] = useState<HeaderFormat>('year')
-    const [drillDown, setDrillDown] = useState<DrillDownTarget | null>(null)
+    const navigator = useNavigator()
 
     // Date State
     const { serverDate } = useServerDate()
@@ -162,6 +163,15 @@ export function FinancialStatementsReport({ activeTab, onPeriodLabelChange, hide
     const periodLabel = getPeriodLabel(date)
     const compPeriodLabel = getPeriodLabel(compDate)
 
+    // La cuenta se abre en su propia pestaña, en Libro Mayor y con el período del informe (ADR-0259).
+    // Sin barra, el informe es el detalle dentro del modal de cierre: una pestaña quedaría detrás.
+    const openLedger = hideToolbar ? undefined : (target: DrillDownTarget) => navigator.open({
+        label: "accounting.account",
+        id: target.accountId,
+        display: target.accountCode || target.accountName,
+        view: ledgerView(date),
+    })
+
     useEffect(() => {
         onPeriodLabelChange?.(periodLabel)
     }, [periodLabel, onPeriodLabelChange])
@@ -199,7 +209,7 @@ export function FinancialStatementsReport({ activeTab, onPeriodLabelChange, hide
                                                     compPeriodLabel={compPeriodLabel}
                                                     periodLabel={periodLabel}
                                                     showComparison={showComparison}
-                                                    onDrillDown={setDrillDown}
+                                                    onDrillDown={openLedger}
                                                 />
                                         )}
                                     </div>
@@ -227,7 +237,7 @@ export function FinancialStatementsReport({ activeTab, onPeriodLabelChange, hide
                                                     compPeriodLabel={compPeriodLabel}
                                                     periodLabel={periodLabel}
                                                     showComparison={showComparison}
-                                                    onDrillDown={setDrillDown}
+                                                    onDrillDown={openLedger}
                                                 />
                                         )}
                                     </div>
@@ -279,17 +289,6 @@ export function FinancialStatementsReport({ activeTab, onPeriodLabelChange, hide
                     refetch()
                 }}
             />
-
-            {drillDown && (
-                <LedgerDrawer
-                    accountId={drillDown.accountId}
-                    accountName={drillDown.accountName}
-                    accountCode={drillDown.accountCode}
-                    noTrigger
-                    open
-                    onOpenChange={(open) => { if (!open) setDrillDown(null) }}
-                />
-            )}
         </div>
     )
 }

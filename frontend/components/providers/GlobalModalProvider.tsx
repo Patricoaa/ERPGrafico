@@ -470,7 +470,12 @@ export function GlobalModalProvider({ children }: { children: ReactNode }) {
         const fromModal = live.modal !== null && live.modal.anchor === live.activeKey
         if (fromModal || !live.tabs.some(t => tabKey(t) === key)) origins.set(key, live.activeKey === key ? null : live.activeKey)
         if (fromModal && live.activeKey === key) setModal(null)
-        setTabs(prev => (prev.some(t => tabKey(t) === key) ? prev : [...prev, tab]))
+        setTabs(prev => {
+            if (!prev.some(t => tabKey(t) === key)) return [...prev, tab]
+            // Ya abierta y pedida con otra vista (ADR-0259): se activa en esa vista.
+            if (tab.type !== "entity" || !tab.view) return prev
+            return prev.map(t => (t.type === "entity" && tabKey(t) === key ? { ...t, view: tab.view } : t))
+        })
         setActiveKey(key)
     }, [live, origins])
 

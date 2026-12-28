@@ -4,7 +4,7 @@ import { defineEntity } from "@/components/entity-view"
 import type { LedgerMovement } from "../types"
 import "./ledgerDate.kind"
 
-/** Ledger movements (Account ledger / LedgerDrawer). Uses the `ledgerDate` kind registered by `./ledgerDate.kind` (imported here so the entity does not depend on load order). */
+/** Ledger movements (Account ledger). Uses the `ledgerDate` kind registered by `./ledgerDate.kind` (imported here so the entity does not depend on load order). */
 export const ledgerMovementEntity = defineEntity<LedgerMovement>()((f) => ({
     title: "Movimientos Contables",
     fields: {
@@ -25,7 +25,7 @@ export const ledgerMovementEntity = defineEntity<LedgerMovement>()((f) => ({
     },
 }))
 
-/** Columns for the LedgerDrawer embedded table. */
+/** Columns for the embedded ledger table (AccountDrawer). */
 export const ledgerMovementDrawerViews = ledgerMovementEntity.views({
     table: {
         columns: ["date", "description", "debit", "credit", "balance"],
