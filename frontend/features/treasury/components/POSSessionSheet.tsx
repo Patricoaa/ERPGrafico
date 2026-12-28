@@ -14,7 +14,7 @@ import {
     type DocumentSheetTab,
 } from "@/components/shared"
 import { useDrawerIdentity } from "@/features/_shared"
-import { DocumentPreviewModal, DocumentRelationsTab, useDocumentOutput, useDocumentRelations, relationsTotal, type DocumentDomain } from "@/features/documents"
+import { DocumentRelationsTab, useDocumentOutput, useDocumentRelations, relationsTotal, type DocumentDomain } from "@/features/documents"
 import { usePOSSessionRealtime } from "@/hooks/usePOSSessionRealtime"
 import { POS_SESSIONS_QUERY_KEY } from "@/hooks/usePOSSessions"
 import type { POSSession as POSSessionModal } from "@/features/pos"
@@ -70,7 +70,6 @@ export function POSSessionSheet({ id, open, onOpenChange, embedded = false, onBa
 
     const overview = overviewQuery.data
     const isClosed = session?.status === "CLOSED"
-    const reportKind = isClosed ? "Z" : "X"
     const canClose = !!session && !!authUser && (authUser.is_superuser || authUser.id === Number(session.user))
 
     // Informe X (abierta) o Z (cerrada) en hoja desde la salida documental (ADR-0169)
@@ -146,7 +145,7 @@ export function POSSessionSheet({ id, open, onOpenChange, embedded = false, onBa
                         <StatusBadge status={session.status} variant="badge" />
                         <DocumentActionsMenu
                             actions={actions}
-                            output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
+                            output={{ onPrint: output.print, onDownload: output.download }}
                         />
                     </>
                 ) : undefined}
@@ -167,7 +166,6 @@ export function POSSessionSheet({ id, open, onOpenChange, embedded = false, onBa
                     />
                 </Suspense>
             )}
-            {outputRef && <DocumentPreviewModal {...output.previewState} title={`Informe ${reportKind} · ${displayId}`} />}
         </>
     )
 }

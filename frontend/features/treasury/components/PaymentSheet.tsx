@@ -18,7 +18,6 @@ import {
 import { EntitySidebar } from "@/features/comments"
 import { useDrawerIdentity } from "@/features/_shared"
 import {
-    DocumentPreviewModal,
     useDocumentOutput,
     DocumentRelationsTab,
     resolveRegistryActions,
@@ -195,7 +194,7 @@ export function PaymentSheet({ id, open, onOpenChange, embedded = false, onActio
                             ...secondary.map(toItem),
                             ...(destructive ? [toItem(destructive)] : []),
                         ]}
-                        output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
+                        output={{ onPrint: output.print, onDownload: output.download }}
                     />
                     </>
                 )}
@@ -243,7 +242,6 @@ export function PaymentSheet({ id, open, onOpenChange, embedded = false, onActio
                     reasonLabel="Motivo"
                 />
             )}
-            {outputRef && <DocumentPreviewModal {...output.previewState} title={String(displayId)} />}
         </>
     )
 }

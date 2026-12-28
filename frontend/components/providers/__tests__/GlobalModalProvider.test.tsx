@@ -63,6 +63,7 @@ function Controls() {
         <div>
             <Button onClick={() => openEntity("sales.saledelivery", 1, undefined, undefined, { display: "DES-1" })}>abrir-despacho</Button>
             <Button onClick={() => openEntity("inventory.stockmove", 7, undefined, undefined, { display: "MOV-7" })}>abrir-move</Button>
+            <Button onClick={() => openEntity("inventory.stockmove", 7, undefined, undefined, { view: "lines" })}>abrir-move-lineas</Button>
             <Button onClick={() => openEntity("sales.saleorder", 42, undefined, undefined, { display: "OV-42" })}>abrir-ov</Button>
             <Button onClick={() => openEntity("inventory.stockmove", 8, undefined, undefined, { display: "MOV-8" })}>abrir-move-8</Button>
             <Button onClick={() => openEntity("inventory.stockmove", 9, undefined, undefined, { display: "MOV-7" })}>abrir-move-9-mismo-titulo</Button>
@@ -169,6 +170,16 @@ describe("GlobalModalProvider workspace tabs", () => {
         expect(screen.getByText("open:sales.saledelivery:1")).toBeInTheDocument()
         click("tab:DES-1*")
         expect(screen.getByText("open:sales.saledelivery:1")).toBeInTheDocument()
+    })
+
+    it("re-opening an open document with another view activates it in that view (ADR-0259)", () => {
+        setup()
+        click("abrir-move")
+        expect(screen.queryByText("view:lines")).toBeNull()
+        click("abrir-despacho")
+        click("abrir-move-lineas")
+        expect(tabTitles()).toEqual(["tab:MOV-7*", "tab:DES-1"])
+        expect(screen.getByText("view:lines")).toBeInTheDocument()
     })
 
     it("closing the active tab activates its right neighbour, or the left one at the end", () => {

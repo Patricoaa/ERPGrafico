@@ -16,7 +16,6 @@ import {
 import { EntitySidebar } from "@/features/comments"
 import { useDrawerIdentity } from "@/features/_shared"
 import {
-    DocumentPreviewModal,
     useDocumentOutput,
 } from "@/features/documents"
 import { useF29Detail } from "@/features/tax/hooks/useTaxQueries"
@@ -68,35 +67,31 @@ export function F29DeclarationSheet({ id, open, onOpenChange, embedded = false }
     ] : []
 
     return (
-        <>
-
-            <DocumentDrawerShell
-                open={open}
-                onOpenChange={onOpenChange}
-                embedded={embedded}
-                title={identity.title}
-                subtitle={identity.subtitle}
-                icon={identity.icon}
-                headerActions={declaration && (
-                    <DocumentActionsMenu
-                        output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
-                    />
-                )}
-                isLoading={loading || (!declaration && !isError)}
-                error={isError ? new Error("No se pudo cargar la declaración") : undefined}
-                loadingLabel="Cargando declaración F29"
-                lifecycle={lifecycleSteps && (
-                    <DocumentLifecycle
-                        steps={lifecycleSteps}
-                    />
-                )}
-                tabs={tabs}
-                tab={tab}
-                onTabChange={setTab}
-                sidebar={declaration && !embedded ? <EntitySidebar entityType={AUDIT_TYPE} entityId={declaration.id} /> : undefined}
-            />
-            {outputRef && <DocumentPreviewModal {...output.previewState} title={String(displayId)} />}
-        </>
+        <DocumentDrawerShell
+            open={open}
+            onOpenChange={onOpenChange}
+            embedded={embedded}
+            title={identity.title}
+            subtitle={identity.subtitle}
+            icon={identity.icon}
+            headerActions={declaration && (
+                <DocumentActionsMenu
+                    output={{ onPrint: output.print, onDownload: output.download }}
+                />
+            )}
+            isLoading={loading || (!declaration && !isError)}
+            error={isError ? new Error("No se pudo cargar la declaración") : undefined}
+            loadingLabel="Cargando declaración F29"
+            lifecycle={lifecycleSteps && (
+                <DocumentLifecycle
+                    steps={lifecycleSteps}
+                />
+            )}
+            tabs={tabs}
+            tab={tab}
+            onTabChange={setTab}
+            sidebar={declaration && !embedded ? <EntitySidebar entityType={AUDIT_TYPE} entityId={declaration.id} /> : undefined}
+        />
     )
 }
 

@@ -7,6 +7,8 @@ const m = vi.hoisted(() => ({
     can: vi.fn<(permission: string) => boolean>(() => true),
     updateAccount: vi.fn(async () => ({})),
     createAccount: vi.fn(async () => ({})),
+    useLedger: vi.fn<(...args: unknown[]) => { data: unknown; isLoading: boolean }>(() => ({ data: undefined, isLoading: false })),
+    output: vi.fn<(ref: unknown) => { print: () => void; download: () => void }>(() => ({ print: vi.fn(), download: vi.fn() })),
 }))
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: m.can }) }))
 vi.mock("@/features/comments", async (importOriginal) => ({
@@ -24,7 +26,11 @@ vi.mock("@/features/accounting", () => ({
     ledgerMovementActions: { forCollection: () => undefined },
     ledgerMovementDrawerViews: { table: {} },
     ledgerMovementEntity: { fields: {} },
-    useLedger: () => ({ data: undefined, isLoading: false }),
+    useLedger: (...args: unknown[]) => m.useLedger(...args),
+}))
+vi.mock("@/features/documents", async (importOriginal) => ({
+    ...await importOriginal<typeof import("@/features/documents")>(),
+    useDocumentOutput: (ref: unknown) => m.output(ref),
 }))
 vi.mock("@/components/entity-view", async (importOriginal) => ({
     ...await importOriginal<typeof import("@/components/entity-view")>(),
@@ -55,6 +61,24 @@ describe("AccountDrawer sobre EntityDrawer master (ADR-0170)", () => {
         expect(screen.getByTestId("rail")).toHaveTextContent("account")
         openMenu()
         expect(screen.getByRole("menuitem", { name: "Archivar" })).toBeInTheDocument()
+    })
+
+    it("con la vista del libro mayor abre esa pestaña, con su período y el PDF en el ⋮ (ADR-0259)", () => {
+        m.useLedger.mockReturnValue({ data: { movements: [] }, isLoading: false })
+        render(<AccountDrawer open onOpenChange={vi.fn()} account={caja} view="ledger:2026-01-01:2026-11-30" />)
+        expect(screen.getByRole("tab", { name: /Libro Mayor/ })).toHaveAttribute("aria-selected", "true")
+        expect(m.useLedger).toHaveBeenLastCalledWith(7, "2026-01-01", "2026-11-30")
+        expect(m.output).toHaveBeenLastCalledWith({ label: "accounting.account", id: 7, params: { start_date: "2026-01-01", end_date: "2026-11-30" } })
+        openMenu()
+        expect(screen.getByRole("menuitem", { name: "Imprimir" })).toBeInTheDocument()
+        expect(screen.getByRole("menuitem", { name: "Descargar PDF" })).toBeInTheDocument()
+    })
+
+    it("en la pestaña Ficha el ⋮ no ofrece el PDF del libro mayor", () => {
+        m.useLedger.mockReturnValue({ data: { movements: [] }, isLoading: false })
+        render(<AccountDrawer open onOpenChange={vi.fn()} account={caja} />)
+        openMenu()
+        expect(screen.queryByRole("menuitem", { name: "Descargar PDF" })).toBeNull()
     })
 
     it("sin permiso: aviso, campos deshabilitados y el libro mayor sigue navegable", () => {

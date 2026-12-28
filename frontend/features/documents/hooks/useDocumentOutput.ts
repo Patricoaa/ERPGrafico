@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useMutation } from "@tanstack/react-query"
+import { toast } from "sonner"
 import { showApiError } from "@/lib/errors"
 import { documentsApi, type DocumentPdf } from "../api/documentsApi"
 
@@ -18,22 +19,10 @@ interface LoadedPdf extends DocumentPdf {
     url: string
 }
 
-export interface DocumentPreviewState {
-    open: boolean
-    onOpenChange: (open: boolean) => void
-    url: string | null
-    filename: string
-    isLoading: boolean
-    onDownload: () => void
-    onPrint: () => void
-}
-
 export interface DocumentOutput {
-    preview: () => void
     download: () => void
     print: () => void
     isLoading: boolean
-    previewState: DocumentPreviewState
 }
 
 const keyOf = (ref: DocumentOutputRef) => `${ref.label}:${ref.id}${ref.params ? `?${new URLSearchParams(ref.params).toString()}` : ""}`
@@ -64,13 +53,12 @@ function printFile(pdf: LoadedPdf, frameRef: { current: HTMLIFrameElement | null
 }
 
 /**
- * Vista previa, descarga e impresión del PDF de un documento (ADR-0169 §7). Es el único lugar
- * que pide el PDF y maneja el blob: las fichas solo conectan sus acciones y `DocumentPreviewModal`.
+ * Impresión y descarga del PDF de un documento (ADR-0169 §7, ADR-0258). Es el único lugar que
+ * pide el PDF y maneja el blob: las fichas solo conectan sus acciones. Avisa mientras se genera.
  * El PDF se pide una vez por documento y se reutiliza entre acciones mientras la ficha está abierta.
  */
 export function useDocumentOutput(ref: DocumentOutputRef | null): DocumentOutput {
     const [pdf, setPdf] = useState<LoadedPdf | null>(null)
-    const [previewOpen, setPreviewOpen] = useState(false)
     const frameRef = useRef<HTMLIFrameElement | null>(null)
     const key = ref ? keyOf(ref) : null
     const current = pdf && pdf.key === key ? pdf : null
@@ -82,10 +70,7 @@ export function useDocumentOutput(ref: DocumentOutputRef | null): DocumentOutput
         },
         // eslint-disable-next-line mutation/must-mark-local -- solo lee un PDF: no cambia datos ni hay eco realtime
         onSuccess: (loaded) => setPdf(loaded),
-        onError: (error) => {
-            setPreviewOpen(false)
-            showApiError(error, "No se pudo generar el PDF")
-        },
+        onError: (error) => showApiError(error, "No se pudo generar el PDF"),
     })
     const { mutateAsync } = mutation
 
@@ -98,17 +83,15 @@ export function useDocumentOutput(ref: DocumentOutputRef | null): DocumentOutput
     const load = useCallback(async (): Promise<LoadedPdf | null> => {
         if (!ref) return null
         if (current) return current
+        const notice = toast.loading("Generando PDF…")
         try {
             return await mutateAsync(ref)
         } catch {
             return null // onError ya avisó
+        } finally {
+            toast.dismiss(notice)
         }
     }, [ref, current, mutateAsync])
-
-    const preview = useCallback(() => {
-        setPreviewOpen(true)
-        void load()
-    }, [load])
 
     const download = useCallback(() => {
         void load().then((loaded) => loaded && saveFile(loaded))
@@ -118,21 +101,7 @@ export function useDocumentOutput(ref: DocumentOutputRef | null): DocumentOutput
         void load().then((loaded) => loaded && printFile(loaded, frameRef))
     }, [load])
 
-    return {
-        preview,
-        download,
-        print,
-        isLoading: mutation.isPending,
-        previewState: {
-            open: previewOpen,
-            onOpenChange: setPreviewOpen,
-            url: current?.url ?? null,
-            filename: current?.filename ?? "",
-            isLoading: mutation.isPending,
-            onDownload: download,
-            onPrint: print,
-        },
-    }
+    return { download, print, isLoading: mutation.isPending }
 }
 
 /**

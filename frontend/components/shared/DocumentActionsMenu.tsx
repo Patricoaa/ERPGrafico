@@ -1,6 +1,6 @@
 "use client"
 
-import { Download, Eye, MoreVertical, Printer, type LucideIcon } from "lucide-react"
+import { Download, MoreVertical, Printer, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
     DropdownMenu,
@@ -34,16 +34,15 @@ export interface DocumentActionItem {
 
 /** Salida del documento en PDF (ADR-0169 §7): la ficha conecta aquí `useDocumentOutput`. */
 export interface DocumentOutputActions {
-    onPreview: () => void
-    onDownload: () => void
     onPrint: () => void
+    onDownload: () => void
 }
 
 export interface DocumentActionsMenuProps {
     /** Siguiente paso del ciclo; se destaca primero. */
     primary?: DocumentActionItem | null
     actions?: DocumentActionItem[]
-    /** Vista previa · Descargar PDF · Imprimir (ADR-0169). */
+    /** Imprimir · Descargar PDF (ADR-0169, ADR-0258). */
     output?: DocumentOutputActions
     label?: string
 }
@@ -53,9 +52,8 @@ export function DocumentActionsMenu({ primary, actions = [], output, label = "Ac
     const destructive = actions.filter((a) => a.destructive)
     const outputItems: DocumentActionItem[] = output
         ? [
-            { id: "preview", label: "Vista previa", icon: Eye, onClick: output.onPreview },
-            { id: "download", label: "Descargar PDF", icon: Download, onClick: output.onDownload },
             { id: "print", label: "Imprimir", icon: Printer, onClick: output.onPrint },
+            { id: "download", label: "Descargar PDF", icon: Download, onClick: output.onDownload },
         ]
         : []
     if (!primary && regular.length === 0 && destructive.length === 0 && outputItems.length === 0) return null

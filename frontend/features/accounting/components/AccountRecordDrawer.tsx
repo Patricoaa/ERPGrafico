@@ -16,6 +16,8 @@ interface AccountRecordDrawerProps {
     open: boolean
     onOpenChange: (open: boolean) => void
     onSuccess?: () => void
+    /** Vista inicial (`ledger[:desde:hasta]`, ADR-0259). */
+    view?: string
 }
 
 /**
@@ -23,7 +25,7 @@ interface AccountRecordDrawerProps {
  * (`RecordDrawer`, con su detalle) y este envoltorio trae el plan de cuentas para el selector de cuenta padre.
  * La creación sigue en el panel de la página.
  */
-export function AccountRecordDrawer({ account, recordPending = false, open, onOpenChange, onSuccess }: AccountRecordDrawerProps) {
+export function AccountRecordDrawer({ account, recordPending = false, open, onOpenChange, onSuccess, view }: AccountRecordDrawerProps) {
     const { accounts } = useAccounts()
     return (
         <Suspense fallback={null}>
@@ -34,6 +36,7 @@ export function AccountRecordDrawer({ account, recordPending = false, open, onOp
                 open={open}
                 onOpenChange={onOpenChange}
                 onSuccess={() => onSuccess?.()}
+                view={view}
             />
         </Suspense>
     )

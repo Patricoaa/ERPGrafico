@@ -27,8 +27,7 @@ vi.mock("@/components/providers/GlobalModalProvider", async (importOriginal) => 
 vi.mock("@/features/documents", async (importOriginal) => ({
     ...await importOriginal<typeof import("@/features/documents")>(),
     useDocumentRelations: (label: string, id: number | null) => m.relations(label, id),
-    useDocumentOutput: () => ({ preview: vi.fn(), download: vi.fn(), print: vi.fn(), previewState: {} }),
-    DocumentPreviewModal: () => null,
+    useDocumentOutput: () => ({ download: vi.fn(), print: vi.fn() }),
     DocumentRelationsTab: ({ label }: { label: string }) => <div>relaciones de {label}</div>,
     useInvalidateDocuments: () => vi.fn(),
 }))

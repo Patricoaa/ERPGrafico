@@ -5,7 +5,7 @@ import { FileText, Link2 } from 'lucide-react'
 import { DataCell, FormStack, Section } from '@/components/shared'
 import { formatCurrency } from '@/lib/money'
 import { EntityDrawer, type TransactionDrawerProps } from '@/features/_shared'
-import { DocumentPreviewModal, DocumentRelationsTab, SHEET_LEFT, useDocumentOutput } from '@/features/documents'
+import { DocumentRelationsTab, SHEET_LEFT, useDocumentOutput } from '@/features/documents'
 import { useGlobalModalActions } from '@/components/providers/GlobalModalProvider'
 import { useTreasuryMovement } from '@/features/treasury/hooks/useTreasuryMovement'
 import { useCashMovementActions } from '@/features/treasury/hooks/useCashMovementActions'
@@ -58,7 +58,7 @@ export function CashMovementDrawer({ id, open, onOpenChange, movementId }: CashM
         error={isError ? new Error('No se pudo cargar el movimiento.') : undefined}
         status={movement?.status ? { value: movement.status } : undefined}
         actions={cashActions.actions}
-        output={outputRef ? { onPreview: output.preview, onDownload: output.download, onPrint: output.print } : undefined}
+        output={outputRef ? { onPrint: output.print, onDownload: output.download } : undefined}
         auditType="payment"
         identityOptions={{ overrideTitle: String(displayId) }}
       >
@@ -96,7 +96,6 @@ export function CashMovementDrawer({ id, open, onOpenChange, movementId }: CashM
           ]}
         />
       </EntityDrawer>
-      {outputRef && <DocumentPreviewModal {...output.previewState} title={String(displayId)} />}
       {cashActions.host}
     </>
   )

@@ -537,9 +537,9 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
 
     // ── Accounting ────────────────────────────────────────────────────────────
     // * the account detail is loaded by id (RecordDrawer) — EntityBadge always provides it
-    "accounting.account": ({ id, open, onOpenChange, data, onSuccess }) => (
+    "accounting.account": ({ id, open, onOpenChange, data, onSuccess, view }) => (
         <RecordDrawer<Account> endpoint="/accounting/accounts" id={id} data={data} label="cuenta contable" refetch>
-            {(record, pending) => <AccountRecordDrawer account={record} recordPending={pending} open={open} onOpenChange={onOpenChange} onSuccess={onSuccess} />}
+            {(record, pending) => <AccountRecordDrawer account={record} recordPending={pending} open={open} onOpenChange={onOpenChange} onSuccess={onSuccess} view={view} />}
         </RecordDrawer>
     ),
 

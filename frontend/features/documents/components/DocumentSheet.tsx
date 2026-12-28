@@ -21,7 +21,6 @@ import { useDocumentOutput } from "../hooks/useDocumentOutput"
 import { useDocumentRelations } from "../hooks/useDocumentRelations"
 import { relationsTotal } from "../utils/relationsTotal"
 import type { DocumentDomain, DocumentLink } from "../types"
-import { DocumentPreviewModal } from "./DocumentPreviewModal"
 import { DocumentRelationsTab } from "./DocumentRelationsTab"
 
 type AuditEntityType = Parameters<typeof EntitySidebar>[0]["entityType"]
@@ -59,8 +58,8 @@ export interface DocumentSheetProps {
     primaryAction?: DocumentActionItem | null
     actions?: DocumentActionItem[]
     /**
-     * El documento tiene PDF en la salida documental (ADR-0169): el menú ofrece Vista previa ·
-     * Descargar PDF · Imprimir con el `label` y el id de la ficha.
+     * El documento tiene PDF en la salida documental (ADR-0169): el menú ofrece Imprimir ·
+     * Descargar PDF con el `label` y el id de la ficha.
      */
     printable?: boolean
     /** Acciones por área del tab Relaciones / sobre cada relacionado. */
@@ -134,12 +133,11 @@ export function DocumentSheet({
     const documentId = document?.id
     const outputRef = useMemo(() => (printable && documentId ? { label, id: documentId } : null), [printable, documentId, label])
     const output = useDocumentOutput(outputRef)
-    const outputActions = outputRef ? { onPreview: output.preview, onDownload: output.download, onPrint: output.print } : undefined
+    const outputActions = outputRef ? { onPrint: output.print, onDownload: output.download } : undefined
 
     const hasMenu = !!primaryAction || actions.length > 0 || !!outputActions
 
     return (
-        <>
         <DocumentDrawerShell
             open={open}
             onOpenChange={onOpenChange}
@@ -170,8 +168,6 @@ export function DocumentSheet({
             drawerSize={drawerSize}
             footer={document ? footer : undefined}
         />
-        {outputRef && <DocumentPreviewModal {...output.previewState} title={displayId ?? ""} />}
-        </>
     )
 }
 

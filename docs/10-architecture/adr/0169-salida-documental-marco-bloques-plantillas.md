@@ -8,6 +8,8 @@ author: core-team
 
 # 0169 — Salida documental: marco, bloques y plantillas
 
+**Enmendado por:** [ADR-0258](0258-fichas-sin-vista-previa-del-pdf.md) (la ficha ya no ofrece «Vista previa»; §7).
+
 **Reemplaza:** [export-formats.md](../../20-contracts/export-formats.md) §«Templating PDF (WeasyPrint)» y la fila «Documento singular» (`/{entity}/{id}/document/?format=pdf`). **Enmienda:** [component-document-sheet.md](../../20-contracts/component-document-sheet.md) §4 (acciones de la ficha: «Imprimir» pasa a Vista previa · Descargar PDF · Imprimir). **Relacionado:** ADR-0080 / ADR-0168 (labels y `DocumentTypeRegistry`), ADR-0083 (ficha documental), ADR-0091 (inmutabilidad económica), ADR-0116 (configuración solo de gestión), ADR-0118 (cero N+1), ADR-0166 / ADR-0167 (código de escaneo en impresos). Issue #394.
 
 ## Contexto

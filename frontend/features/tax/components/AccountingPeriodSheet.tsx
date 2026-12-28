@@ -16,7 +16,6 @@ import {
 import { EntitySidebar } from "@/features/comments"
 import { useDrawerIdentity } from "@/features/_shared"
 import {
-    DocumentPreviewModal,
     useDocumentOutput,
 } from "@/features/documents"
 import { useTaxPeriod } from "@/features/tax/hooks/useTaxQueries"
@@ -68,35 +67,31 @@ export function AccountingPeriodSheet({ id, open, onOpenChange, embedded = false
     ] : []
 
     return (
-        <>
-
-            <DocumentDrawerShell
-                open={open}
-                onOpenChange={onOpenChange}
-                embedded={embedded}
-                title={identity.title}
-                subtitle={identity.subtitle}
-                icon={identity.icon}
-                headerActions={period && (
-                    <DocumentActionsMenu
-                        output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
-                    />
-                )}
-                isLoading={loading || (!period && !isError)}
-                error={isError ? new Error("No se pudo cargar el período") : undefined}
-                loadingLabel="Cargando período contable"
-                lifecycle={lifecycleSteps && (
-                    <DocumentLifecycle
-                        steps={lifecycleSteps}
-                    />
-                )}
-                tabs={tabs}
-                tab={tab}
-                onTabChange={setTab}
-                sidebar={period && !embedded ? <EntitySidebar entityType={AUDIT_TYPE} entityId={period.id} /> : undefined}
-            />
-            {outputRef && <DocumentPreviewModal {...output.previewState} title={String(displayId)} />}
-        </>
+        <DocumentDrawerShell
+            open={open}
+            onOpenChange={onOpenChange}
+            embedded={embedded}
+            title={identity.title}
+            subtitle={identity.subtitle}
+            icon={identity.icon}
+            headerActions={period && (
+                <DocumentActionsMenu
+                    output={{ onPrint: output.print, onDownload: output.download }}
+                />
+            )}
+            isLoading={loading || (!period && !isError)}
+            error={isError ? new Error("No se pudo cargar el período") : undefined}
+            loadingLabel="Cargando período contable"
+            lifecycle={lifecycleSteps && (
+                <DocumentLifecycle
+                    steps={lifecycleSteps}
+                />
+            )}
+            tabs={tabs}
+            tab={tab}
+            onTabChange={setTab}
+            sidebar={period && !embedded ? <EntitySidebar entityType={AUDIT_TYPE} entityId={period.id} /> : undefined}
+        />
     )
 }
 

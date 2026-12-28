@@ -18,7 +18,6 @@ import { getDomainConceptTitle } from "@/lib/entity-registry"
 import { EntitySidebar } from "@/features/comments"
 import { useDrawerIdentity } from "@/features/_shared"
 import {
-    DocumentPreviewModal,
     DocumentRelationsTab,
     resolveRegistryActions,
     useDocumentOutput,
@@ -188,7 +187,6 @@ export function OrderSheet({ id, kind, open, onOpenChange, embedded = false, pos
 
     return (
         <>
-            {order && <DocumentPreviewModal {...output.previewState} title={String(displayId ?? "")} />}
 
             <DocumentDrawerShell
                 open={open}
@@ -205,7 +203,7 @@ export function OrderSheet({ id, kind, open, onOpenChange, embedded = false, pos
                             <DocumentActionsMenu
                                 primary={plan.primary ? toItem(plan.primary) : null}
                                 actions={[...plan.secondary.map(toItem), ...plan.overflow.map(toItem), ...managementActions]}
-                                output={{ onPreview: output.preview, onDownload: output.download, onPrint: output.print }}
+                                output={{ onPrint: output.print, onDownload: output.download }}
                             />
                         )}
                     </>

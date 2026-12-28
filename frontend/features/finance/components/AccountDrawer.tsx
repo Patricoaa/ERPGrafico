@@ -26,6 +26,8 @@ import {
 } from "@/features/accounting"
 import { format } from "date-fns"
 import { useServerDate } from "@/hooks/useServerDate"
+import { useDocumentOutput } from "@/features/documents"
+import { parseLedgerView, type LedgerRange } from "../lib/ledgerView"
 
 const ACCOUNT_PERIOD_PRESETS = presetsOf(REPORT_PERIOD_PRESETS)
 
@@ -60,10 +62,12 @@ interface AccountDrawerProps {
     /** The whole chart: parent selector and type inheritance. */
     accounts?: Pick<Account, "id" | "account_type">[]
     onSuccess?: () => void
+    /** `ledger[:desde:hasta]` abre en Libro Mayor con ese período (ADR-0259). */
+    view?: string
 }
 
 /** Ficha de una cuenta contable: datos y Libro Mayor — arquetipo maestro (ADR-0170). */
-export function AccountDrawer({ open, onOpenChange, account, recordPending = false, accounts = [], onSuccess }: AccountDrawerProps) {
+export function AccountDrawer({ open, onOpenChange, account, recordPending = false, accounts = [], onSuccess, view }: AccountDrawerProps) {
     const { createAccount, updateAccount, isCreating, isUpdating } = useAccountMutations()
     const loading = isCreating || isUpdating
 
@@ -197,8 +201,9 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
     )
 
     // Ledger tab state
-    const [activeTab, setActiveTab] = useState("form")
-    const [dateRange, setDateRange] = useState<{ from: Date; to: Date } | undefined>(undefined)
+    const [requestedLedger] = useState(() => parseLedgerView(view))
+    const [activeTab, setActiveTab] = useState(requestedLedger ? "ledger" : "form")
+    const [dateRange, setDateRange] = useState<LedgerRange | undefined>(requestedLedger?.range)
     const { serverDate } = useServerDate()
 
     useEffect(() => {
@@ -216,7 +221,16 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
     const accountId = account?.id
     const startStr = dateRange ? format(dateRange.from, 'yyyy-MM-dd') : ''
     const endStr = dateRange ? format(dateRange.to, 'yyyy-MM-dd') : ''
-    const { data: ledgerData, isLoading: ledgerLoading } = useLedger(accountId ?? 0, startStr, endStr)
+    const { data: ledgerData, isLoading: ledgerLoading, error: ledgerError, refetch: refetchLedger } = useLedger(accountId ?? 0, startStr, endStr)
+
+    // Libro mayor en PDF con el mismo rango que se ve en pantalla (ADR-0169).
+    const outputRef = useMemo(
+        () => (accountId && activeTab === "ledger" && startStr && endStr
+            ? { label: "accounting.account", id: accountId, params: { start_date: startStr, end_date: endStr } }
+            : null),
+        [accountId, activeTab, startStr, endStr],
+    )
+    const output = useDocumentOutput(outputRef)
 
     // Ledger command bar with its own URL keys (`ledger_…`): the drawer opens over the accounts list.
     const ledgerQuery = useCollectionQuery(ledgerMovementEntity, { sorting: "client", urlPrefix: "ledger_" })
@@ -229,7 +243,7 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
 
     const collection = useEntityCollection(
         ledgerMovementEntity,
-        { rows: filteredMovements, isFiltered: ledgerSearch.isFiltered },
+        { rows: filteredMovements, isFiltered: ledgerSearch.isFiltered, error: ledgerError, refetch: () => { void refetchLedger() } },
         { pagination: { mode: "none" } },
     )
 
@@ -308,6 +322,7 @@ export function AccountDrawer({ open, onOpenChange, account, recordPending = fal
                 onOpenChange={onOpenChange}
                 // Partial data (an EntityBadge row) must not drive archive/restore: wait for the detail.
                 actions={recordPending ? [] : forDrawer(account)}
+                output={outputRef && ledgerData ? { onPrint: output.print, onDownload: output.download } : undefined}
                 form={{ id: "account-form", pending: loading, fields: FORM_FIELDS }}
                 identityOptions={account ? { overrideSubtitle: `${account.code || ""} • ${form.watch("name") || account.name}` } : undefined}
             >

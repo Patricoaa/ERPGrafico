@@ -8,7 +8,7 @@ const m = vi.hoisted(() => ({
     can: vi.fn<(permission: string) => boolean>(() => true),
     relationsCalls: [] as unknown[][], create: vi.fn(), preview: vi.fn(),
     // objeto estable: un mock nuevo en cada render re-dispara los efectos
-    output: { preview: () => {}, download: () => {}, print: () => {}, isLoading: false, previewState: {} },
+    output: { download: () => {}, print: () => {}, isLoading: false },
 }))
 
 vi.mock("@/features/documents", async (importOriginal) => ({
@@ -16,7 +16,6 @@ vi.mock("@/features/documents", async (importOriginal) => ({
     DocumentRelationsTab: ({ label, id }: { label: string; id: number }) => <div data-testid="relations-tab">{label}#{id}</div>,
     useDocumentRelations: (...args: unknown[]) => (m.relationsCalls.push(args), { data: { relations: [1, 2, 3] } }),
     useDocumentOutput: () => m.output,
-    DocumentPreviewModal: () => null,
 }))
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ can: m.can }) }))
 vi.mock("@/features/comments", () => ({ EntitySidebar: () => null, auditTypeForLabel: () => "employeemovement" }))
