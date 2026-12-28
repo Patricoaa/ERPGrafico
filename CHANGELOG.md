@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.405](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.404...v0.4.405) (2026-12-28)
+
+
+### ✨ Features
+
+* **ventas:** mostrar los descuentos en las fichas y los PDF de OV y factura ([4a4aa5f](https://github.com/Patricoaa/ERPGrafico/commit/4a4aa5f8cfeaebe61e98e996d8f5465686303190))
+
+
+### 💅 Styling
+
+* **ventas:** acortar líneas de más de 100 caracteres ([48ced81](https://github.com/Patricoaa/ERPGrafico/commit/48ced818fd953645ec1b1baab6ddf15de74ed756))
+
 ### [0.4.404](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.403...v0.4.404) (2026-12-28)
 
 
