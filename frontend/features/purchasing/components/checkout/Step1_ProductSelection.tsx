@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/table"
 import { Input } from "@/components/ui/input"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Calculator, ShoppingCart, AlertTriangle } from "lucide-react"
+import { Calculator, Copy, ShoppingCart, AlertTriangle } from "lucide-react"
 import { useForm, useFieldArray } from "react-hook-form"
 import { ProductSelector } from "@/components/selectors/ProductSelector"
 import { UoMSelector } from "@/components/selectors/UoMSelector"
@@ -24,7 +24,7 @@ import { suggestedUnitCost } from "../../utils/suggestedUnitCost"
 import { usePurchasableProducts } from "../../hooks/usePurchasableProducts"
 import { type ProductMinimal, type UoM } from "@/types/entities"
 import { formatCurrency } from "@/lib/money"
-import { DataCell, MoneyDisplay, FormLineItemsTable, StepHeader } from '@/components/shared'
+import { DataCell, IconButton, MoneyDisplay, FormLineItemsTable, StepHeader } from '@/components/shared'
 
 interface Step1_ProductSelectionProps {
     orderLines: CheckoutLine[]
@@ -42,6 +42,23 @@ const COLUMNS = [
     { header: "Subtotal", width: "w-[10%]", align: "right" as const },
     { header: "", width: "w-[5%]" },
 ]
+
+/** Copies the plain number, so it can be pasted into a cost field. */
+function CopyAmountButton({ label, amount }: { label: string; amount: number }) {
+    const copy = async () => {
+        try {
+            await navigator.clipboard.writeText(String(amount))
+            toast.success(`${label} copiado`)
+        } catch {
+            toast.error("No se pudo copiar el monto")
+        }
+    }
+    return (
+        <IconButton className="size-6" aria-label={`Copiar ${label}`} title={`Copiar ${label}`} onClick={copy}>
+            <Copy className="size-3" />
+        </IconButton>
+    )
+}
 
 function GrossToNetCalculator({ rate, multiplier }: { rate: number; multiplier: number }) {
     const [grossInput, setGrossInput] = useState("")
@@ -83,21 +100,23 @@ function GrossToNetCalculator({ rate, multiplier }: { rate: number; multiplier: 
                         </div>
                         {netResult !== null && (
                             <div className="rounded-md bg-muted/60 border p-3 space-y-1.5 text-xs">
-                                <div className="flex justify-between">
+                                <div className="flex items-center justify-between">
                                     <span className="text-muted-foreground">Neto (sin IVA)</span>
-                                    <span className="font-bold text-success-text">
+                                    <span className="flex items-center gap-1 font-bold text-success-text">
                                         {formatCurrency(netResult)}
+                                        <CopyAmountButton label="Neto" amount={netResult} />
                                     </span>
                                 </div>
-                                <div className="flex justify-between">
+                                <div className="flex items-center justify-between">
                                     <span className="text-muted-foreground">IVA ({rate}%)</span>
-                                    <span className="font-medium">
+                                    <span className="flex items-center gap-1 font-medium">
                                         {formatCurrency(ivaAmount ?? 0)}
+                                        <CopyAmountButton label="IVA" amount={ivaAmount ?? 0} />
                                     </span>
                                 </div>
                                 <div className="border-t pt-1.5 flex justify-between">
                                     <span className="text-muted-foreground">Bruto</span>
-                                    <span className="font-medium">
+                                    <span className="pr-7 font-medium">
                                         {formatCurrency(Number(grossInput))}
                                     </span>
                                 </div>

@@ -42,4 +42,20 @@ describe("Step1_ProductSelection", () => {
         }]))
         expect(await screen.findByText("unidades de Papel (A3)")).toBeInTheDocument()
     })
+
+    it("el conversor copia el neto y el IVA como números sin formato", async () => {
+        const writeText = vi.fn().mockResolvedValue(undefined)
+        vi.stubGlobal("navigator", Object.assign(Object.create(window.navigator), { clipboard: { writeText } }))
+        render(
+            <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+                <Step1_ProductSelection orderLines={[]} setOrderLines={vi.fn()} selectedWarehouseId="1" selectedSupplierId={null} />
+            </QueryClientProvider>,
+        )
+        fireEvent.click(await screen.findByRole("button", { name: /bruto → neto/i }))
+        fireEvent.change(await screen.findByPlaceholderText("Ej: 11.900"), { target: { value: "11900" } })
+        fireEvent.click(screen.getByRole("button", { name: "Copiar Neto" }))
+        fireEvent.click(screen.getByRole("button", { name: "Copiar IVA" }))
+        expect(writeText.mock.calls).toEqual([["10000"], ["1900"]])
+        vi.unstubAllGlobals()
+    })
 })

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.400](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.399...v0.4.400) (2026-12-28)
+
+
+### ✨ Features
+
+* **compras:** copiar el neto y el IVA desde el conversor ([6f8229a](https://github.com/Patricoaa/ERPGrafico/commit/6f8229a8a710c5ec5f2d8345625b6b954360135b))
+
 ### [0.4.399](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.398...v0.4.399) (2026-12-28)
 
 
