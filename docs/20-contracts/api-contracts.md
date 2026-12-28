@@ -73,7 +73,7 @@ GET    /api/auth/user/         (JWT)                          → CurrentUserSer
 | `purchasing` | `/api/purchasing/` | `orders/`, `receipts/`, `returns/` |
 | `sales` | `/api/sales/` | `orders/`, `deliveries/`, `returns/`, `pos-drafts/`, `settings/`, `pricing/`, `credit_history/` |
 
-> **Nota:** `pos-drafts/` expone `session_local_id` (N° temporal secuencial 1,2,3… por sesión POS) y `wizard_state.phaseId` (fase actual del checkout: `cart`|`customer`|`dte`|`manufacturing`|`delivery`|`payment`) en listado, detalle y endpoint `/sync/`. Único por sesión; se reinicia al cerrar.
+> **Nota:** `pos-drafts/` expone `session_local_id` (N° temporal secuencial 1,2,3… por sesión POS) y `wizard_state.phaseId` (fase actual del checkout: `cart`|`customer`|`dte`|`manufacturing`|`delivery`|`payment`) en listado, detalle y endpoint `/sync/`. Único por sesión; se reinicia al cerrar. `total_discount_amount` (descuento global, ≥ 0; ausente = 0) se recibe al crear y guardar y se devuelve en listado y detalle; cada ítem puede llevar `discount_percentage` y `discount_amount` (ADR-0260).
 | `tax` | `/api/tax/` | `periods/`, `accounting-periods/`, `declarations/`, `payments/` |
 | `treasury` | `/api/treasury/` | `accounts/`, `movements/`, `payments/` (= movements), `statements/`, `statement-lines/`, `banks/`, `payment-methods/`, `checks/`, `loans/`, `loan-installments/`, `credit-lines/`, `card-statements/`, `pos-terminals/`, `terminal-settlements/`, `terminal-providers/`, `terminal-devices/`, `pos-sessions/`, `dashboard/`, `reconciliation-settings/` |
 | `workflow` | `/api/workflow/` | `tasks/`, `notifications/`, `assignment-rules/`, `notification-rules/`, `settings/` |

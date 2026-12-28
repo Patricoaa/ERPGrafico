@@ -43,6 +43,8 @@ interface CartProps {
     loading: boolean
     currentDraftId?: number | null
     saving?: boolean
+    /** Hay cambios del carrito esperando al servidor: no se puede cobrar aún. */
+    updating?: boolean
     canQuickSale: { allowed: boolean, reason: string }
     /** «Configurar pedido»: mismo criterio de precio que la venta rápida. */
     canConfigureOrder: { allowed: boolean, reason: string }
@@ -85,6 +87,7 @@ export function Cart({
     totals,
     loading,
     saving,
+    updating = false,
     canQuickSale,
     canConfigureOrder,
     onItemQuantityChange,
@@ -241,7 +244,7 @@ export function Cart({
                                 type="button"
                                 id="quick-sale-btn"
                                 className={cn(PRIMARY_BUTTON, "w-full justify-center bg-primary px-5 text-primary-foreground hover:bg-primary/90")}
-                                disabled={loading || saving || isEmpty || !canQuickSale.allowed}
+                                disabled={loading || saving || updating || isEmpty || !canQuickSale.allowed}
                                 onClick={onQuickSale}
                             >
                                 <span className="flex items-center gap-2"><Zap className="size-6" aria-hidden />Venta rápida · Boleta</span>
@@ -252,7 +255,7 @@ export function Cart({
                                     id="confirm-sale-btn"
                                     variant="outline"
                                     className={ACTION_BUTTON}
-                                    disabled={loading || saving || isEmpty || !canConfigureOrder.allowed}
+                                    disabled={loading || saving || updating || isEmpty || !canConfigureOrder.allowed}
                                     onClick={onConfirmSale}
                                 >
                                     <ShoppingCart className="size-5" aria-hidden />

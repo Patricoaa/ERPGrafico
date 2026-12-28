@@ -38,7 +38,6 @@ import { posApi } from '../api/posApi'
 import * as Validation from '@/features/pos/utils/validation'
 import { cn } from "@/lib/utils"
 import { isPOSProductDisabled } from '@/features/pos/utils/product-availability'
-import { isOpenPriceItem } from '@/features/pos/utils/effectivePrice'
 
 import { usePOS } from '@/features/pos/contexts/POSProvider'
 import { useAuth } from '@/contexts/AuthContext'
@@ -123,7 +122,6 @@ export function POSClientView() {
         setTotalDiscountAmount,
         posMode,
         setPosMode,
-        products,
     } = usePOS()
 
     const { isTouchMode, toggleTouchMode } = useTouchMode()
@@ -140,7 +138,7 @@ export function POSClientView() {
         setWizardState(state as unknown as WizardState)
     }, [setWizardState])
 
-    const { addProductToCart, updateQuantity, changeVariant, removeFromCart, clearCart, canCheckout, confirmSellable, fetchEffectivePrice } = useCart()
+    const { addProductToCart, updateQuantity, changeUom, changeVariant, removeFromCart, clearCart, canCheckout, confirmSellable, isUpdating } = useCart()
     const { limits: stockLimits, calculateMaxQty } = useStockValidation()
     const { rate, multiplier } = useVatRate()
     const taxRate = rate / 100
@@ -305,6 +303,7 @@ export function POSClientView() {
         session: currentSession,
         items,
         customerId: selectedCustomerId,
+        discount: totalDiscountAmount,
         wizardState,
         loading: loading || saleUnconfirmed,
         save: () => saveDraft(undefined, true),
@@ -418,19 +417,6 @@ export function POSClientView() {
             }
         }
         setNumpadOpen(false)
-    }
-
-    const handleItemUomChange = async (itemId: string, uomId: number, uomName: string) => {
-        const item = items.find(i => i.cartItemId === itemId); if (!item) return
-        // Precio abierto (ADR-0163): se conserva el ingresado; un error deja la línea como estaba.
-        if (isOpenPriceItem(item, products)) {
-            updateItem(itemId, { uom: uomId, uom_name: uomName })
-            return
-        }
-        const price = await fetchEffectivePrice(item, item.qty, uomId)
-        if (!price) return
-        const prices = price.kind === "fixed" ? price : { net: item.unit_price_net, gross: item.unit_price_gross }
-        updateItem(itemId, { uom: uomId, uom_name: uomName, unit_price_net: prices.net, unit_price_gross: prices.gross, total_net: PricingUtils.calculateLineNet(item.qty, prices.net), total_gross: Math.round(item.qty * prices.gross) })
     }
 
     const handleItemPriceChange = (itemId: string, priceGross: number) => {
@@ -828,10 +814,11 @@ export function POSClientView() {
                         loading={loading}
                         currentDraftId={currentDraftId}
                         saving={isSaving}
+                        updating={isUpdating}
                         canQuickSale={quickSaleEligibility}
                         canConfigureOrder={configureOrderEligibility}
                         onItemQuantityChange={updateQuantity}
-                        onItemUomChange={handleItemUomChange}
+                        onItemUomChange={(itemId, uomId, uomName) => { void changeUom(itemId, uomId, uomName) }}
                         onItemPriceChange={handleItemPriceChange}
                         onItemRemove={removeFromCart}
                         onItemChangeVariant={handleChangeVariant}

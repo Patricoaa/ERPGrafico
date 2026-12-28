@@ -1,5 +1,5 @@
 from datetime import timedelta
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from typing import Any, Dict, List, Optional
 
 from django.db import models, transaction
@@ -84,6 +84,17 @@ class DraftCartService:
         return (op_pass.operator, op_pass) if op_pass else (user, None)
 
     @staticmethod
+    def _parse_discount(raw) -> Decimal:
+        """Descuento global del carrito; ausente equivale a cero."""
+        try:
+            amount = Decimal(str(raw or 0))
+        except InvalidOperation as err:
+            raise ValueError("Descuento global no válido") from err
+        if not amount.is_finite() or amount < 0:
+            raise ValueError("Descuento global no válido")
+        return amount
+
+    @staticmethod
     def save_draft_from_request(request, draft_id: Optional[int] = None) -> DraftCart:
         data = request.data
         pos_session_id = data.get("pos_session_id")
@@ -93,6 +104,7 @@ class DraftCartService:
         DraftCartService.validate_pos_session_id(pos_session_id)
         if not items and not draft_id:
             raise ValueError("El carrito está vacío")
+        total_discount_amount = DraftCartService._parse_discount(data.get("total_discount_amount"))
 
         session = POSSession.objects.filter(id=int(pos_session_id)).first()
         actor = DraftCartService._actor_for(request, int(pos_session_id), target_id=draft_id)
@@ -117,6 +129,7 @@ class DraftCartService:
                 name=data.get("name", ""),
                 notes=data.get("notes", ""),
                 wizard_state=data.get("wizard_state"),
+                total_discount_amount=total_discount_amount,
                 session_key=session_key,
                 draft_id=draft_id,
             )

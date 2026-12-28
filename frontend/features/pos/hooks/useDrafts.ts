@@ -16,6 +16,8 @@ import { invalidateCrossFeature } from '@/lib/invalidation'
 import { POS_KEYS } from './queryKeys'
 import { formatPlainDate, formatTimeWith } from '@/lib/utils'
 import { useOperatorGate } from '../operator'
+import { useVatRate } from '@/hooks/useVatRate'
+import { PricingUtils } from '@/lib/pricing-utils'
 
 const DRAFT_TARGET_TYPE = 'sales.draftcart'
 
@@ -29,7 +31,10 @@ interface DraftResponse {
         unit_price_net: number
         unit_price_gross: number
         manufacturing_data?: unknown
+        discount_percentage?: number
+        discount_amount?: number
     }>
+    total_discount_amount?: string | number
     wizard_state: WizardState | null
     customer: number | { id: number } | null
 }
@@ -57,6 +62,8 @@ export function useDrafts(options: UseDraftsOptions = {}) {
     const {
         items,
         setItems,
+        totalDiscountAmount,
+        setTotalDiscountAmount,
         selectedCustomerId,
         setSelectedCustomerId,
         currentSession,
@@ -67,6 +74,8 @@ export function useDrafts(options: UseDraftsOptions = {}) {
     } = usePOS()
 
     const { ensureOperator, release, bindTarget } = useOperatorGate()
+    const { rate } = useVatRate()
+    const taxRate = rate / 100
     const [drafts, setDrafts] = useState<DraftCart[]>([])
     const [lastSaved, setLastSaved] = useState<Date | null>(null)
     const [isSaving, setIsSaving] = useState(false)
@@ -161,8 +170,11 @@ export function useDrafts(options: UseDraftsOptions = {}) {
                     unit_price_gross: item.unit_price_gross,
                     total_net: (item.qty || 0) * (item.unit_price_net || 0),
                     total_gross: (item.qty || 0) * (item.unit_price_gross || 0),
-                    manufacturing_data: withoutFiles(item.manufacturing_data)
+                    manufacturing_data: withoutFiles(item.manufacturing_data),
+                    // Solo si lo hay: así los ítems de un borrador en aprobación siguen iguales.
+                    ...(item.discount_amount ? { discount_percentage: item.discount_percentage, discount_amount: item.discount_amount } : {}),
                 })),
+                total_discount_amount: totalDiscountAmount,
                 customer_id: selectedCustomerId,
                 wizard_state: manualWizardState || wizardState,
                 session_key: browserSessionKey || '',
@@ -198,7 +210,7 @@ export function useDrafts(options: UseDraftsOptions = {}) {
         } finally {
             setIsSaving(false)
         }
-    }, [items, selectedCustomerId, wizardState, currentSession, currentDraftId, setCurrentDraftId, isLoading, isSaving, ensureOperator, bindTarget, browserSessionKey, forceSync, updateDraftMutation, createDraftMutation, acquireLock])
+    }, [items, totalDiscountAmount, selectedCustomerId, wizardState, currentSession, currentDraftId, setCurrentDraftId, isLoading, isSaving, ensureOperator, bindTarget, browserSessionKey, forceSync, updateDraftMutation, createDraftMutation, acquireLock])
 
     // Load a draft into cart (with lock acquisition)
     const loadDraft = useCallback(async (draftId: number): Promise<boolean> => {
@@ -232,9 +244,11 @@ export function useDrafts(options: UseDraftsOptions = {}) {
             const draft = await posApi.getDraft(draftId, { pos_session_id: currentSession?.id }) as unknown as DraftResponse
 
             // Reconstruct cart items from draft
-            const itemPromises = draft.items.map(async (draftItem: { product_id: number; quantity: number; uom_id: number; unit_price_net: number; unit_price_gross: number; manufacturing_data?: unknown }) => {
+            const itemPromises = draft.items.map(async (draftItem) => {
                 try {
                     const product = await posApi.getProduct(draftItem.product_id)
+                    const discount = draftItem.discount_amount ?? 0
+                    const pricing = PricingUtils.calculateLineFromGross(draftItem.quantity, draftItem.unit_price_gross, discount, taxRate)
 
                     return {
                         ...product,
@@ -243,8 +257,10 @@ export function useDrafts(options: UseDraftsOptions = {}) {
                         uom: draftItem.uom_id,
                         unit_price_net: draftItem.unit_price_net,
                         unit_price_gross: draftItem.unit_price_gross,
-                        total_net: draftItem.quantity * draftItem.unit_price_net,
-                        total_gross: Math.round(draftItem.quantity * draftItem.unit_price_gross),
+                        discount_percentage: draftItem.discount_percentage ?? 0,
+                        discount_amount: discount,
+                        total_net: discount ? pricing.net : draftItem.quantity * draftItem.unit_price_net,
+                        total_gross: pricing.gross,
                         manufacturing_data: draftItem.manufacturing_data
                     } as CartItem
                 } catch (error) {
@@ -256,6 +272,7 @@ export function useDrafts(options: UseDraftsOptions = {}) {
             const loadedItems = (await Promise.all(itemPromises)).filter(Boolean) as CartItem[]
 
             setItems(loadedItems)
+            setTotalDiscountAmount(Number(draft.total_discount_amount ?? 0))
             setCurrentDraftId(draft.id)
             setWizardState(draft.wizard_state)
 
@@ -287,7 +304,7 @@ export function useDrafts(options: UseDraftsOptions = {}) {
         } finally {
             setIsLoading(false)
         }
-    }, [setItems, setSelectedCustomerId, setCurrentDraftId, setWizardState, currentSession, currentDraftId, fetchDrafts, ensureOperator, acquireLock, releaseLock])
+    }, [setItems, setTotalDiscountAmount, taxRate, setSelectedCustomerId, setCurrentDraftId, setWizardState, currentSession, currentDraftId, fetchDrafts, ensureOperator, acquireLock, releaseLock])
 
     // Delete a draft
     const deleteDraft = useCallback(async (draftId: number) => {

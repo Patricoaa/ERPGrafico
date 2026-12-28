@@ -3,7 +3,7 @@
 // POS Context
 // Centralized state management for the POS system
 
-import { createContext, useContext, useState, useCallback, type ReactNode, useEffect, useMemo, useEffectEvent } from 'react'
+import { createContext, useContext, useState, useCallback, type ReactNode, useEffect, useMemo, useRef, useEffectEvent } from 'react'
 import type { Product, CartItem, Category, UoM, POSSession, BOMCache, ComponentCache, BOM, WizardState, Customer } from '../types'
 import * as CartUtils from '../utils/cart-utils'
 import { posApi } from '../api/posApi'
@@ -26,6 +26,8 @@ interface POSContextValue {
 
     // Cart
     items: CartItem[]
+    /** Carrito vigente, aunque el render aún no lo refleje: para leerlo después de esperar al servidor. */
+    getItems: () => CartItem[]
     selectedCustomerId: number | null
     setSelectedCustomerId: (id: number | null) => void
     selectedCustomer: Customer | null
@@ -81,7 +83,8 @@ export function POSProvider({ children }: { children: ReactNode }) {
     const [uoms, setUoms] = useState<UoM[]>([])
 
     // Cart State
-    const [items, setItems] = useState<CartItem[]>([])
+    const [items, setItemsState] = useState<CartItem[]>([])
+    const itemsRef = useRef<CartItem[]>([])
     const [selectedCustomerId, setSelectedCustomerId] = useState<number | null>(null)
     const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null)
     const [defaultCustomerId, setDefaultCustomerId] = useState<number | null>(null)
@@ -168,26 +171,34 @@ export function POSProvider({ children }: { children: ReactNode }) {
     }, [])
 
     // Cart Actions
-    const addItem = useCallback((item: CartItem) => {
-        setItems(prev => [...prev, item])
+    const getItems = useCallback(() => itemsRef.current, [])
+
+    const setItems = useCallback((next: CartItem[]) => {
+        itemsRef.current = next
+        setItemsState(next)
     }, [])
+
+    const addItem = useCallback((item: CartItem) => {
+        setItems([...itemsRef.current, item])
+    }, [setItems])
 
     const updateItem = useCallback((cartItemId: string, updates: Partial<CartItem>) => {
-        setItems(prev => prev.map(i =>
+        setItems(itemsRef.current.map(i =>
             i.cartItemId === cartItemId ? { ...i, ...updates } : i
         ))
-    }, [])
+    }, [setItems])
 
     const removeItem = useCallback((cartItemId: string) => {
-        setItems(prev => prev.filter(i => i.cartItemId !== cartItemId))
-    }, [])
+        setItems(itemsRef.current.filter(i => i.cartItemId !== cartItemId))
+    }, [setItems])
 
     const clearCart = useCallback(() => {
         setItems([])
+        setTotalDiscountAmount(0) // es de esta venta: no pasa a la siguiente
         if (defaultCustomerId) {
             setSelectedCustomerId(defaultCustomerId)
         }
-    }, [defaultCustomerId])
+    }, [defaultCustomerId, setItems])
 
     // Computed values
     const { multiplier } = useVatRate()
@@ -208,6 +219,7 @@ export function POSProvider({ children }: { children: ReactNode }) {
 
         // Cart
         items,
+        getItems,
         selectedCustomerId,
         setSelectedCustomerId,
         selectedCustomer,
@@ -248,8 +260,8 @@ export function POSProvider({ children }: { children: ReactNode }) {
     }), [
         currentSession, products, categories, uoms, items, selectedCustomerId, 
         selectedCustomer, totalDiscountAmount, currentDraftId, wizardState, bomCache, 
-        componentCache, updateBomCache, updateComponentCache, addItem, 
-        updateItem, removeItem, clearCart, totals, loading, defaultCustomerId,
+        componentCache, updateBomCache, updateComponentCache, getItems, addItem, 
+        updateItem, removeItem, clearCart, setItems, totals, loading, defaultCustomerId,
         posMode, setPosMode
     ])
 

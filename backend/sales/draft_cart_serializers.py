@@ -53,6 +53,7 @@ class DraftCartSerializer(serializers.ModelSerializer):
             "wizard_state",
             "total_net",
             "total_gross",
+            "total_discount_amount",
             "item_count",
             "created_by",
             "created_by_username",

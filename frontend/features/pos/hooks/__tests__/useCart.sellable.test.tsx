@@ -13,7 +13,7 @@ const item = { id: 7, cartItemId: "a", qty: 2, uom: 1, name: "Tarjeta" } as unkn
 
 vi.mock("../../contexts/POSProvider", () => ({
     usePOS: () => ({
-        items: [item], addItem, updateItem: vi.fn(), removeItem: vi.fn(), clearCart: vi.fn(), totals: {}, products: [],
+        items: [item], getItems: () => [item], addItem, updateItem: vi.fn(), removeItem: vi.fn(), clearCart: vi.fn(), totals: {}, products: [],
         uoms: [], bomCache: {}, componentCache: {}, updateBomCache: vi.fn(), updateComponentCache: vi.fn(), currentDraftId: 1,
     }),
 }))
