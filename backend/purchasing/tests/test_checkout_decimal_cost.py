@@ -65,7 +65,7 @@ def checkout():
     api = APIClient()
     api.force_authenticate(get_user_model().objects.create_superuser("compras", password="x"))
 
-    def post(*lines):
+    def post(*lines, payment=None):
         order = {
             "supplier": supplier.id,
             "warehouse": warehouse.id,
@@ -86,8 +86,7 @@ def checkout():
                 "order_data": json.dumps(order),
                 "dte_type": "FACTURA",
                 "document_number": "123",
-                "payment_method": "CREDIT",
-                "amount": "0",
+                **(payment or {"payment_method": "CREDIT", "amount": "0"}),
                 "receipt_type": "IMMEDIATE",
                 "receipt_data": json.dumps({}),
             },

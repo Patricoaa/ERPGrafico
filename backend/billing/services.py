@@ -1393,7 +1393,7 @@ class BillingService:
                 p_check_due_date = alloc.get("check_due_date") or check_due_date
                 p_checkbook_id = alloc.get("checkbook_id") or checkbook_id
                 p_transaction_number = alloc.get("transaction_number") or transaction_number
-                p_is_pending = alloc.get("isPending", payment_is_pending)
+                p_is_pending = alloc.get("is_pending", payment_is_pending)
                 p_treasury_account_id = alloc.get("treasury_account_id") or treasury_account_id
 
                 if p_method == "CREDIT_BALANCE":

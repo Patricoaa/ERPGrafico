@@ -1228,7 +1228,8 @@ class PaymentSelector:
 
     - CANCELLED movements are ignored.
     - Direction is signed: for a sale document INBOUND adds and OUTBOUND (refund)
-      subtracts; for a purchase document the opposite (also for allocations).
+      subtracts; for a purchase document the opposite (also for allocations). A credit
+      note is settled by its refund, so `Invoice.total_paid` passes the opposite side.
     - Optionally ignores movements whose invoice is a credit/debit note.
     - Each movement is distributed once (M4d): its explicit allocations
       (`PaymentAllocation`) and, for its FK document, the remainder.

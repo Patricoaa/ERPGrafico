@@ -15,7 +15,7 @@ from core.services.document import DocumentRegistry, DocumentService
 from inventory.models import StockMove, Warehouse
 from inventory.product_traits import is_service, q_deliverable, tracks_stock
 from inventory.services import StockService
-from treasury.models import TreasuryAccount, TreasuryMovement
+from treasury.models import TreasuryMovement
 
 from .models import PurchaseOrder, PurchaseReceipt, PurchaseReceiptLine
 
@@ -1196,6 +1196,8 @@ class PurchasingService:
     def purchase_checkout_from_request(request) -> dict:
         import json
 
+        from .checkout_payments import parse_payments
+
         data = request.data
         order_data = data.get("order_data")
         if isinstance(order_data, str):
@@ -1243,6 +1245,7 @@ class PurchasingService:
             "receipt_type": data.get("receipt_type", "IMMEDIATE"),
             "receipt_data": receipt_data,
             "fiscal_match_id": fiscal_match_id,
+            "payments": parse_payments(data.get("payments")),
             "user": request.user,
         }
         return PurchasingService.purchase_checkout(**params)
@@ -1286,6 +1289,7 @@ class PurchasingService:
         check_due_date=None,
         checkbook_id=None,
         fiscal_match_id=None,
+        payments=None,
     ):
         """
         Complete Purchase checkout: Create Order -> Register Bill -> Payment -> Receipt.
@@ -1301,6 +1305,7 @@ class PurchasingService:
             treasury_account_id: Treasury account for payment
             transaction_number: Transaction reference
             payment_is_pending: Mark payment as pending validation
+            payments: Varios medios; cada parte con las claves del pago único y ``method``
             receipt_type: 'IMMEDIATE', 'DEFERRED', 'PARTIAL'
             receipt_data: For partial receipts: {'line_data': [{'line_id': 1, 'quantity': 5}]}
 
@@ -1310,7 +1315,8 @@ class PurchasingService:
         from billing.models import Invoice
         from billing.services import BillingService
         from purchasing.serializers import WritePurchaseOrderSerializer
-        from treasury.services import TreasuryService
+
+        from .checkout_payments import register_order_payments
 
         # 1. Get or Create Purchase Order
         order = None
@@ -1356,92 +1362,32 @@ class PurchasingService:
 
         # 3. Register Payment (if not CREDIT)
         payment = None
-        if payment_method != "CREDIT":
+        if payments or payment_method != "CREDIT":
             payment_amount = (
                 Decimal(str(amount)) if amount is not None and str(amount) != "" else order.total
             )
 
-            # Resolve PaymentMethod FK — required for PaymentOrchestrator path.
-            payment_method_inst = None
-            if payment_method_id:
-                from treasury.models import PaymentMethod as PM
-
-                payment_method_inst = PM.objects.filter(id=payment_method_id).first()
-                if payment_method_inst and order.payment_method_ref_id != payment_method_inst.id:
-                    order.payment_method_ref = payment_method_inst
-                    order.save(update_fields=["payment_method_ref"])
-
-            # Asegurar que installments sea int
-            if not isinstance(installments, int):
-                try:
-                    installments = int(installments) if installments is not None else 1
-                except (ValueError, TypeError):
-                    installments = 1
-
-            if (
-                payment_method_inst is not None
-                and installments > 1
-                and payment_method_inst.method_type == "CREDIT_CARD"
-            ):
-                # ── Pago en cuotas: crear CardPurchaseGroup + N movimientos ──
-                card_account = payment_method_inst.treasury_account
-                if card_account and card_account.account_type == TreasuryAccount.Type.CREDIT_CARD:
-                    TreasuryService.create_card_purchase(
-                        amount=payment_amount,
-                        card_account=card_account,
-                        installments=installments,
-                        monthly_rate=Decimal("0"),
-                        date=document_date or timezone.localdate(),
-                        partner=order.supplier,
-                        invoice=invoice,
-                        purchase_order=order,
-                        client_reference=order.display_id,
-                        created_by=user,
-                    )
-                else:
-                    raise ValidationError(
-                        "La forma de pago CREDIT_CARD no está asociada a una cuenta de tarjeta de crédito."
-                    )
-            elif payment_method_inst is not None:
-                from treasury.orchestrator import PaymentOrchestrator
-
-                payment = PaymentOrchestrator.create_movement(
-                    payment_method_obj=payment_method_inst,
-                    amount=payment_amount,
-                    movement_type="OUTBOUND",
-                    reference=order.display_id,
-                    partner=order.supplier,
-                    invoice=invoice,
-                    purchase_order=order,
-                    date=document_date or timezone.localdate(),
-                    created_by=user,
-                    check_number=check_number,
-                    check_bank_id=check_bank_id,
-                    check_issue_date=check_issue_date,
-                    check_due_date=check_due_date,
-                    checkbook_id=checkbook_id,
-                )
-            else:
-                # Fallback legacy path: payment_method_id not provided.
-                # Resolve Treasury Account
-                treasury_account = None
-                if treasury_account_id:
-                    treasury_account = TreasuryAccount.objects.filter(
-                        id=treasury_account_id
-                    ).first()
-
-                payment = TreasuryService.create_movement(
-                    amount=payment_amount,
-                    movement_type="OUTBOUND",
-                    payment_method=payment_method,
-                    reference=order.display_id,
-                    partner=order.supplier,
-                    invoice=invoice,
-                    purchase_order=order,
-                    from_account=treasury_account,
-                    transaction_number=transaction_number,
-                    is_pending_registration=payment_is_pending,
-                )
+            single_payment = {
+                "method": payment_method,
+                "amount": payment_amount,
+                "payment_method_id": payment_method_id,
+                "treasury_account_id": treasury_account_id,
+                "transaction_number": transaction_number,
+                "is_pending": payment_is_pending,
+                "installments": installments,
+                "check_number": check_number,
+                "check_bank_id": check_bank_id,
+                "check_issue_date": check_issue_date,
+                "check_due_date": check_due_date,
+                "checkbook_id": checkbook_id,
+            }
+            payment = register_order_payments(
+                order,
+                invoice,
+                payments or [single_payment],
+                date=document_date or timezone.localdate(),
+                user=user,
+            )
 
         # 4. Receive Merchandise (if not DEFERRED)
         receipt = None

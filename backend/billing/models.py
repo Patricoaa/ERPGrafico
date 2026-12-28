@@ -248,7 +248,8 @@ class Invoice(TransactionalDocument, DocumentNotesMixin):
 
         return PaymentSelector.paid_amount(
             self.payments.all(),
-            sale_side=self.is_sale_document(),
+            # A credit note is settled by the refund, which moves the money the other way.
+            sale_side=self.is_sale_document() != (self.dte_type == self.DTEType.NOTA_CREDITO),
             allocations=self.payment_allocations.all(),
             fk_remainder=True,
         )
