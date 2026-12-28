@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.402](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.401...v0.4.402) (2026-12-28)
+
+
+### 🐛 Bug Fixes
+
+* **contabilidad:** el asiento se abre en pestaña y el libro mayor muestra la glosa ([35f1360](https://github.com/Patricoaa/ERPGrafico/commit/35f136045f88aea8bd54c6fc73fae5b04696bfd3))
+
 ### [0.4.401](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.400...v0.4.401) (2026-12-28)
 
 
