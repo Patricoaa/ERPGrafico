@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.398](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.397...v0.4.398) (2026-12-28)
+
+
+### 🐛 Bug Fixes
+
+* **notas:** Documento va justo después de Productos, como en venta y compra ([6c87803](https://github.com/Patricoaa/ERPGrafico/commit/6c87803af59b844f014645b2c4ac002d39d3a50f))
+
 ### [0.4.397](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.396...v0.4.397) (2026-12-28)
 
 
