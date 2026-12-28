@@ -1,4 +1,5 @@
 """SalesImpactSelector: margen real neto de descuentos y analítica de reglas de precio."""
+
 import itertools
 from datetime import date
 from decimal import Decimal
@@ -26,57 +27,109 @@ RANGE = {"date_from": date(2026, 1, 1), "date_to": date(2026, 12, 31)}
 
 @pytest.fixture
 def env(db):
-    uom = UoM.objects.create(name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE")
+    uom = UoM.objects.create(
+        name="Unidad", category=UoMCategory.objects.create(name="Unit"), uom_type="REFERENCE"
+    )
     category = ProductCategory.objects.create(name="Impresos")
     product = Product.objects.create(
-        name="Tarjeta", category=category, uom=uom, sale_uom=uom, purchase_uom=uom, product_type="STORABLE",
+        name="Tarjeta",
+        category=category,
+        uom=uom,
+        sale_uom=uom,
+        purchase_uom=uom,
+        product_type="STORABLE",
     )
     # Precio de lista: BASE FIXED de 1.190 bruto (1.000 neto), ADR-0163.
     apply_product_pricing(product, {"base": {"mode": "FIXED", "gross": Decimal("1190")}})
     return {
-        "uom": uom, "category": category, "product": product,
+        "uom": uom,
+        "category": category,
+        "product": product,
         "customer": Contact.objects.create(name="Cliente A", tax_id="11111111-1"),
         "warehouse": Warehouse.objects.create(name="Bodega", code="B1"),
     }
 
 
-def _sale(env, qty="10", delivered=None, price="1000", gross="1190", cost="400", discount="0", on=date(2026, 3, 10),
-          rule=None, source=None, list_gross=None, channel="SYSTEM", customer=None, product=None, uom=None,
-          tax="19.00", status="CONFIRMED"):
+def _sale(
+    env,
+    qty="10",
+    delivered=None,
+    price="1000",
+    gross="1190",
+    cost="400",
+    discount="0",
+    on=date(2026, 3, 10),
+    rule=None,
+    source=None,
+    list_gross=None,
+    channel="SYSTEM",
+    customer=None,
+    product=None,
+    uom=None,
+    tax="19.00",
+    status="CONFIRMED",
+):
     n = next(_seq)
     product = product or env["product"]
     order = SaleOrder.objects.create(
-        customer=customer or env["customer"], number=f"SO-{n}", channel=channel,
-        total=Decimal("0"), total_net=Decimal("0"), total_tax=Decimal("0"),
+        customer=customer or env["customer"],
+        number=f"SO-{n}",
+        channel=channel,
+        total=Decimal("0"),
+        total_net=Decimal("0"),
+        total_tax=Decimal("0"),
     )
     line = SaleLine.objects.create(
-        order=order, product=product, description="x", quantity=Decimal(qty), uom=uom or env["uom"],
-        unit_price=Decimal(price), unit_price_gross=None if gross is None else Decimal(gross),
-        discount_amount=Decimal(discount), tax_rate=Decimal(tax),
-        pricing_rule=rule, price_source=source,
+        order=order,
+        product=product,
+        description="x",
+        quantity=Decimal(qty),
+        uom=uom or env["uom"],
+        unit_price=Decimal(price),
+        unit_price_gross=None if gross is None else Decimal(gross),
+        discount_amount=Decimal(discount),
+        tax_rate=Decimal(tax),
+        pricing_rule=rule,
+        price_source=source,
         list_unit_price_gross=None if list_gross is None else Decimal(list_gross),
     )
     delivery = SaleDelivery.objects.create(
-        sale_order=order, warehouse=env["warehouse"], delivery_date=on, status=status, number=f"D-{n}",
+        sale_order=order,
+        warehouse=env["warehouse"],
+        delivery_date=on,
+        status=status,
+        number=f"D-{n}",
     )
     return SaleDeliveryLine.objects.create(
-        delivery=delivery, sale_line=line, product=product, uom=uom or env["uom"],
-        quantity=Decimal(delivered or qty), unit_price=Decimal(price),
-        unit_price_gross=None if gross is None else Decimal(gross), unit_cost=Decimal(cost),
+        delivery=delivery,
+        sale_line=line,
+        product=product,
+        uom=uom or env["uom"],
+        quantity=Decimal(delivered or qty),
+        unit_price=Decimal(price),
+        unit_price_gross=None if gross is None else Decimal(gross),
+        unit_cost=Decimal(cost),
     )
 
 
 def _rule(env, name="Mayorista", **kw):
     defaults = dict(
-        name=name, product=env["product"], operator="GE", min_quantity=Decimal("10"), uom=env["uom"],
-        rule_type="FIXED", fixed_price_gross=Decimal("1000"),
+        name=name,
+        product=env["product"],
+        operator="GE",
+        min_quantity=Decimal("10"),
+        uom=env["uom"],
+        rule_type="FIXED",
+        fixed_price_gross=Decimal("1000"),
     )
     defaults.update(kw)
     return PricingRule.objects.create(**defaults)
 
 
 def _impact(env, **kw):
-    return SalesImpactSelector.get_sales_impact(env["product"], SalesImpactParams(**{**RANGE, **kw}))
+    return SalesImpactSelector.get_sales_impact(
+        env["product"], SalesImpactParams(**{**RANGE, **kw})
+    )
 
 
 def _totals(env, **kw):
@@ -102,6 +155,35 @@ def test_discount_ratio_is_clamped_to_one(env):
 def test_partial_delivery_prorates_discount(env):
     _sale(env, qty="10", delivered="5", price="1000", gross="1190", discount="1190")
     assert _totals(env)["net_revenue"] == pytest.approx(5 * 1000 * 0.9)
+
+
+def _global_discount(delivery_line, amount):
+    """Como `recalculate_totals`: el total de la orden queda con el descuento global restado."""
+    order = delivery_line.sale_line.order
+    order.total_discount_amount = Decimal(amount)
+    order.save(update_fields=["total_discount_amount"])
+    order.recalculate_totals()
+
+
+def test_global_discount_is_shared_among_lines(env):
+    line = _sale(env, qty="10", price="1000", gross="1190", cost="400")
+    _global_discount(line, "2380")  # 20 % de 11.900
+    totals = _totals(env)
+    assert totals["net_revenue"] == pytest.approx(8000.0)
+    assert totals["discount_total"] == pytest.approx(2000.0)
+    assert totals["margin"] == pytest.approx(4000.0)
+
+
+def test_global_discount_applies_over_line_discount(env):
+    line = _sale(env, qty="10", delivered="5", price="1000", gross="1190", discount="1190")
+    _global_discount(line, "2142")  # 20 % de los 10.710 que quedan tras el descuento de línea
+    assert _totals(env)["net_revenue"] == pytest.approx(5 * 1000 * 0.9 * 0.8)
+
+
+def test_global_discount_of_the_whole_order_leaves_no_revenue(env):
+    line = _sale(env, qty="1", price="1000", gross="1190")
+    _global_discount(line, "999999")
+    assert _totals(env)["net_revenue"] == pytest.approx(0.0)
 
 
 def test_margin_uses_frozen_unit_cost(env):
@@ -135,8 +217,14 @@ def test_group_by_channel_customer_variant_uom(env):
     other = Contact.objects.create(name="Cliente B", tax_id="22222222-2")
     _sale(env, channel="POS", customer=other)
     _sale(env, channel="SYSTEM")
-    assert {s["label"] for s in _impact(env, group_by="channel")["segments"]} == {"Punto de Venta (POS)", "Sistema"}
-    assert {s["label"] for s in _impact(env, group_by="customer")["segments"]} == {"Cliente A", "Cliente B"}
+    assert {s["label"] for s in _impact(env, group_by="channel")["segments"]} == {
+        "Punto de Venta (POS)",
+        "Sistema",
+    }
+    assert {s["label"] for s in _impact(env, group_by="customer")["segments"]} == {
+        "Cliente A",
+        "Cliente B",
+    }
     assert {s["label"] for s in _impact(env, group_by="uom")["segments"]} == {"Unidad"}
     assert len(_impact(env, group_by="variant")["segments"]) == 1
 
@@ -146,8 +234,13 @@ def test_variants_included_and_sum_to_total(env):
     template.has_variants = True
     template.save()
     variant = Product.objects.create(
-        name="Tarjeta Roja", category=env["category"], uom=env["uom"], sale_uom=env["uom"],
-        purchase_uom=env["uom"], product_type="STORABLE", parent_template=template,
+        name="Tarjeta Roja",
+        category=env["category"],
+        uom=env["uom"],
+        sale_uom=env["uom"],
+        purchase_uom=env["uom"],
+        product_type="STORABLE",
+        parent_template=template,
     )
     _sale(env, qty="2")
     _sale(env, qty="3", product=variant)
@@ -174,8 +267,15 @@ def test_granularity_month_and_day(env):
     _sale(env, on=date(2026, 3, 10))
     _sale(env, on=date(2026, 3, 20))
     _sale(env, on=date(2026, 4, 1))
-    assert [p["period"] for p in _impact(env, granularity="month")["series"]] == ["2026-03", "2026-04"]
-    assert [p["period"] for p in _impact(env, granularity="day")["series"]] == ["2026-03-10", "2026-03-20", "2026-04-01"]
+    assert [p["period"] for p in _impact(env, granularity="month")["series"]] == [
+        "2026-03",
+        "2026-04",
+    ]
+    assert [p["period"] for p in _impact(env, granularity="day")["series"]] == [
+        "2026-03-10",
+        "2026-03-20",
+        "2026-04-01",
+    ]
     assert [p["period"] for p in _impact(env, granularity="year")["series"]] == ["2026"]
 
 
@@ -223,11 +323,19 @@ def test_returns_reported_separately(env):
     _sale(env, qty="10")
     order = SaleOrder.objects.first()
     sale_return = SaleReturn.objects.create(
-        sale_order=order, warehouse=env["warehouse"], date=date(2026, 4, 1), status="CONFIRMED", number="R-1",
+        sale_order=order,
+        warehouse=env["warehouse"],
+        date=date(2026, 4, 1),
+        status="CONFIRMED",
+        number="R-1",
     )
     SaleReturnLine.objects.create(
-        return_doc=sale_return, product=env["product"], uom=env["uom"], quantity=Decimal("2"),
-        unit_price=Decimal("1000"), unit_cost=Decimal("400"),
+        return_doc=sale_return,
+        product=env["product"],
+        uom=env["uom"],
+        quantity=Decimal("2"),
+        unit_price=Decimal("1000"),
+        unit_cost=Decimal("400"),
     )
     result = _impact(env)
     assert result["returns"] == {"units": 2.0, "revenue": 2000.0}
@@ -243,5 +351,3 @@ def test_query_count_constant_with_more_rows(env):
     with CaptureQueriesContext(connection) as many:
         _impact(env, group_by="customer")
     assert len(many) == len(few)
-
-
