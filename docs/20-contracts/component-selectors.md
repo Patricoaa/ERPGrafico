@@ -314,7 +314,7 @@ Feature hook: `useGroupSearch` from `features/users`.
 
 ## UoMSelector 🟡
 
-Dropdown (not combobox) for Unit of Measure. Filters allowed UoMs by product + context. Requires caller to pass the `uoms` array.
+Combobox (`SearchablePopover`) for Unit of Measure, with inline creation. Filters allowed UoMs by product + context. Requires caller to pass the `uoms` array.
 
 ```tsx
 <UoMSelector
@@ -342,8 +342,9 @@ Dropdown (not combobox) for Unit of Measure. Filters allowed UoMs by product + c
 | `quantity` | `number` | ❌ | — | For conversion hint display |
 | `variant` | `'inline' \| 'standalone'` | ❌ | `'standalone'` | `inline`: no label wrapper |
 | `className` | `string` | ❌ | — | |
+| `showPlusButton` | `boolean` | ❌ | `true` | `+` next to the search: opens `UoMDrawer` and selects the new unit. Hidden for a product in `sale` / `stock` context (only its declared units are valid). In a category-limited list the category is preset and locked |
 
-No feature hook — caller provides `uoms` list.
+No feature hook — caller provides `uoms` list. It must come from the `['uoms']` query: the new unit is selected when the refetched list includes it.
 
 ---
 

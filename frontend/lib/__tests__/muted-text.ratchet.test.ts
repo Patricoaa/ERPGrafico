@@ -19,7 +19,7 @@ const BASELINE: Record<string, number> = {
     "components/selectors/ProductGridPicker/CategoryDropdown.tsx": 1,
     "components/selectors/ProductGridPicker/ProductCard.tsx": 4,
     "components/selectors/ProductSelector.tsx": 2,
-    "components/selectors/UoMSelector.tsx": 4,
+    "components/selectors/UoMSelector.tsx": 2,
     "components/shared/ApprovalRequestBanner.tsx": 1,
     "components/shared/AttachmentList.tsx": 1,
     "components/shared/BaseModal.tsx": 1,

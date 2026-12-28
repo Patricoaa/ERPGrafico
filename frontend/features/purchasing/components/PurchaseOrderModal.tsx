@@ -20,6 +20,7 @@ import {
 import { TableBody, TableCell, TableRow } from "@/components/ui/table"
 import { useVatRate } from '@/hooks/useVatRate'
 import { purchasingApi } from "../api/purchasingApi"
+import { useUoMs } from "@/features/inventory"
 import { toast } from "sonner"
 import { ProductSelector } from "@/components/selectors/ProductSelector"
 import { UoMSelector } from "@/components/selectors/UoMSelector"
@@ -86,8 +87,8 @@ export function PurchaseOrderModal({ onSuccess, initialData, open: openProp, onO
 
     const { rate } = useVatRate()
     const [loading, setLoading] = useState(false)
-    const [isFetchingDeps, setIsFetchingDeps] = useState(false)
-    const [uoms, setUoMs] = useState<UoM[]>([])
+    const { uoms: rawUoms, isUoMsLoading } = useUoMs()
+    const uoms = rawUoms as unknown as UoM[]
 
     const width = formModalSize("complex", !!initialData)
 
@@ -117,21 +118,9 @@ export function PurchaseOrderModal({ onSuccess, initialData, open: openProp, onO
         name: "lines",
     })
 
-    const fetchData = async () => {
-        setIsFetchingDeps(true)
-        try {
-            const uomsData = await purchasingApi.getUoms()
-            setUoMs((uomsData ?? []) as unknown as UoM[])
-        } catch (error) {
-            console.error("Error fetching data:", error)
-        } finally {
-            setIsFetchingDeps(false)
-        }
-    }
-
     const lineIds = (form.watch("lines") ?? []).map((l) => String(l.product || ""))
     const { products, isLoading: isLoadingProducts } = usePurchasableProducts({ enabled: open, lineIds })
-    const isFetchingInitialData = open && (isFetchingDeps || isLoadingProducts)
+    const isFetchingInitialData = open && (isUoMsLoading || isLoadingProducts)
 
     const lastResetId = useRef<number | undefined>(undefined)
     const wasOpen = useRef(false)
@@ -147,7 +136,6 @@ export function PurchaseOrderModal({ onSuccess, initialData, open: openProp, onO
         const isNewData = currentId !== lastResetId.current
 
         if (isNewOpen || isNewData) {
-            fetchData()
             if (initialData) {
                 form.reset({
                     ...initialData,
