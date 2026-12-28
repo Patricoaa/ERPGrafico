@@ -11,6 +11,7 @@ from core.api.pagination import StandardResultsSetPagination
 from core.idempotency import idempotent_endpoint
 from core.mixins import AuditHistoryMixin, EditPolicyMixin, GroupedListMixin, NoDestroyModelMixin
 from core.services.grouping import GroupField
+from tax.fiscal_match.services import link_status
 
 from .invoice_from_lines import InvoiceFromLinesService
 from .models import Invoice
@@ -158,7 +159,6 @@ class InvoiceViewSet(
         number = request.data.get("number")
         date = request.data.get("date")
         document_attachment = request.FILES.get("document_attachment")
-        fiscal_match_id = str(request.data.get("fiscal_match_id") or "")
 
         try:
             invoice = BillingService.confirm_invoice(
@@ -166,13 +166,9 @@ class InvoiceViewSet(
                 number,
                 document_attachment,
                 date=date,
-                fiscal_match_id=int(fiscal_match_id) if fiscal_match_id.isdigit() else None,
+                fiscal_match_id=request.data.get("fiscal_match_id"),
             )
-            data = {
-                **InvoiceSerializer(invoice).data,
-                "fiscal_link_failed": invoice.fiscal_link_failed,
-            }
-            return Response(data)
+            return Response({**InvoiceSerializer(invoice).data, **link_status(invoice)})
         except ValidationError as e:
             return Response({"error": " ".join(e.messages)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:

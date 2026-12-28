@@ -713,6 +713,11 @@ def link_picked_group(fiscal_match_id: int | None, invoice: Invoice) -> bool:
     return True
 
 
+def link_status(document) -> dict[str, bool]:
+    """Parte de la respuesta que avisa si el documento quedó sin vincular al del SII."""
+    return {"fiscal_link_failed": getattr(document, "fiscal_link_failed", False)}
+
+
 @_exclusive
 @transaction.atomic
 def release(group: FiscalMatch) -> FiscalMatch:
