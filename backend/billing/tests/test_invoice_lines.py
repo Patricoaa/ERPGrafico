@@ -358,7 +358,7 @@ def _discounted_order(env):
 @pytest.mark.django_db
 @pytest.mark.parametrize("document", ["order", "invoice"])
 def test_printed_sale_shows_its_discounts_and_net_lines(env, document):
-    """ADR-0261: descuento de línea en el detalle, global en los totales; las líneas suman el neto."""
+    """ADR-0261: descuento de línea en el detalle y global en los totales; las líneas suman neto."""
     order = _discounted_order(env)
     if document == "order":
         source, label = order, "sales.saleorder"

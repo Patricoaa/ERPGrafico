@@ -70,7 +70,8 @@ def _origin(invoice: Invoice) -> ContextField:
 
 def build_invoice(invoice: Invoice) -> PrintDocument:
     lines = list(invoice.lines.all())
-    # En venta las líneas son brutas: se reparte el neto del documento (ADR-0083). En compra ya son netas.
+    # En venta las líneas son brutas: se reparte el neto del documento (ADR-0083).
+    # En compra ya son netas.
     nets = allocate_line_nets(invoice, lines) if invoice.is_sale_document() else {}
     rows = []
     for line in lines:
