@@ -1,5 +1,5 @@
 /**
- * Adaptador factura de venta → wizard de notas (NC/ND).
+ * Adaptador factura origen (venta o compra) → wizard de notas (NC/ND).
  *
  * Único lugar que traduce el contrato REST de la factura origen al documento
  * canónico del wizard (`NoteWizardSourceDocument`) y el payload del wizard al
@@ -49,8 +49,9 @@ const sourceInvoiceSchema = z.object({
     dte_type: z.string(),
     dte_type_display: z.string().nullish(),
     total: numeric,
-    customer_tax_id: z.string().nullish(),
-    tax_id: z.string().nullish(),
+    is_sale_document: z.boolean().nullish(),
+    partner_name: z.string().nullish(),
+    partner_tax_id: z.string().nullish(),
     lines: z.array(sourceLineSchema).default([]),
 })
 
@@ -88,10 +89,12 @@ export function parseSalesNoteSource(raw: unknown): NoteWizardSourceDocument {
 
     return {
         label: `${inv.dte_type_display ?? inv.dte_type} ${inv.number ?? ''}`.trim(),
+        mode: inv.is_sale_document === false ? 'purchase' : 'sales',
         isExempt: EXEMPT_DTE_TYPES.has(inv.dte_type),
         originalTotal: inv.total ?? 0,
         lines,
-        counterpartyRut: inv.customer_tax_id || inv.tax_id || undefined,
+        counterpartyName: inv.partner_name || undefined,
+        counterpartyRut: inv.partner_tax_id || undefined,
         invoiceId: inv.id,
     }
 }
@@ -150,7 +153,6 @@ export function buildSalesNoteFormData(invoiceId: number, payload: NoteWizardPay
         fiscal_match_id: reg.pickedFiscalMatchId ?? null,
     }))
     if (reg.attachment) formData.append('document_attachment', reg.attachment)
-    if (reg.pickedFiscalMatchId) formData.append('fiscal_match_id', String(reg.pickedFiscalMatchId))
     if (payload.payment.method) formData.append('payment_data', JSON.stringify(paymentData(payload.payment)))
     return formData
 }

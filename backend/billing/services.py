@@ -1600,27 +1600,10 @@ class BillingService:
             resolved_approval_task.save(update_fields=["data"])
 
         # 7. Asignar FiscalMatch si se indicó en checkout
-        if fiscal_match_id and invoice:
-            try:
-                from tax.fiscal_match import services as match_services
-                from tax.models import FiscalMatch
+        if invoice:
+            from tax.fiscal_match.services import link_picked_group
 
-                match_group = FiscalMatch.objects.filter(
-                    pk=fiscal_match_id, invoice__isnull=True
-                ).first()
-                if match_group:
-                    match_services.apply_changes(
-                        match_group, [{"op": "link", "part": "erp", "id": invoice.id}]
-                    )
-            except Exception as e:
-                import logging
-
-                logging.getLogger(__name__).warning(
-                    "No se pudo vincular FiscalMatch %s al invoice %s: %s",
-                    fiscal_match_id,
-                    invoice.id,
-                    e,
-                )
+            link_picked_group(fiscal_match_id, invoice)
 
         return invoice
 

@@ -14,7 +14,6 @@ vi.mock("@/features/sales", () => ({ SalesOrdersView: () => <div data-testid="or
 vi.mock("@/features/orders", () => ({
     OrderSheet: ({ id }: { id: number }) => <div data-testid="order-sheet">{`order ${id}`}</div>,
     InvoiceSheet: () => null,
-    NoteWizardTab: () => null,
 }))
 vi.mock("@/lib/entity-drawers", () => ({
     POSSessionDrawer: () => null,

@@ -146,6 +146,9 @@ describe("PurchaseCheckoutWizard with DrawerLayout and Tab system", () => {
         // Modal header
         expect(screen.getByRole("dialog")).toBeInTheDocument()
         expect(screen.getByText("Nueva Orden de Compra")).toBeInTheDocument()
+        const dialog = screen.getByRole("dialog")
+        expect(dialog.querySelector('[data-slot="dialog-header"]')).toHaveClass("border-b")
+        expect(dialog.querySelector('[data-slot="dialog-footer"]')).toHaveClass("border-t")
         // "01 / 05" and "Proveedor" appear in both the drawer subtitle and the WizardStepsSidebar
         expect(screen.getAllByText("01 / 05").length).toBeGreaterThanOrEqual(1)
         expect(screen.getAllByText("Proveedor").length).toBeGreaterThanOrEqual(1)

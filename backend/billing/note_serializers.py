@@ -139,7 +139,7 @@ class FullNoteCheckoutSerializer(serializers.Serializer):
     logistics_data = serializers.DictField(required=False, allow_null=True)
 
     # Step 3: DTE Registration
-    # expected keys: document_number, document_date, is_pending
+    # expected keys: document_number, document_date, is_pending, fiscal_match_id
     registration_data = serializers.DictField(required=True)
 
     # Step 4: Payment (Optional)

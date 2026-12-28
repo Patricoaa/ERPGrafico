@@ -110,7 +110,7 @@ Primitiva base de todos los modales del proyecto. Wrappea `Dialog` de Shadcn con
 |-------|---------------|
 | `default` | Header y footer sin líneas divisorias por defecto. Icono obligatorio y alineación horizontal. |
 | `transaction` | Header con `bg-primary text-primary-foreground` (sin borde). Para cabeceras de detalle de transacción |
-| `wizard` | Header sin borde y con `pb-2`; superficie `bg-card` ([ADR-0218](../10-architecture/adr/0218-superficie-de-modales-con-etapas-y-paneles.md)). Usado por `GenericWizard` y los asistentes con riel |
+| `wizard` | Header sin borde y con `pb-2`; superficie `bg-card` ([ADR-0218](../10-architecture/adr/0218-superficie-de-modales-con-etapas-y-paneles.md)). Usado por `GenericWizard` y los asistentes con riel. Los de compra y de notas añaden `border-b` al encabezado y `border-t` al pie ([ADR-0255](../10-architecture/adr/0255-notas-en-modal.md)) |
 | `form-tabs` | Header transparente sin borde, adaptado para pestañas dinámicas. Título + Descripción horizontalmente dinámicos. |
 | `raw` | Sin bordes ni cabecera; sin `ScrollArea`. Para layouts totalmente custom |
 

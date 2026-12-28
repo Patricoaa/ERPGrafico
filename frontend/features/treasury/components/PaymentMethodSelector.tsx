@@ -56,6 +56,8 @@ interface PaymentMethodCardSelectorProps {
     }
     customerCreditBalance?: number
     allowCreditBalanceAccumulation?: boolean
+    /** Métodos que quien lo monta no puede registrar completos. Pasar una constante estable. */
+    excludedMethods?: readonly string[]
     methodTitle?: React.ReactNode
 }
 
@@ -79,6 +81,7 @@ export function PaymentMethodSelector({
     labels = {},
     customerCreditBalance = 0,
     allowCreditBalanceAccumulation = false,
+    excludedMethods,
     methodTitle
 }: PaymentMethodCardSelectorProps) {
     const {
@@ -321,8 +324,8 @@ export function PaymentMethodSelector({
             id,
             ...meta,
             isAllowed: isMethodAllowed(id)
-        })).filter(m => m.isAllowed)
-    }, [isMethodAllowed])
+        })).filter(m => m.isAllowed && !excludedMethods?.includes(m.id))
+    }, [isMethodAllowed, excludedMethods])
 
     const hasAdditionalFieldsForMethod = (method: string | null): boolean => {
         if (!method) return false

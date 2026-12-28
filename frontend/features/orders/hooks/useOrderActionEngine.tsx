@@ -91,8 +91,8 @@ export function useOrderActionEngine({ order, posSessionId = null, onActionSucce
     const closeModal = () => setActiveModal(null)
     const done = () => { closeModal(); onActionSuccess?.() }
 
-    // El wizard de NC/ND se abre como pestaña propia del espacio de trabajo.
-    const openNoteWizardTab = (noteType: NoteType) => {
+    // El asistente de NC/ND es un modal global (ADR-0255).
+    const openNoteWizard = (noteType: NoteType) => {
         const invoiceId = Number(noteSourceInvoice?.id)
         if (!invoiceId) {
             toast.error("No hay una factura emitida desde la cual generar la nota.")
@@ -102,7 +102,7 @@ export function useOrderActionEngine({ order, posSessionId = null, onActionSucce
             toast.error("Esta vista no admite abrir el asistente de notas.")
             return
         }
-        modals.openNoteWizard({ invoiceId, noteType, display: noteSourceInvoice?.number ? String(noteSourceInvoice.number) : undefined })
+        modals.openNoteWizard({ invoiceId, noteType })
     }
 
     const regenerateDocument = async () => {
@@ -132,7 +132,7 @@ export function useOrderActionEngine({ order, posSessionId = null, onActionSucce
             return
         }
         if (actionId === 'create-credit-note' || actionId === 'create-debit-note') {
-            openNoteWizardTab(actionId === 'create-debit-note' ? 'NOTA_DEBITO' : 'NOTA_CREDITO')
+            openNoteWizard(actionId === 'create-debit-note' ? 'NOTA_DEBITO' : 'NOTA_CREDITO')
             return
         }
         if (isEngineAction(actionId)) {

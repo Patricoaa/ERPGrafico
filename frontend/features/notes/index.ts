@@ -30,5 +30,4 @@ export {
     NoteLineItemsStep,
     NoteStep_TypeSelector,
     NoteReviewStep,
-    type NoteLineItemsSelectionMode,
 } from './components/steps'

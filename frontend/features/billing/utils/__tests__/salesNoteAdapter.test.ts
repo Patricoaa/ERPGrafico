@@ -8,7 +8,9 @@ const rawInvoice = {
     dte_type: 'FACTURA',
     dte_type_display: 'Factura Electrónica',
     total: '5950.00',
-    customer_tax_id: '76.123.456-7',
+    partner_tax_id: '76.123.456-7',
+    partner_name: 'Papelera Sur',
+    is_sale_document: true,
     lines: [
         {
             id: 1, product: 10, product_name: 'Tarjetas', product_type: 'STORABLE',
@@ -68,6 +70,11 @@ describe('parseSalesNoteSource', () => {
         })
     })
 
+    it('toma el sentido y la contraparte de la factura origen', () => {
+        expect(parseSalesNoteSource(rawInvoice)).toMatchObject({ mode: 'sales', counterpartyRut: '76.123.456-7', counterpartyName: 'Papelera Sur' })
+        expect(parseSalesNoteSource({ ...rawInvoice, is_sale_document: false }).mode).toBe('purchase')
+    })
+
     it('rechaza respuestas con forma inválida', () => {
         expect(() => parseSalesNoteSource({ id: 'x' })).toThrow()
     })
@@ -84,7 +91,7 @@ describe('buildSalesNoteFormData', () => {
         const fd = buildSalesNoteFormData(7, payload)
         expect(fd.get('original_invoice_id')).toBe('7')
         expect(fd.get('note_type')).toBe('NOTA_CREDITO')
-        expect(fd.get('fiscal_match_id')).toBe('9')
+        expect(JSON.parse(String(fd.get('registration_data')))).toMatchObject({ document_number: '55', fiscal_match_id: 9 })
         expect(fd.has('payment_data')).toBe(false)
         const items = JSON.parse(String(fd.get('selected_items'))) as Record<string, unknown>[]
         expect(items[0]).toMatchObject({ line_id: 1, quantity: 1, tax_amount: 190 })
