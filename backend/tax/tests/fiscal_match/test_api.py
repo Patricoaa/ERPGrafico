@@ -162,7 +162,7 @@ def test_detail(api, tenv):
 
 @pytest.mark.parametrize("dte_type, expected", [("FACTURA", "6000.00"), ("BOLETA", "7000.00")])
 def test_detail_expected_tuu_amount_in_mixed_payment(api, tenv, dte_type, expected):
-    """Lo que debe pasar por TUU, no el total: la transferencia nunca, el efectivo solo en boletas."""
+    """Lo que pasa por TUU, no el total: transferencia nunca, efectivo solo en boletas."""
     inv = make_pos_document(tenv, 6000, _ago(120), dte_type=dte_type)
     for amount, method in ((4000, "TRANSFER"), (1000, "CASH")):
         TreasuryMovement.objects.create(
