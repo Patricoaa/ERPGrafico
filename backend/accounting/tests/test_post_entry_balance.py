@@ -4,8 +4,8 @@ from decimal import Decimal
 from django.core.exceptions import ValidationError
 from django.test import TestCase
 
-from .models import Account, AccountType, JournalEntry, JournalItem
-from .services import JournalEntryService
+from accounting.models import Account, AccountType, JournalEntry, JournalItem
+from accounting.services import JournalEntryService
 
 
 class AccountingServiceTest(TestCase):

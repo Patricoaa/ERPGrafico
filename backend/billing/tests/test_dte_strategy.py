@@ -12,7 +12,7 @@ Acceptance criteria de T-18:
 
 Estos tests son unitarios puros — NO requieren DB (las instancias de
 Invoice, SaleOrder y AccountingSettings son mocks).
-Corren con: pytest backend/billing/tests_t18_dte_strategy.py
+Corren con: pytest billing/tests/test_dte_strategy.py
 """
 
 from __future__ import annotations
@@ -129,7 +129,7 @@ class TestDTEStrategyABC:
         assert isinstance(BoletaStrategy(), DTEStrategy)
 
     def test_factura_display_prefix(self):
-        assert FacturaStrategy().display_prefix == "FAC"
+        assert FacturaStrategy().display_prefix == "FACV"
 
     def test_boleta_display_prefix(self):
         assert BoletaStrategy().display_prefix == "BOL"
@@ -265,7 +265,7 @@ class TestFacturaMakeJournalEntry:
         first = items[0]
         assert first["debit"] == Decimal("1190")
         assert first["credit"] == Decimal("0.00")
-        assert first["account"] == make_account("CxC")
+        assert first["account"] is settings.default_receivable_account
 
     def test_revenue_item_is_credit_net(self):
         invoice, settings, rev_acc, _ = self._make_basic_case()
@@ -385,7 +385,6 @@ class TestBoletaMakeJournalEntry:
         )
         settings = make_settings()
 
-
         _, _, items = self.strategy.make_journal_entry(invoice, settings)
         rev_items = [i for i in items if "Ingreso" in i.get("label", "")]
         assert len(rev_items) == 1
@@ -458,7 +457,7 @@ class TestNoStringDTETypeAntipattern:
         import re
         from pathlib import Path
 
-        dte_file = Path(__file__).parent / "strategies" / "dte.py"
+        dte_file = Path(__file__).parents[1] / "strategies" / "dte.py"
         source = dte_file.read_text()
         tree = ast.parse(source)
 

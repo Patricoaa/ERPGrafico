@@ -7,9 +7,7 @@ Verifica que:
 
 Diseño: Tests unitarios con Django TestCase. No requieren datos de producción.
 Se puede correr con:
-    pytest backend/core/tests_t14_timestamped.py -v
-    o bien:
-    python manage.py test core.tests_t14_timestamped
+    pytest core/tests/test_timestamped.py -v
 """
 
 from django.test import TestCase

@@ -8,8 +8,8 @@ Acceptance criteria de T-16:
     [x] GrossFirstTotals y NetFirstTotals implementan toda la lógica actual.
     [x] Tests con casos: descuento por línea, descuento total, IVA exento, redondeo.
 
-Estos tests son unitarios puros — NO requieren DB (las instancias de documento
-son mocks simples). Corren con: pytest backend/core/tests_t16_totals_strategy.py
+Los documentos son mocks simples; la base de datos hace falta solo porque la tasa de IVA
+se lee de AccountingSettings. Corren con: pytest core/tests/test_totals_strategy.py
 """
 
 from __future__ import annotations
@@ -20,6 +20,8 @@ from unittest.mock import MagicMock
 import pytest
 
 from core.strategies.totals import GrossFirstTotals, NetFirstTotals, TotalsStrategy
+
+pytestmark = pytest.mark.django_db
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -336,7 +338,7 @@ class TestNoClassNameAntipattern:
         import re
         from pathlib import Path
 
-        strategy_file = Path(__file__).parent / "strategies" / "totals.py"
+        strategy_file = Path(__file__).parents[1] / "strategies" / "totals.py"
         source = strategy_file.read_text()
         tree = ast.parse(source)
 

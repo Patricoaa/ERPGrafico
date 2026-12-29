@@ -61,7 +61,7 @@ it('shows empty state when no orders', () => {
 
 ### Coverage thresholds
 
-- Global: objetivo de 70% lines, 60% branches. El mínimo que hace cumplir el CI es el real (22% lines, 14% branches, `vitest.config.ts`) y solo debe subir.
+- Global: objetivo de 70% lines, 60% branches. El mínimo que hace cumplir el CI es el real (50% lines, 40% branches, `vitest.config.ts`) y solo debe subir.
 - Shared components: 90% lines.
 - Hooks: 85% lines.
 - Enforced in CI.

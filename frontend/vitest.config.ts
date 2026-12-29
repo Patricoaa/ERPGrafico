@@ -17,8 +17,8 @@ export default defineConfig({
       exclude: ['**/*.test.*', '**/*.spec.*', 'node_modules', '.next'],
       // Ratchet: current floor, raise it as coverage grows. Target in docs/40-quality/testing.md.
       thresholds: {
-        lines: 22,
-        branches: 14
+        lines: 50,
+        branches: 40
       },
       reporter: ['text', 'lcov']
     },
