@@ -32,6 +32,7 @@ import { DocumentRelationsTab, useDocumentOutput, useDocumentRelations, relation
 import { useWorkOrderMutations, productionApi } from '../hooks'
 import { completeTask } from '@/features/workflow'
 
+import { AnnulWorkOrderModal } from './AnnulWorkOrderModal'
 import { WizardProcessSidebar } from './WizardProcessSidebar'
 import { WizardStageActions } from './WizardStageActions'
 import { MobileStageDrawer } from './MobileStageDrawer'
@@ -630,12 +631,7 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
   }
 
   // Errors are shown by the mutations themselves; the handlers only keep the modal open.
-  const handleAnnul = async (reason?: string) => {
-    try {
-      await mutations.annul(reason ?? '')
-      setIsAnnulModalOpen(false)
-    } catch { /* shown by the mutation */ }
-  }
+  const handleAnnul = (reason: string) => mutations.annul(reason)
 
   const handleDuplicate = async () => {
     try {
@@ -1106,30 +1102,11 @@ function WorkOrderWizardContent({ mode, open, onOpenChange, onSuccess, onCreated
       </BaseModal>
 
       {/* Confirm modals */}
-      <ActionConfirmModal
-        open={isAnnulModalOpen}
-        onOpenChange={setIsAnnulModalOpen}
-        title={`Anular ${getDomainConceptTitle('ot')}`}
-        variant="warning"
+      <AnnulWorkOrderModal
+        orderId={isAnnulModalOpen && order ? order.id : null}
+        onClose={() => setIsAnnulModalOpen(false)}
         onConfirm={handleAnnul}
-        confirmText={`Anular ${getDomainConceptCode('ot')}`}
-        requireReason
-        reasonLabel="Motivo de anulación"
-        reasonPlaceholder="Explique por qué se anula esta OT..."
-        description={
-          <div className="space-y-3">
-            <p>¿Está seguro de que desea <strong>ANULAR</strong> esta {getDomainConceptTitle('ot')}?</p>
-            <Banner tone="warning" live="none">
-              <ul className="list-disc pl-4 space-y-1">
-                <li>Se anularán las Órdenes de Compra vinculadas que aún no se hayan recibido.</li>
-                <li>Las aprobaciones pendientes de la OT se cancelarán.</li>
-                <li>La OT quedará en estado ANULADA y no podrá procesarse más.</li>
-              </ul>
-            </Banner>
-          </div>
-        }
       />
-
 
       <ActionConfirmModal
         open={isDuplicateModalOpen}

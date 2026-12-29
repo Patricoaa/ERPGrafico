@@ -1,6 +1,7 @@
 export { WorkOrderWizard } from './components/WorkOrderWizard'
 export { WorkOrderKanban } from './components/WorkOrderKanban'
 export { WorkOrdersClientView } from './components/WorkOrdersClientView'
+export { AnnulWorkOrderModal } from './components/AnnulWorkOrderModal'
 export { WorkOrderTimeline } from './components/WorkOrderTimeline'
 export { ProductionMetricsCard } from './components/ProductionMetricsCard'
 export { ProductionStepsSidebar } from './components/ProductionStepsSidebar'

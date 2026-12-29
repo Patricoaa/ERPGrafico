@@ -4,6 +4,7 @@ from decimal import Decimal
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from core.prefix_registry import EntityPrefix
@@ -638,17 +639,65 @@ class WorkOrderService:
         return Warehouse.objects.order_by("pk").first()
 
     @staticmethod
+    def annul_blocked_reason(work_order) -> str | None:
+        """Por qué no se puede anular la OT, o None. La usan la vista previa y la anulación."""
+        if work_order.status == WorkOrder.Status.CANCELLED:
+            return "La OT ya está anulada."
+        if work_order.status == WorkOrder.Status.FINISHED:
+            return "No se puede anular una OT finalizada."
+        if not work_order.is_cancellable:
+            limit = WorkOrder.Stage(work_order.cancellation_limit_stage).label
+            return (
+                f"No se puede anular: la OT está en {work_order.get_current_stage_display()} "
+                f"y solo se puede anular hasta {limit}."
+            )
+        if work_order.consumptions.exists():
+            return (
+                "No se puede anular: ya hay consumos de materiales registrados. "
+                "Reviértalos antes de anular la OT."
+            )
+        locked = [
+            po.display_id
+            for po in work_order.purchase_orders.exclude(status=PurchaseOrder.Status.CANCELLED)
+            if WorkOrderService._purchase_order_is_locked(po)
+        ]
+        if locked:
+            return (
+                f"No se puede anular: {', '.join(locked)} tiene documentos que impiden cancelarla "
+                "(recepción, factura o pago contabilizado). "
+                "Resuélvalos primero en la orden de compra."
+            )
+        return None
+
+    @staticmethod
+    def _purchase_order_is_locked(order) -> bool:
+        """Si `PurchasingService.cancel_purchase_order` rechazaría cancelar la OC."""
+        if order.status not in (PurchaseOrder.Status.DRAFT, PurchaseOrder.Status.CONFIRMED):
+            return True
+        received = order.receipts.filter(status="CONFIRMED").exists()
+        if order.status == PurchaseOrder.Status.DRAFT:
+            return (
+                received
+                or order.payments.filter(
+                    Q(status="POSTED") | Q(journal_entry__status="POSTED")
+                ).exists()
+            )
+        issued = order.invoices.exclude(status__in=["DRAFT", "CANCELLED"])
+        return issued.exists() and (
+            received
+            or issued.exclude(status="POSTED").exists()
+            or issued.filter(payments__journal_entry__status="POSTED").exists()
+        )
+
+    @staticmethod
     def get_annul_impact(work_order):
         affected_pos = [
             {"id": po.id, "display_id": po.display_id, "status": po.status}
             for po in work_order.purchase_orders.exclude(status=PurchaseOrder.Status.CANCELLED)
         ]
         open_tasks_count = work_order.tasks.filter(status__in=["PENDING", "IN_PROGRESS"]).count()
-        has_consumptions = work_order.consumptions.exists()
         return {
-            "is_cancellable": work_order.is_cancellable,
-            "cancellation_limit_stage": work_order.cancellation_limit_stage,
-            "has_consumptions": has_consumptions,
+            "blocked_reason": WorkOrderService.annul_blocked_reason(work_order),
             "purchase_orders_affected": affected_pos,
             "open_tasks_count": open_tasks_count,
         }
@@ -667,51 +716,20 @@ class WorkOrderService:
         if work_order.status == WorkOrder.Status.CANCELLED:
             return work_order
 
-        # VALIDATION 0: Estado terminal explícito — FINISHED no es anulable
-        if work_order.status == WorkOrder.Status.FINISHED:
-            raise ValidationError(
-                "No se puede anular una OT finalizada. FINISHED es un estado terminal."
-            )
+        blocked_reason = WorkOrderService.annul_blocked_reason(work_order)
+        if blocked_reason:
+            raise ValidationError(blocked_reason)
 
-        # VALIDATION 2: Dynamic Production Stage Limit (Printing/Prepress/Approval)
-        limit_stage = work_order.cancellation_limit_stage
-        if not work_order.is_cancellable:
-            limit_display = WorkOrder.Stage(limit_stage).label
-            raise ValidationError(
-                f"❌ No se puede anular: la OT ya superó la etapa límite permitida ({limit_display}).\n"
-                f"📍 Etapa actual: {work_order.get_current_stage_display()}\n"
-                f"⚠️ El proceso de producción ya ha avanzado más allá de lo reversible.\n"
-                f"💡 Si necesita anular, considere revertir los consumos manualmente si aplica."
-            )
-
-        # VALIDATION 3: Consumos ya registrados en sistema (Safety check)
-        if ProductionConsumption.objects.filter(work_order=work_order).exists():
-            raise ValidationError(
-                "❌ No se puede anular: ya existen consumos de materiales registrados en el sistema.\n"
-                "⚠️ Debe revertir los consumos manualmente antes de anular la OT.\n"
-            )
-
-        # VALIDATION 4: Guard para OCs con estado fuera del ciclo esperado (future-proof)
         from purchasing.services import PurchasingService
-
-        non_cancellable_pos = work_order.purchase_orders.exclude(
-            status__in=[
-                PurchaseOrder.Status.DRAFT,
-                PurchaseOrder.Status.CONFIRMED,
-                PurchaseOrder.Status.CANCELLED,
-            ]
-        )
-        if non_cancellable_pos.exists():
-            ids = ", ".join(po.display_id for po in non_cancellable_pos)
-            raise ValidationError(
-                f"No se puede anular: existen OC vinculadas que no pueden cancelarse ({ids})."
-            )
 
         # 2. Cancel Linked Purchase Orders via service (cascades invoices,
         # payments, receipts and JE cleanup; reversals if PO is CONFIRMED)
         for po in work_order.purchase_orders.all():
             if po.status in [PurchaseOrder.Status.DRAFT, PurchaseOrder.Status.CONFIRMED]:
-                PurchasingService.cancel_purchase_order(po)
+                # El motivo es obligatorio para una OC confirmada.
+                PurchasingService.cancel_purchase_order(
+                    po, user=user, reason=notes or f"Anulación de {work_order.display_id}"
+                )
                 po.notes += (
                     f"\nAnulado por anulación de {EntityPrefix.WORK_ORDER}-{work_order.number}"
                 )

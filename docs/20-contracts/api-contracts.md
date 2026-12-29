@@ -950,6 +950,7 @@ POST   /api/production/orders/create_manual/    create manual (detail=False)
 POST   /api/production/orders/{id}/transition/  action — transición de etapa (body: to_stage, comment?)
 POST   /api/production/orders/{id}/advance/     no existe — usar transition
 POST   /api/production/orders/{id}/annul/       action — anular
+GET    /api/production/orders/{id}/annul_impact/   qué afecta anular: `blocked_reason` (null si se puede), `purchase_orders_affected`, `open_tasks_count`
 POST   /api/production/orders/{id}/rectify/     action — rectificar
 POST   /api/production/orders/{id}/duplicate/   action — duplicar
 PATCH  /api/production/orders/{id}/update_section/   action — actualizar sección

@@ -9,6 +9,7 @@ import { getDomainConceptTitle, getDomainConceptCode } from '@/lib/entity-regist
 import { workOrderActions, type WorkOrderActionsCtx } from '../workOrderActions'
 
 import { useViewMode } from "@/hooks/useViewMode"
+import { AnnulWorkOrderModal } from "./AnnulWorkOrderModal"
 import { WorkOrderWizard } from "./WorkOrderWizard"
 import { WorkOrderKanban } from "./WorkOrderKanban"
 import { WorkOrderTimeline } from "./WorkOrderTimeline"
@@ -83,14 +84,10 @@ export function WorkOrdersClientView() {
         router.replace(`${pathname}?${params.toString()}`, { scroll: false })
     }, [router, pathname, searchParams])
 
-    const [annulOpen, setAnnulOpen] = useState(false)
     const [annulTargetId, setAnnulTargetId] = useState<number | null>(null)
     const duplicateConfirm = useConfirmAction<number>(async (id) => { await duplicateOrder({ id }) })
 
-    const handleCancel = useCallback((id: number) => {
-        setAnnulTargetId(id)
-        setAnnulOpen(true)
-    }, [])
+    const handleCancel = useCallback((id: number) => setAnnulTargetId(id), [])
     const handleDuplicate = useCallback((id: number) => duplicateConfirm.requestConfirm(id), [duplicateConfirm])
 
     const workOrderActionsCtx: WorkOrderActionsCtx = {
@@ -175,18 +172,12 @@ export function WorkOrdersClientView() {
                 </FadeIn>
             </div>
 
-            <ActionConfirmModal
-                open={annulOpen}
-                onOpenChange={(open) => { if (!open) { setAnnulOpen(false); setAnnulTargetId(null) } }}
+            <AnnulWorkOrderModal
+                orderId={annulTargetId}
+                onClose={() => setAnnulTargetId(null)}
                 onConfirm={async (reason) => {
-                    if (annulTargetId !== null) await annulOrder({ id: annulTargetId, notes: reason ?? '' })
+                    if (annulTargetId !== null) await annulOrder({ id: annulTargetId, notes: reason })
                 }}
-                title={`Anular ${getDomainConceptCode('ot')}`}
-                description={`¿Está seguro de que desea ANULAR esta ${getDomainConceptCode('ot')}? Esto detendrá el proceso y liberará reservas.`}
-                variant="destructive"
-                requireReason
-                reasonLabel="Motivo de anulación"
-                reasonPlaceholder="Explique por qué se anula esta OT..."
             />
             <ActionConfirmModal
                 open={duplicateConfirm.isOpen}
