@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.418](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.417...v0.4.418) (2026-12-29)
+
+
+### 🐛 Bug Fixes
+
+* **core:** reconectar las señales de contactos y notificaciones ([d20aa23](https://github.com/Patricoaa/ERPGrafico/commit/d20aa234df3100fe9a1dbaffe95c9def2626b844)), closes [#982](https://github.com/Patricoaa/ERPGrafico/issues/982)
+
+
+### 🧪 Testing
+
+* ejecutar los tests que pytest no recogía y subir la cobertura mínima ([2d4dba6](https://github.com/Patricoaa/ERPGrafico/commit/2d4dba6539ae51081dd12e27fa58bf0a856d6bc8))
+
+
+### 📚 Documentation
+
+* cobertura mínima en objectives.md ([81ef9cc](https://github.com/Patricoaa/ERPGrafico/commit/81ef9cc07d54b51ef25b1407371e139b1403e08b))
+
 ### [0.4.417](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.416...v0.4.417) (2026-12-29)
 
 ### [0.4.416](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.415...v0.4.416) (2026-12-29)
