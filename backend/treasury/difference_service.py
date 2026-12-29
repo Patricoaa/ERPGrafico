@@ -6,8 +6,6 @@ Servicio para manejo automático de diferencias en reconciliación.
 Crea ajustes contables para comisiones, intereses y otros conceptos.
 """
 
-from decimal import Decimal
-from typing import Dict
 
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
@@ -16,7 +14,7 @@ from django.utils.translation import gettext_lazy as _
 from accounting.glosa_builder import GlosaBuilder, Roles
 from accounting.models import AccountingSettings, JournalEntry, JournalItem
 
-from .models import BankStatement, BankStatementLine, ReconciliationMatch
+from .models import BankStatement, ReconciliationMatch
 
 
 class DifferenceService:
@@ -185,38 +183,3 @@ class DifferenceService:
         if difference < 10:
             return DifferenceService.ROUNDING
         return DifferenceService.OTHER
-
-    @staticmethod
-    def calculate_difference(line: BankStatementLine, movement) -> Decimal:
-        line_amount = abs(line.credit - line.debit)
-        payment_amount = abs(movement.amount)
-        return line_amount - payment_amount
-
-    @staticmethod
-    def get_difference_summary(statement_id: int) -> Dict:
-        from .models import BankStatement
-
-        statement = BankStatement.objects.get(id=statement_id)
-        lines_with_diff = statement.lines.filter(reconciliation_status="RECONCILED").exclude(
-            difference_amount=0
-        )
-        total_positive = sum(
-            line.difference_amount for line in lines_with_diff if line.difference_amount > 0
-        )
-        total_negative = sum(
-            abs(line.difference_amount) for line in lines_with_diff if line.difference_amount < 0
-        )
-        by_type = {}
-        for line in lines_with_diff:
-            diff_type = line.difference_reason or "UNKNOWN"
-            if diff_type not in by_type:
-                by_type[diff_type] = {"count": 0, "total": Decimal("0")}
-            by_type[diff_type]["count"] += 1
-            by_type[diff_type]["total"] += abs(line.difference_amount)
-        return {
-            "total_lines_with_difference": lines_with_diff.count(),
-            "total_positive_diff": total_positive,
-            "total_negative_diff": total_negative,
-            "net_difference": total_positive - total_negative,
-            "by_type": by_type,
-        }

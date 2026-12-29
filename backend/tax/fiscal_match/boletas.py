@@ -29,16 +29,6 @@ from treasury.models import TerminalSale
 PairKey = tuple[date, Decimal, int]
 
 
-def months_in_range(start: date, end: date) -> list[tuple[int, int]]:
-    """(año, mes) de cada mes que toca el rango [start, end], ambos inclusive."""
-    months: list[tuple[int, int]] = []
-    year, month = start.year, start.month
-    while (year, month) <= (end.year, end.month):
-        months.append((year, month))
-        year, month = (year + 1, 1) if month == 12 else (year, month + 1)
-    return months
-
-
 def _pair(docs: list[RCVDocument], sales: list[TerminalSale]) -> dict[int, TerminalSale]:
     """doc_id → venta TUU, emparejadas en orden dentro de cada (día local, monto, tipo)."""
     by_key: dict[PairKey, list[TerminalSale]] = defaultdict(list)

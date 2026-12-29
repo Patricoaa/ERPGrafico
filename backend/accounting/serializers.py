@@ -350,11 +350,6 @@ class FiscalYearPreviewAccountSerializer(serializers.Serializer):
     balance = serializers.DecimalField(max_digits=20, decimal_places=0)
 
 
-class FiscalYearPreviewValidationSerializer(serializers.Serializer):
-    passed = serializers.BooleanField()
-    message = serializers.CharField()
-
-
 class FiscalYearPreviewSerializer(serializers.Serializer):
     year = serializers.IntegerField()
     income_accounts = FiscalYearPreviewAccountSerializer(many=True)

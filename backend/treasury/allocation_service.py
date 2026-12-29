@@ -122,31 +122,6 @@ class AllocationService:
         total = sum(Decimal(str(row["amount"])) for row in allocations)
         AllocationService._assert_sum_equals_movement(movement, total)
 
-    @staticmethod
-    def get_allocation_summary(movement_id: int) -> dict:
-        """
-        Returns a summary dict: {total_allocated, movement_amount, remaining, is_complete}.
-        Useful for UI progress indicator.
-        """
-        try:
-            movement = TreasuryMovement.objects.get(id=movement_id)
-        except TreasuryMovement.DoesNotExist as err:
-            raise ValidationError(_("Movimiento no encontrado.")) from err
-
-        from django.db.models import Sum
-
-        total_allocated = PaymentAllocation.objects.filter(
-            treasury_movement_id=movement_id
-        ).aggregate(total=Sum("amount"))["total"] or Decimal("0")
-
-        remaining = movement.amount - total_allocated
-        return {
-            "movement_amount": movement.amount,
-            "total_allocated": total_allocated,
-            "remaining": remaining,
-            "is_complete": remaining == Decimal("0"),
-        }
-
     # ── Private helpers ──────────────────────────────────────────────────────
 
     @staticmethod

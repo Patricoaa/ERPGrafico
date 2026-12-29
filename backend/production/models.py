@@ -609,10 +609,6 @@ class BillOfMaterials(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
-    @property
-    def total_estimated_minutes(self):
-        return self.estimated_prepress_min + self.estimated_press_min + self.estimated_postpress_min
-
     class Meta:
         verbose_name = _("Lista de Materiales (BOM)")
         verbose_name_plural = _("Listas de Materiales (BOMs)")
@@ -640,11 +636,6 @@ class BillOfMaterials(models.Model):
                 self.product.save(update_fields=["has_bom"])
 
         super().save(*args, **kwargs)
-
-    @classmethod
-    def get_active_bom_for_product(cls, product):
-        """Get the active BOM for a product (including variants)."""
-        return cls.objects.filter(product=product, active=True).first()
 
 
 class BillOfMaterialsLine(models.Model):

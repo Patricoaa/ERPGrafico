@@ -163,22 +163,6 @@ class PartnerTransaction(models.Model):
         ]
 
     @property
-    def is_equity_composition(self):
-        """Returns True if this transaction affects the formal company capital structure."""
-        return self.transaction_type in [
-            self.Type.EQUITY_SUBSCRIPTION,
-            self.Type.EQUITY_TRANSFER_IN,
-            self.Type.EQUITY_TRANSFER_OUT,
-            self.Type.EQUITY_REDUCTION,
-            self.Type.REINVESTMENT,
-        ]
-
-    @property
-    def is_provisional_withdrawal(self):
-        """Returns True if this is a provisional withdrawal (advance against future profits)."""
-        return self.transaction_type == self.Type.PROVISIONAL_WITHDRAWAL
-
-    @property
     def signed_amount(self):
         """Returns positive for contributions, negative for withdrawals, 0 for subscriptions."""
         if self.transaction_type == self.Type.EQUITY_SUBSCRIPTION:

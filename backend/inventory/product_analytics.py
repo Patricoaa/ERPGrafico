@@ -147,13 +147,6 @@ class ProductAnalyticsService:
             )
         return Case(*whens, default=Value(PRICE_RANGES[-1][2]), output_field=CharField())
 
-    @staticmethod
-    def _stock_value_expression():
-        return ExpressionWrapper(
-            F("stocks__quantity") * F("cost_price"),
-            output_field=DecimalField(max_digits=14, decimal_places=2),
-        )
-
     # ── Aggregations ────────────────────────────────────────────
 
     @staticmethod

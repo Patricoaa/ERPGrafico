@@ -21,11 +21,6 @@ from core.utils import get_current_date
 from core.validators import validate_file_extension, validate_file_size
 
 
-def get_default_date():
-    """Compatibility wrapper for migrations."""
-    return get_current_date()
-
-
 class ReconciliationMatch(models.Model):
     """Agrupador para conciliaciones N:M"""
 
@@ -859,39 +854,6 @@ class CardPendingCharge(models.Model):
 
 class TreasuryAccountManager(models.Manager):
     """Custom manager with query helpers for filtering by payment methods."""
-
-    def with_payment_methods(self):
-        """
-        Retorna solo cuentas que tengan al menos un método de pago habilitado.
-        Útil para flujos generales (HUB, Compras) donde se filtran todas las cuentas.
-
-        Returns:
-            QuerySet: Cuentas con al menos un método habilitado
-        """
-        return self.filter(
-            models.Q(allows_cash=True) | models.Q(allows_card=True) | models.Q(allows_transfer=True)
-        )
-
-    def for_payment_method(self, payment_method):
-        """
-        Retorna cuentas compatibles con un método específico.
-
-        Args:
-            payment_method (str): Método de pago ('CASH', 'CARD', 'TRANSFER')
-
-        Returns:
-            QuerySet: Cuentas que soportan el método especificado
-        """
-        lookup = {
-            "CASH": "allows_cash",
-            "CARD": "allows_card",
-            "TRANSFER": "allows_transfer",
-        }
-        filter_key = lookup.get(payment_method)
-        if not filter_key:
-            return self.none()
-
-        return self.filter(**{filter_key: True})
 
 
 class TreasuryAccount(models.Model):

@@ -295,31 +295,3 @@ class BaseParser(ABC):
                 return f"{rut[:-1]}-{rut[-1]}"
 
         return None
-
-    def validate_balance_consistency(self, lines: List[Dict], opening_balance: Decimal) -> bool:
-        """
-        Valida que los balances sean consistentes.
-
-        Verifica que cada línea tenga:
-        balance_anterior + (credit - debit) = balance_nuevo
-
-        Args:
-            lines: Lista de líneas del cartola
-            opening_balance: Balance de apertura
-
-        Returns:
-            True si los balances son consistentes
-        """
-        current_balance = opening_balance
-
-        for line in lines:
-            expected_balance = current_balance + line.get("credit", 0) - line.get("debit", 0)
-            actual_balance = line.get("balance", 0)
-
-            # Tolerancia de 0.01 para redondeos
-            if abs(expected_balance - actual_balance) > Decimal("0.01"):
-                return False
-
-            current_balance = actual_balance
-
-        return True

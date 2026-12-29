@@ -9,10 +9,8 @@ so permission filtering happens server-side.
 from __future__ import annotations
 
 import logging
-import operator
 import re
 from dataclasses import dataclass, field
-from functools import reduce
 from typing import Any, ClassVar
 
 from django.db import connection as _db_connection
@@ -90,7 +88,6 @@ class _DotAccessor:
 
 class UniversalRegistry:
     _entities: ClassVar[dict[str, SearchableEntity]] = {}
-    _TAX_INDICATORS: ClassVar[tuple[str, ...]] = ("tax_id", "rut", "identification")
 
     @classmethod
     def register(cls, entity: SearchableEntity) -> None:
@@ -325,94 +322,6 @@ class UniversalRegistry:
                         break
 
         return final_results
-
-    @classmethod
-    def _build_fts_query(cls, entity: SearchableEntity, query: str) -> models.QuerySet[Any]:
-        has_tax_field = any(
-            any(t in f.lower() for t in cls._TAX_INDICATORS) for f in entity.search_fields
-        )
-
-        if has_tax_field or not _is_postgres():
-            q_filter = cls._build_icontains_filter(query, entity.search_fields)
-            if q_filter is None:
-                return entity.model.objects.none()
-            return entity.model.objects.filter(q_filter, **entity.extra_filters)
-
-        from django.contrib.postgres.search import SearchQuery, SearchVector
-
-        # Exclude integer PK and FK traversal fields (SearchVector only accepts direct columns)
-        fts_fields = [f for f in entity.search_fields if f != "id" and "__" not in f]
-        fk_fields = tuple(f for f in entity.search_fields if "__" in f)
-
-        if not fts_fields:
-            # All fields are FK traversal → icontains handles them via JOIN
-            q_filter = cls._build_icontains_filter(query, entity.search_fields)
-            if q_filter is None:
-                return entity.model.objects.none()
-            return entity.model.objects.filter(q_filter, **entity.extra_filters)
-
-        sv = SearchVector(*fts_fields, config="spanish")
-        # 'plain' search_type: each word required (AND semantics, matches current multi-word logic)
-        sq = SearchQuery(query, config="spanish", search_type="plain")
-
-        if fk_fields:
-            # Combined: FTS on direct fields OR icontains on FK fields (single SQL query)
-            q_fk = cls._build_icontains_filter(query, fk_fields)
-            fts_q = Q(_fts=sq)
-            combined = (fts_q | q_fk) if q_fk else fts_q
-            return entity.model.objects.annotate(_fts=sv).filter(combined, **entity.extra_filters)
-
-        return entity.model.objects.annotate(_fts=sv).filter(_fts=sq, **entity.extra_filters)
-
-    @staticmethod
-    def _build_icontains_filter(query: str, search_fields: tuple[str, ...]) -> Q | None:
-        if not search_fields:
-            return None
-
-        # 1. Split query into words to support multi-term search (AND logic between words)
-        # Example: "Juan 1025" will find documents where "Juan" matches something AND "1025" matches something
-        words = [w for w in query.split() if len(w) > 1]
-        if not words:
-            # Fallback for single characters or empty strings
-            words = [query] if query else []
-            if not words:
-                return None
-
-        word_clauses = []
-        for word in words:
-            # For each word, it must match at least ONE of the search fields (OR logic between fields)
-            field_clauses = []
-
-            # Normalization for RUTs/Codes for this specific word
-            clean_word = re.sub(r"[.\-]", "", word)
-
-            for search_field in search_fields:
-                # 1. Standard search
-                field_clauses.append(Q(**{f"{search_field}__icontains": word}))
-
-                # 2. Enhanced Tax/RUT/Code matching
-                is_tax_field = any(
-                    term in search_field.lower()
-                    for term in ["tax_id", "rut", "identification", "code"]
-                )
-                if is_tax_field:
-                    # Case A: User typed symbols (88.222), search also without them
-                    if clean_word != word:
-                        field_clauses.append(Q(**{f"{search_field}__icontains": clean_word}))
-
-                    # Case B: User typed clean (88222), match formatted (88.222.333-k)
-                    # We use a regex to allow dots/dashes between characters
-                    if word.isalnum() and len(word) >= 3 and _is_postgres():
-                        # Pattern: 8[.-]?8[.-]?2...
-                        regex_pattern = "[.-]?".join(list(word))
-                        field_clauses.append(Q(**{f"{search_field}__iregex": regex_pattern}))
-
-            # Combine field clauses with OR for this specific word
-            word_clauses.append(reduce(operator.or_, field_clauses))
-
-        # 2. Combine all word clauses with AND
-        # This means all words typed by the user must be present in the record
-        return reduce(operator.and_, word_clauses)
 
     @classmethod
     def update_index(cls, instance: models.Model) -> None:

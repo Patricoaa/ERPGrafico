@@ -140,34 +140,6 @@ def _make_aggregator(by_id, children, leaf_balances, category_resolve=None):
 
 class FinanceService:
     @staticmethod
-    def _get_account_balance(account, start_date=None, end_date=None):
-        """
-        Calculates the balance of an account for a given period or point in time.
-        For Balance Sheet accounts (ASSET, LIABILITY, EQUITY), we usually want the accumulated balance up to end_date.
-        For P&L accounts (INCOME, EXPENSE), we want the movement between start_date and end_date.
-        """
-        filters = Q(entry__status__in=JournalEntry.balance_affecting_statuses())
-
-        if end_date:
-            filters &= Q(entry__date__lte=end_date)
-
-        if start_date and account.account_type in [AccountType.INCOME, AccountType.EXPENSE]:
-            filters &= Q(entry__date__gte=start_date)
-
-        qs = JournalItem.objects.filter(account=account).filter(filters)
-
-        result = qs.aggregate(debit=Sum("debit"), credit=Sum("credit"))
-
-        debit = result["debit"] or Decimal("0.00")
-        credit = result["credit"] or Decimal("0.00")
-
-        # Determine sign based on account type
-        if account.account_type in [AccountType.ASSET, AccountType.EXPENSE]:
-            return debit - credit
-        else:
-            return credit - debit
-
-    @staticmethod
     def _resolve_category(account, report_type, fiscal_year_id=None):
         """Resuelve la categoría de reporte para una cuenta.
 

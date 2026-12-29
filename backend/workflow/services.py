@@ -807,39 +807,6 @@ class WorkflowService:
             )
 
     @staticmethod
-    def auto_complete_approval_tasks(content_object, user):
-        """
-        Auto-completes all pending approval tasks for a given object.
-        Called during state transitions (e.g., WorkOrder advances to next stage).
-
-        Args:
-            content_object: The object (WorkOrder, SaleOrder, etc.) being transitioned
-            user: The user performing the transition (for audit trail)
-        """
-        from django.contrib.contenttypes.models import ContentType
-        from django.utils import timezone
-
-        content_type = ContentType.objects.get_for_model(content_object)
-
-        # Find all pending approval tasks for this object
-        pending_approvals = Task.objects.filter(
-            content_type=content_type,
-            object_id=content_object.pk,
-            category=Task.Category.APPROVAL,
-            status=Task.Status.PENDING,
-        )
-
-        for task in pending_approvals:
-            task.status = Task.Status.COMPLETED
-            task.completed_at = timezone.now()
-            task.completed_by = user
-            task.save()
-
-            # Notify the assignee (if any) that the task was completed
-            # Notifications disabled to focus only on credit approvals and subscription OCS
-            pass
-
-    @staticmethod
     def stage_task_type(stage):
         """Approval task type of a work-order stage (MATERIAL_APPROVAL's type has no suffix)."""
         stage = str(stage)

@@ -172,13 +172,3 @@ def test_payment_matches_account_sense_helper_exists():
     assert callable(getattr(MatchingService, "_payment_matches_account_sense", None)), (
         "S2.1: helper not found"
     )
-
-
-def test_batch_prefetch_pattern_exists():
-    """S2.1: auto_match_statement trae los candidatos una sola vez (all_candidates en RAM)
-    y los filtra con el helper, en vez de consultar por cada línea."""
-    from treasury.matching_service import MatchingService
-
-    src = _source(MatchingService.auto_match_statement)
-    assert "all_candidates" in src, "S2.1: all_candidates batch pattern not found"
-    assert "_payment_matches_account_sense" in src, "S2.1: candidates not filtered in memory"

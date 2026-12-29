@@ -115,10 +115,6 @@ class DocumentService(ABC):
         """Hook opcional para documentos auxiliares (OTs de producción)."""
         pass
 
-    def get_metadata(self) -> dict:
-        """Override opcional para extender el schema (ver P-06)."""
-        return {}
-
 
 class DocumentRegistry:
     _services: ClassVar[dict[str, type[DocumentService]]] = {}
@@ -136,12 +132,5 @@ class DocumentRegistry:
         label = instance._meta.label_lower
         try:
             return cls._services[label]()
-        except KeyError as err:
-            raise NotImplementedError(f"No DocumentService registered for {label}") from err
-
-    @classmethod
-    def for_label(cls, label: str) -> DocumentService:
-        try:
-            return cls._services[label.lower()]()
         except KeyError as err:
             raise NotImplementedError(f"No DocumentService registered for {label}") from err

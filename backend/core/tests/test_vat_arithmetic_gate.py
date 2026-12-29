@@ -28,7 +28,6 @@ FRONTEND_TEST_MARKERS = (".test.", ".stories.", "/__tests__/")
 
 # ruta relativa a la raíz del repo -> motivo
 ALLOWED = {
-    "backend/treasury/card_transaction_service.py": "IVA sobre comisión, no es precio de venta",
     "frontend/hooks/useVatRate.ts": "único valor de respaldo de la tasa mientras carga la configuración",
     "frontend/features/purchasing/components/checkout/PurchaseOrderSummaryCard.tsx": (
         "total de documento: delega en PricingUtils (vat.ts) con la tasa explícita"
