@@ -695,18 +695,6 @@ class PricingService:
     NoBasePrice = NoBasePrice
 
     @staticmethod
-    def get_product_price(
-        product: Product, quantity: Decimal, date=None, uom: UoM = None
-    ) -> Decimal | None:
-        """Precio bruto para la cantidad, fecha y unidad; None si la base es OPEN.
-
-        Lanza `NoBasePrice` si el producto no tiene base.
-        """
-        return PricingService.resolve_product_price(
-            product, quantity, date=date, uom=uom
-        ).price_gross
-
-    @staticmethod
     def resolve_product_price(
         product: Product, quantity: Decimal, date=None, uom: UoM = None
     ) -> PriceResolution:

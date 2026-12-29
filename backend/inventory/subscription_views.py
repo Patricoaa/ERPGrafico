@@ -1,4 +1,3 @@
-from django.db import transaction
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -29,7 +28,6 @@ class SubscriptionViewSet(
         "cancel": "inventory.cancel_subscription",
         "pause": "inventory.change_subscription",
         "resume": "inventory.change_subscription",
-        "trigger_inspection": "inventory.change_subscription",
     }
 
     def get_queryset(self):
@@ -73,14 +71,6 @@ class SubscriptionViewSet(
     @action(detail=False, methods=["get"])
     def stats(self, request):
         return Response(SubscriptionSelector.get_stats())
-
-    @action(detail=False, methods=["post"])
-    def trigger_inspection(self, request):
-        """Encola la generación diaria de OC de contratos (asíncrona)."""
-        from purchasing.tasks import generate_subscription_orders
-
-        transaction.on_commit(lambda: generate_subscription_orders.delay())
-        return Response({"message": "Inspección de suscripciones encolada (ejecución asíncrona)."})
 
     @action(detail=True, methods=["get"])
     def history(self, request, pk=None):

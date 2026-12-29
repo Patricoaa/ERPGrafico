@@ -1444,22 +1444,6 @@ class TreasuryDashboardViewSet(viewsets.ViewSet):
 
         return Response(TreasuryDashboardSelector.list_dashboard_accounts())
 
-    @action(detail=False, methods=["get"])
-    def future_maturities(self, request):
-        """
-        Vencimientos futuros para proyección de flujo de caja (F5.3).
-        Query params: days_ahead (default 90), treasury_account (optional).
-        """
-        from .selectors import TreasuryDashboardSelector
-
-        days = int(request.query_params.get("days_ahead", 90))
-        treasury_account_id = request.query_params.get("treasury_account")
-
-        data = TreasuryDashboardSelector.get_future_maturities(
-            days=days, treasury_account_id=treasury_account_id
-        )
-        return Response(data)
-
     def list(self, request):
         from datetime import date as _date
 

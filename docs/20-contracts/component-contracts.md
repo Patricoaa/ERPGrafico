@@ -329,17 +329,6 @@ Contenedor estándar del área de página de cada módulo (ADR-0183). Aplica `fl
 | `tabs` | `ReactNode` | ❌ |
 | `backHref` | `string` | ❌ |
 
-### PageTabs 🟢
-
-Industrial underline navigation tabs with optional subtab dropdowns.
-
-```tsx
-<PageTabs tabs={[{ value: 'orders', label: 'Órdenes', iconName: 'ClipboardList', href: '/sales' }]}
-  activeValue="orders" />
-```
-
-Tab config: `{ value, label, iconName, href, subTabs? }`. Props: `tabs` (✅), `activeValue` (✅), `subActiveValue?`, `variant?: 'default' | 'minimal'`, `configHref?`.
-
 ### TabBar 🟢
 
 Pestañas con estética "carpetas troqueladas" para formularios complejos.
@@ -454,7 +443,6 @@ Props: `onClick` (✅), `label?` (default `'Cerrar'`), `showTooltip?`, `tooltipT
 
 - Nuevo badge component en lugar de `StatusBadge` (estados) o `Chip` (labels/tags).
 - `<Badge className="text-[8px] ...">` inline — usar `<Chip size="xs">`.
-- Import directo de `@/components/ui/badge` en features — usar `Badge`/`Chip`/`StatusBadge` desde `@/components/shared`.
 - Raw Tailwind color classes en cualquier shared component.
 - Modificar `/components/ui/` (Shadcn base).
 - `.toLocaleString()` para montos — usar `MoneyDisplay`.
