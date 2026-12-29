@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.412](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.411...v0.4.412) (2026-12-29)
+
+
+### 🐛 Bug Fixes
+
+* **notas:** mover cada línea de la nota cuando el producto se repite ([abc4bd3](https://github.com/Patricoaa/ERPGrafico/commit/abc4bd31b3a14f9ee10bbb5ff72897ee6f4fd27a)), closes [#968](https://github.com/Patricoaa/ERPGrafico/issues/968)
+
 ### [0.4.411](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.410...v0.4.411) (2026-12-29)
 
 
