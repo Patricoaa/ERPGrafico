@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.410](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.409...v0.4.410) (2026-12-29)
+
+
+### ✨ Features
+
+* **cuadre:** la ficha del cuadre usa paneles de mesa ([3ca45b1](https://github.com/Patricoaa/ERPGrafico/commit/3ca45b17c5a5de8218517275d972fc9eb609b7b9))
+
+
+### 💅 Styling
+
+* **cuadre:** acorta una línea de la prueba ([e1d5d28](https://github.com/Patricoaa/ERPGrafico/commit/e1d5d28627dcbe8e746ad3ba539400df9a99b5da))
+* **cuadre:** formato de Ruff ([a25b39b](https://github.com/Patricoaa/ERPGrafico/commit/a25b39b9c65fffa67984e1953117f553107d710d))
+
 ### [0.4.409](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.408...v0.4.409) (2026-12-29)
 
 
