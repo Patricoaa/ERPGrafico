@@ -80,4 +80,5 @@ class ContactsConfig(AppConfig):
             )
         )
 
-        # Conectar los signals de contacts
+        # Conecta los signals de contacts al importarlos.
+        import contacts.signals  # noqa: F401

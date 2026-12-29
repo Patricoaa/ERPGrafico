@@ -187,7 +187,6 @@ _MODULE_REPORTS = {
     "inventory": ["stock_report", "insights"],
     "contacts": ["credit_portfolio", "insights"],
     "treasury": ["recon_dashboard", "recon_pending", "recon_history", "pos_summary"],
-    "finances": ["balance_sheet", "income_statement", "cash_flow", "analysis", "bi_analytics"],
 }
 
 
