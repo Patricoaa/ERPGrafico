@@ -32,6 +32,12 @@ describe('parseSalesNoteSource', () => {
         expect(doc.lines[0]).toMatchObject({ originalQuantity: 3, noteUnitPrice: 1000, taxAmountPerUnit: 190, createsStockMove: true })
     })
 
+    it('conserva la unidad de la línea (#972)', () => {
+        const [line] = rawInvoice.lines
+        const doc = parseSalesNoteSource({ ...rawInvoice, lines: [{ ...line, uom: 4, uom_name: 'Caja 10' }] })
+        expect(doc.lines[0]).toMatchObject({ uomId: 4, uomName: 'Caja 10' })
+    })
+
     it('respeta tax_rate 0 y solo habilita movimiento de stock para fabricables con control de stock', () => {
         const doc = parseSalesNoteSource(rawInvoice)
         expect(doc.lines[1]).toMatchObject({ taxAmountPerUnit: 0, createsStockMove: false })

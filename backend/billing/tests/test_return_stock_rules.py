@@ -27,6 +27,7 @@ from inventory.models import (
 )
 from inventory.services import StockService
 from production.models import BillOfMaterials, BillOfMaterialsLine
+from purchasing.models import PurchaseLine, PurchaseOrder, PurchaseReturn
 from sales.models import SaleLine, SaleOrder, SaleReturn
 from sales.return_services import ReturnService
 
@@ -632,3 +633,144 @@ def test_hub_return_of_a_credit_note_uses_the_note_price_and_splits_the_returned
     assert [(line.quantity, line.unit_price) for line in lines] == [(1, 1000), (3, 700)]
     rows = InvoiceSelectorExt.get_lines(note)
     assert [row["quantity_delivered"] for row in rows] == [2, 2], "4 devueltas en total, no 4 y 4"
+
+
+# ── Notas sobre líneas en otra unidad que la base (#972) ─────────────────────
+
+
+@pytest.fixture
+def boxed(repeated):
+    """La primera línea vende 3 cajas de 10 a $10.000 la caja (costo base $500 la unidad)."""
+    product, line = repeated["product"], repeated["first"]
+    box = UoM.objects.create(
+        name="Caja 10", ratio=10, category=product.uom.category, uom_type=UoM.Type.BIGGER
+    )
+    SaleLine.objects.filter(pk=line.pk).update(uom=box)
+    line.refresh_from_db()
+    return {**repeated, "box": box, "unit": product.uom}
+
+
+def _boxed_note(boxed, note_type, quantity, *, moved=None, uom=None, folio="N-972"):
+    line = boxed["first"]
+    row = {"product_id": boxed["product"].id, "line_id": line.id}
+    return NoteCheckoutService._process_full_checkout_internal(
+        original_invoice_id=boxed["invoice"].id,
+        note_type=note_type,
+        selected_items=[{**row, "quantity": quantity, "unit_price": 10000}],
+        logistics_data={
+            "warehouse_id": boxed["wh"].id,
+            "date": "2026-12-01",
+            "delivery_type": "IMMEDIATE" if moved is None else "PARTIAL",
+            "line_data": [{**row, "quantity": moved, "uom_id": uom and uom.pk}] if moved else [],
+        },
+        registration_data={"document_number": folio, "is_pending": True},
+        reason="En cajas",
+    )
+
+
+def _moved(document):
+    return [(move.quantity, move.unit_cost) for move in StockMove.for_document(document)]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("moved", [None, 2])
+def test_credit_note_returns_the_boxes_in_base_units(boxed, moved):
+    note = _boxed_note(boxed, Invoice.DTEType.NOTA_CREDITO, 2, moved=moved).invoice
+
+    doc = SaleReturn.objects.get(credit_note=note)
+    assert _moved(doc) == [(20, 500)]
+    assert sum(item.debit for item in doc.journal_entry.items.all()) == 10000
+    line = doc.lines.get()
+    assert (line.quantity, line.uom, line.unit_price) == (2, boxed["box"], 10000)
+    assert InvoiceSelectorExt.get_lines(note)[0]["quantity_delivered"] == 2
+
+
+@pytest.mark.django_db
+def test_credit_note_returns_loose_units_of_a_box_with_the_unit_price(boxed):
+    note = _boxed_note(boxed, Invoice.DTEType.NOTA_CREDITO, 2, moved=5, uom=boxed["unit"]).invoice
+
+    line = SaleReturn.objects.get(credit_note=note).lines.get()
+    assert (line.quantity, line.uom, line.unit_price) == (5, boxed["unit"], 1000)
+    assert line.stock_move.quantity == 5
+    assert InvoiceSelectorExt.get_lines(note)[0]["quantity_delivered"] == Decimal("0.5")
+
+    # Desde el Hub se mueve en la unidad de la línea; quedan 15 unidades.
+    row = {"product_id": boxed["product"].id, "line_id": boxed["first"].id}
+
+    def move_from_hub(quantity):
+        return NoteCheckoutService.process_logistics_from_invoice(
+            note.id, boxed["wh"].id, "2026-12-02", [{**row, "quantity": quantity}]
+        )
+
+    with pytest.raises(ValidationError, match="excede la cantidad autorizada"):
+        move_from_hub(2)
+    assert _moved(move_from_hub("1.5")) == [(15, 500)]
+
+
+@pytest.mark.django_db
+def test_partial_move_compares_units_and_boxes(boxed):
+    with pytest.raises(ValidationError, match="supera"):
+        _boxed_note(boxed, Invoice.DTEType.NOTA_CREDITO, 2, moved=21, uom=boxed["unit"])
+    kilos = UoM.objects.create(
+        name="Kilo", ratio=1, category=UoMCategory.objects.create(name="Peso 972")
+    )
+    with pytest.raises(ValidationError, match="no corresponde"):
+        _boxed_note(boxed, Invoice.DTEType.NOTA_CREDITO, 2, moved=1, uom=kilos)
+
+
+@pytest.mark.django_db
+def test_debit_note_dispatches_boxes_and_counts_them_in_the_line_unit(boxed):
+    note = _boxed_note(boxed, Invoice.DTEType.NOTA_DEBITO, 2, moved=15, uom=boxed["unit"]).invoice
+
+    own = SaleLine.objects.get(related_note=note)
+    assert (own.uom, own.quantity_delivered) == (boxed["box"], Decimal("1.5"))
+    assert [quantity for quantity, _ in _moved(own.delivery_lines.get().delivery)] == [15]
+
+
+@pytest.mark.django_db
+def test_debit_note_needs_the_stock_of_the_boxes(boxed):
+    with pytest.raises(ValidationError, match="Stock insuficiente"):
+        _boxed_note(boxed, Invoice.DTEType.NOTA_DEBITO, 6)
+
+
+@pytest.mark.django_db
+def test_debit_note_rejects_units_that_are_not_an_exact_share_of_the_box(boxed):
+    dozen = UoM.objects.create(
+        name="Docena", ratio=12, category=boxed["unit"].category, uom_type=UoM.Type.BIGGER
+    )
+    SaleLine.objects.filter(pk=boxed["first"].pk).update(uom=dozen)
+    with pytest.raises(ValidationError, match="no equivale a una cantidad exacta"):
+        _boxed_note(boxed, Invoice.DTEType.NOTA_DEBITO, 1, moved=5, uom=boxed["unit"])
+
+
+@pytest.mark.django_db
+def test_purchase_credit_note_reverses_the_cost_of_the_boxes_once(boxed):
+    """La nota trae el costo por caja: 1 caja de $6.000 son 10 unidades de $600, no de $6.000."""
+    settings = AccountingSettings.get_solo()
+    settings.stock_input_account = Account.objects.create(
+        code="2.1.09.972", name="Puente", account_type=AccountType.LIABILITY
+    )
+    settings.save()
+    supplier = Contact.objects.create(name="Proveedor 972", tax_id="76111333-4")
+    order = PurchaseOrder.objects.create(supplier=supplier, warehouse=boxed["wh"])
+    line = PurchaseLine.objects.create(
+        order=order, product=boxed["product"], quantity=3, unit_cost=6000, uom=boxed["box"]
+    )
+    note = Invoice.objects.create(
+        dte_type=Invoice.DTEType.NOTA_CREDITO, purchase_order=order, status=Invoice.Status.POSTED
+    )
+    note.lines.create(
+        purchase_line=line, product=line.product, quantity=1, uom=line.uom, unit_price=6000
+    )
+
+    doc = NoteCheckoutService.process_logistics_from_invoice(
+        note.id,
+        boxed["wh"].id,
+        "2026-12-02",
+        [{"product_id": line.product_id, "line_id": line.id, "quantity": 1}],
+    )
+
+    assert isinstance(doc, PurchaseReturn)
+    assert _moved(doc) == [(10, 600)]
+    entry = doc.journal_entry.items.all()
+    assert (sum(i.debit for i in entry), sum(i.credit for i in entry)) == (6000, 6000)

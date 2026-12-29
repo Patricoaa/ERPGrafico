@@ -11,8 +11,9 @@ from accounting.models import AccountingSettings, JournalEntry, JournalItem
 from billing.models import Invoice
 from billing.note_accounts import note_line_account
 from billing.note_workflow import NoteWorkflow
-from inventory.models import Product, Warehouse
+from inventory.models import Product, UoM, Warehouse
 from inventory.product_traits import is_deliverable
+from inventory.services import UoMService
 from purchasing.return_services import PurchaseReturnService
 from purchasing.services import PurchasingService
 from sales.return_services import ReturnService as SalesReturnService
@@ -55,14 +56,12 @@ def parse_line_files(files) -> dict[int, dict]:
     return line_files
 
 
-def _note_line_tax_rate(corrected_invoice: Invoice, line_id, product: Product) -> Decimal:
-    """VAT rate (%) of the line a note adjusts; an exempt document never carries tax.
+def _note_source_line(corrected_invoice: Invoice, line_id, product: Product):
+    """Order (or invoice) line a note adjusts, or None.
 
     Reads the invoice's own lines, which may bill several orders; older invoices have none and
     use the order's.
     """
-    if corrected_invoice.is_tax_exempt:
-        return Decimal("0")
     invoice_lines = corrected_invoice.lines.filter(product=product)
     lines = [
         line.order_line or line
@@ -72,8 +71,45 @@ def _note_line_tax_rate(corrected_invoice: Invoice, line_id, product: Product) -
     if not lines and order:
         lines = list(order.lines.filter(product=product))
     if not lines:
-        return Decimal("19.00")
-    return next((line for line in lines if str(line.pk) == str(line_id)), lines[0]).tax_rate
+        return None
+    return next((line for line in lines if str(line.pk) == str(line_id)), lines[0])
+
+
+def _note_line_tax_rate(corrected_invoice: Invoice, source_line) -> Decimal:
+    """VAT rate (%) of the line a note adjusts; an exempt document never carries tax."""
+    if corrected_invoice.is_tax_exempt:
+        return Decimal("0")
+    return source_line.tax_rate if source_line else Decimal("19.00")
+
+
+def _chosen_uom(uom_id, line_uom: UoM, product: Product) -> UoM:
+    """Unit a logistics row is expressed in: the note line's own unless another one is chosen."""
+    if not uom_id or str(uom_id) == str(line_uom.pk):
+        return line_uom
+    uom = UoM.objects.filter(pk=uom_id).first()
+    if uom is None or not UoMService.validate_uom_compatibility(uom, product.uom):
+        raise ValidationError(f"La unidad elegida no corresponde a '{product.name}'.")
+    return uom
+
+
+def _in_moved_unit(quantity: Decimal, unit_value: Decimal, line_uom: UoM, uom: UoM, is_credit):
+    """(quantity, unit, unit value) a logistics document records for a note line (#972).
+
+    A return keeps the chosen unit, with the price of that unit. A dispatch or receipt adds to
+    the quantity delivered of its order line, so it is recorded in the line's unit.
+    """
+    if uom.pk == line_uom.pk:
+        return quantity, line_uom, unit_value
+    factor = uom.ratio / line_uom.ratio
+    if is_credit:
+        return quantity, uom, unit_value * factor
+    converted = (quantity * factor).quantize(Decimal("0.01"))
+    if abs(converted - quantity * factor) > Decimal("0.00001"):
+        raise ValidationError(
+            f"{quantity:g} {uom.name} no equivale a una cantidad exacta de {line_uom.name}: "
+            f"indique la cantidad en {line_uom.name}."
+        )
+    return converted, line_uom, unit_value
 
 
 def _note_warehouse(warehouse_id) -> Warehouse:
@@ -119,8 +155,9 @@ def _posted_note_items(note: Invoice) -> List[Dict]:
             "product_id": line.product_id,
             "product_name": line.description,
             "unit_value": line.unit_price,
+            "uom": line.uom,
         }
-        for line in note.lines.select_related("sale_line", "purchase_line")
+        for line in note.lines.select_related("sale_line", "purchase_line", "uom")
     ]
     if items:
         return items
@@ -134,8 +171,9 @@ def _posted_note_items(note: Invoice) -> List[Dict]:
             "product_id": line.product_id,
             "product_name": line.product.name if line.product else "",
             "unit_value": line.unit_price if is_sale else line.unit_cost,
+            "uom": line.uom,
         }
-        for line in order_lines.select_related("product")
+        for line in order_lines.select_related("product", "uom")
     ]
 
 
@@ -216,20 +254,29 @@ class NoteCheckoutService:
                 # Solo la línea propia de la nota (ND) se despacha o recibe por su id.
                 is_own_line = order_line is not None and order_line.related_note_id == invoice.id
                 line_id = order_line.pk if is_own_line else None
+                line_uom = note_item["uom"] or product.uom
             else:
                 unit_val = (
                     product.cost_price if not is_sale else product.cost_price * Decimal("1.2")
                 )
                 line_id = None
+                line_uom = product.uom
 
+            quantity, uom, unit_val = _in_moved_unit(
+                quantity,
+                Decimal(str(unit_val)),
+                line_uom,
+                _chosen_uom(ld.get("uom_id"), line_uom, product),
+                is_credit,
+            )
             items_for_logistics.append(
                 {
                     "product_id": product.id,
                     "line_id": line_id,
                     "quantity": quantity,
-                    "uom_id": ld.get("uom_id") or product.uom_id,
-                    "unit_price": Decimal(str(unit_val)),
-                    "unit_cost": Decimal(str(unit_val)),
+                    "uom_id": uom.pk,
+                    "unit_price": unit_val,
+                    "unit_cost": unit_val,
                 }
             )
 
@@ -1138,6 +1185,7 @@ class NoteCheckoutService:
 
         validated_items = []
         line_keys = []  # client's line id of each validated item (a debit note replaces it)
+        line_uoms = []  # unit of each validated item
         files_by_line: dict[int, dict] = {}  # supplemental SaleLine id -> its design files
         for item_idx, item in enumerate(selected_items):
             product = Product.objects.get(id=item["product_id"])
@@ -1169,7 +1217,10 @@ class NoteCheckoutService:
             # Calculate Line Totals
             unit_price = Decimal(str(item.get("unit_price", 0)))
             # The rate comes from the source line: the client's amount may belong to another price.
-            tax_rate = _note_line_tax_rate(corrected_invoice, item.get("line_id"), product)
+            source_line = _note_source_line(corrected_invoice, item.get("line_id"), product)
+            tax_rate = _note_line_tax_rate(corrected_invoice, source_line)
+            # The note's quantity and price are in the source line's unit (#972).
+            line_uom = (source_line.uom if source_line else None) or product.uom
             tax_amount = unit_price * tax_rate / 100
             line_net = quantity * unit_price
             line_tax = quantity * tax_amount
@@ -1197,7 +1248,7 @@ class NoteCheckoutService:
                         quantity=quantity,
                         unit_price=unit_price,
                         tax_rate=tax_rate,
-                        uom=product.uom,
+                        uom=line_uom,
                         description=f"Adicional Nota Débito: {product.name}"[:255],
                         related_note=workflow.invoice,
                         manufacturing_data=item.get("manufacturing_data") or None,
@@ -1208,7 +1259,8 @@ class NoteCheckoutService:
                     # ADR-0204: a supplemental line is a sale line like any other.
                     freeze_fulfillment_modes([persistent_line])
                     if is_stock(persistent_line):
-                        stock_shortfall = max(quantity - available, Decimal("0"))
+                        needed = UoMService.convert_quantity(quantity, line_uom, product.uom)
+                        stock_shortfall = max(needed - available, Decimal("0"))
                     waits_production = is_workshop(persistent_line) or stock_shortfall > 0
                 else:
                     persistent_line = PurchaseLine.objects.create(
@@ -1217,18 +1269,20 @@ class NoteCheckoutService:
                         quantity=quantity,
                         unit_cost=unit_price,
                         tax_rate=tax_rate,
-                        uom=product.uom,
+                        uom=line_uom,
                         related_note=workflow.invoice,
                     )
                     item_line_id = persistent_line.id
 
             line_keys.append(item.get("line_id"))
+            line_uoms.append(line_uom)
             validated_items.append(
                 {
                     "product": product.id,
                     "product_id": product.id,
                     "product_name": product.name,
                     "quantity": str(quantity),
+                    "uom_id": line_uom.pk,
                     "unit_price": str(unit_price),
                     "tax_amount": str(tax_amount),
                     "line_net": str(line_net),
@@ -1280,8 +1334,10 @@ class NoteCheckoutService:
                 # Use provided line_data
                 line_data = logistics_data.get("line_data", [])
                 note_items = [
-                    {**item, "line_key": key, "moved": Decimal("0")}
-                    for item, key in zip(workflow.selected_items, line_keys, strict=True)
+                    {**item, "line_key": key, "uom": uom, "moved": Decimal("0")}
+                    for item, key, uom in zip(
+                        workflow.selected_items, line_keys, line_uoms, strict=True
+                    )
                 ]
                 for ld in line_data:
                     p_id = ld.get("product_id")
@@ -1296,8 +1352,13 @@ class NoteCheckoutService:
                         continue
 
                     if match:
-                        match["moved"] += qty_to_move
-                        if match["moved"] > Decimal(match["quantity"]):
+                        product = Product.objects.select_related("uom").get(pk=match["product_id"])
+                        uom = _chosen_uom(ld.get("uom_id"), match["uom"], product)
+                        # Different units of one line are only comparable in the product's unit.
+                        match["moved"] += UoMService.convert_quantity(qty_to_move, uom, product.uom)
+                        if match["moved"] > UoMService.convert_quantity(
+                            Decimal(match["quantity"]), match["uom"], product.uom
+                        ):
                             raise ValidationError(
                                 f"La cantidad a mover de '{match['product_name']}' supera la de "
                                 "su línea en la nota."
@@ -1307,16 +1368,22 @@ class NoteCheckoutService:
                                 f"El producto '{match['product_name']}' no controla stock y no puede devolverse físicamente."
                             )
                         if match.get("creates_stock_move", False):
+                            qty_to_move, uom, unit_value = _in_moved_unit(
+                                qty_to_move,
+                                Decimal(str(match.get("unit_price", 0))),
+                                match["uom"],
+                                uom,
+                                is_credit_note,
+                            )
                             items_to_move.append(
                                 {
                                     "product_id": match["product_id"],
                                     "quantity": qty_to_move,
+                                    "uom_id": uom.pk,
                                     "makes_move": True,
                                     "line_id": match.get("line_id"),  # Real persistent ID
-                                    "unit_price": Decimal(str(match.get("unit_price", 0))),
-                                    "unit_cost": Decimal(
-                                        str(match.get("unit_price", 0))
-                                    ),  # Supplemental items use it for purchase cost
+                                    "unit_price": unit_value,
+                                    "unit_cost": unit_value,  # Purchase cost
                                 }
                             )
 
@@ -1333,6 +1400,7 @@ class NoteCheckoutService:
                             {
                                 "product_id": v_item["product_id"],
                                 "quantity": Decimal(str(v_item["quantity"])),
+                                "uom_id": v_item["uom_id"],
                                 "makes_move": True,
                                 "line_id": v_item.get("line_id"),
                                 "unit_price": Decimal(str(v_item.get("unit_price", 0))),

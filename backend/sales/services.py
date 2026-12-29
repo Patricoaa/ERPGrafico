@@ -464,6 +464,7 @@ class SalesService:
             # If line_id exists, use it. If not, we might need to fetch product directly.
             product_id = item.get("product_id")
             from inventory.models import Product, UoM
+            from inventory.services import UoMService
 
             sale_line = None
             if line_id:
@@ -509,15 +510,18 @@ class SalesService:
 
             # Check Availability
             elif product.strategy.tracks_inventory:
-                # Simplified check: assumes base UoM for now
+                line_uom = sale_line.uom or product.uom
+                chosen = UoM.objects.filter(id=uom_id).first() if uom_id else None
+                needed = UoMService.convert_quantity(quantity, chosen or line_uom, product.uom)
                 available = product.qty_available
                 # The line's own reservation is not a reason to reject it.
                 if (
                     order.status == SaleOrder.Status.CONFIRMED
                     and order.delivery_status != SaleOrder.DeliveryStatus.DELIVERED
                 ):
+                    # Same figure `get_qty_reserved` subtracted: it does not convert units.
                     available += sale_line.quantity_pending
-                if available < quantity:
+                if available < needed:
                     raise ValidationError(f"Stock insuficiente para {product.name} (Nota Débito).")
 
             uom = UoM.objects.filter(id=uom_id).first() if uom_id else sale_line.uom

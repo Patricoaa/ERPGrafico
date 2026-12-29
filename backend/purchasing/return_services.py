@@ -111,36 +111,11 @@ class PurchaseReturnService:
 
         # VALIDATION: Check total returned quantity against Credit Note limits (Purchase Side)
         if credit_note:
-            for item in items:
-                p_id = item["product_id"]
+            from billing.selectors import InvoiceSelectorExt
 
-                # 1. Get allocated qty in NC
-                nc_qty = Decimal(0)
-                if (
-                    hasattr(credit_note, "workflow")
-                    and credit_note.workflow
-                    and credit_note.workflow.selected_items
-                ):
-                    for nc_item in credit_note.workflow.selected_items:
-                        if nc_item["product_id"] == p_id:
-                            nc_qty += Decimal(str(nc_item["quantity"]))
-
-                if nc_qty > 0:
-                    # 2. Get total already returned
-                    total_returned = Decimal(0)
-                    linked_returns = PurchaseReturn.objects.filter(credit_note=credit_note).exclude(
-                        status=PurchaseReturn.Status.CANCELLED
-                    )
-
-                    for ret in linked_returns:
-                        for line in ret.lines.all():
-                            if line.product_id == p_id:
-                                total_returned += line.quantity
-
-                    if total_returned > nc_qty:
-                        raise ValidationError(
-                            f"La cantidad total a devolver ({total_returned}) excede la cantidad autorizada en la Nota de Crédito ({nc_qty}) para el producto ID {p_id}."
-                        )
+            InvoiceSelectorExt.validate_return_within_note(
+                credit_note, {line.product_id for line in ret_doc.lines.all()}
+            )
 
         ret_doc.save()  # Trigger totals calc
         return ret_doc
@@ -185,12 +160,14 @@ class PurchaseReturnService:
                     line.quantity, from_uom=line.uom or product.uom, to_uom=product.uom
                 )
 
+                # The line's cost is per its own unit, like a receipt's (#972).
+                line_val = line.quantity * line.unit_cost
                 move = StockService.create_move(
                     product=product,
                     quantity=qty_base,
                     source_location=internal_loc,
                     destination_location=vendor_loc,
-                    unit_cost=line.unit_cost,
+                    unit_cost=line_val / qty_base if qty_base else line.unit_cost,
                     description=move_description,
                     source_document=return_doc,
                     date=return_doc.date,
@@ -200,7 +177,6 @@ class PurchaseReturnService:
                 created_moves.append(move)
 
                 # Inventory Reversal amount for this line
-                line_val = qty_base * line.unit_cost
                 total_inventory_reversal += line_val
 
         # 2. Accounting Entry (Bridge Reversal)
@@ -242,12 +218,7 @@ class PurchaseReturnService:
                     product = line.product
                     if tracks_stock(product):
                         inv_account = product.get_asset_account
-                        line_val = (
-                            UoMService.convert_quantity(
-                                line.quantity, line.uom or product.uom, product.uom
-                            )
-                            * line.unit_cost
-                        )
+                        line_val = line.quantity * line.unit_cost
 
                         if line_val > 0 and inv_account:
                             JournalItem.objects.create(
