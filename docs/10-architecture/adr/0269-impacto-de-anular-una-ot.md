@@ -1,7 +1,7 @@
 ---
 id: 0269
 title: Mostrar qué afecta anular una OT antes de confirmarlo
-status: Proposed
+status: Accepted
 date: 2026-12-29
 author: core-team
 ---
