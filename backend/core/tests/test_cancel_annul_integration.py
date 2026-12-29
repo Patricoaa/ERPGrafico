@@ -396,7 +396,7 @@ class TestPRACancelIntegrity:
             sale_order=order,
             current_stage=WorkOrder.Stage.PRESS,
         )
-        with pytest.raises(ValidationError, match="etapa límite"):
+        with pytest.raises(ValidationError, match="solo se puede anular hasta"):
             SalesService.cancel_sale_order(order)
         order.refresh_from_db()
         assert order.status == SaleOrder.Status.DRAFT
