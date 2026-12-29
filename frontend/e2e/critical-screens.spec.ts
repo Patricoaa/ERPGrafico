@@ -9,7 +9,7 @@ test.describe('Ventas', () => {
     const data = apiOk(page, '/sales/orders/');
     await page.goto('/sales/dtes/orders');
     await data;
-    await expect(page.getByRole('heading', { name: 'Órdenes de Venta' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Órdenes de Venta', level: 1, exact: true })).toBeVisible();
   });
 });
 
@@ -18,9 +18,9 @@ test.describe('Compras e inventario', () => {
     const data = apiOk(page, '/purchasing/orders/');
     await page.goto('/purchasing/dtes/orders');
     await data;
-    await expect(page.getByRole('heading', { name: 'Órdenes de Compra' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Órdenes de Compra', level: 1, exact: true })).toBeVisible();
 
-    await page.getByRole('link', { name: 'Nueva Orden' }).click();
+    await page.getByRole('link', { name: 'Nueva Orden', exact: true }).first().click();
     await expect(page.getByRole('dialog', { name: 'Nueva Orden de Compra' })).toBeVisible();
   });
 
@@ -28,7 +28,7 @@ test.describe('Compras e inventario', () => {
     const data = apiOk(page, '/inventory/products/stock_report/');
     await page.goto('/inventory/operations/stock');
     await data;
-    await expect(page.getByRole('heading', { name: 'Existencias' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Existencias', level: 1, exact: true })).toBeVisible();
   });
 });
 
@@ -44,7 +44,7 @@ test.describe('POS', () => {
     const data = apiOk(page, '/treasury/pos-sessions/');
     await page.goto('/sales/sessions');
     await data;
-    await expect(page.getByRole('heading', { name: 'Sesiones POS' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sesiones POS', level: 1, exact: true })).toBeVisible();
   });
 });
 
@@ -53,7 +53,7 @@ test.describe('Contabilidad y cierres', () => {
     const data = apiOk(page, '/accounting/fiscal-years/');
     await page.goto('/accounting/closures');
     await data;
-    await expect(page.getByRole('heading', { name: 'Gestión de Cierres' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Gestión de Cierres', level: 1, exact: true })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Cierre tributario' })).toBeVisible();
   });
 
@@ -61,21 +61,21 @@ test.describe('Contabilidad y cierres', () => {
     const data = apiOk(page, '/accounting/entries/');
     await page.goto('/accounting/entries');
     await data;
-    await expect(page.getByRole('heading', { name: 'Asientos Contables' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Asientos Contables', level: 1, exact: true })).toBeVisible();
   });
 
   test('el plan de cuentas carga', async ({ page }) => {
     const data = apiOk(page, '/accounting/accounts/');
     await page.goto('/accounting/ledger');
     await data;
-    await expect(page.getByRole('heading', { name: 'Plan de Cuentas' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Plan de Cuentas', level: 1, exact: true })).toBeVisible();
   });
 
   test('el estado de resultados carga', async ({ page }) => {
     const data = apiOk(page, '/finances/api/income-statement/');
     await page.goto('/finances/statements/pl');
     await data;
-    await expect(page.getByRole('heading', { name: 'Estado de Resultados' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Estado de Resultados', level: 1, exact: true })).toBeVisible();
   });
 });
 
