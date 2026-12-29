@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.430](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.429...v0.4.430) (2026-12-29)
+
+
+### 🐛 Bug Fixes
+
+* **compras:** registrar boletas cuyo IVA redondea distinto por producto ([625b9d0](https://github.com/Patricoaa/ERPGrafico/commit/625b9d0f46554591b2389a8f4454b39a02ad0302))
+
 ### [0.4.429](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.428...v0.4.429) (2026-12-29)
 
 
