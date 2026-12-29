@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.431](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.430...v0.4.431) (2026-12-29)
+
+
+### 🧪 Testing
+
+* **pos:** fijar cómo se valida y aprueba el crédito del checkout ([#994](https://github.com/Patricoaa/ERPGrafico/issues/994)) ([c75ac91](https://github.com/Patricoaa/ERPGrafico/commit/c75ac91d3eecc67ef243e06acfa5c87372dba041))
+
+
+### ⚙️ Refactors
+
+* **pos:** separar la autorización de crédito del checkout ([#994](https://github.com/Patricoaa/ERPGrafico/issues/994)) ([5ab5c25](https://github.com/Patricoaa/ERPGrafico/commit/5ab5c253f7cc974a85568101cd81230e2f91eb56))
+
 ### [0.4.430](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.429...v0.4.430) (2026-12-29)
 
 
