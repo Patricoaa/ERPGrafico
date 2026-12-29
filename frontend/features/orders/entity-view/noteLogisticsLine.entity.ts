@@ -3,9 +3,11 @@ import { allowsStockMoves } from "@/lib/product-traits"
 
 /**
  * Supplementary dispatch / receipt (or return) of a posted note's goods (ADR-0087 P1): how much of
- * each product moves now, capped by what is still pending.
+ * each line moves now, capped by what is still pending.
  */
 export interface NoteInvoiceLine {
+    /** Order line behind the note line: the same product may be on several. */
+    id: number
     product_id: number
     product_name: string
     product_type?: string
@@ -31,7 +33,7 @@ export const toNoteLogisticsLines = (lines: readonly NoteInvoiceLine[], isSale: 
 
 export const noteLogisticsLineEntity = defineEntity<NoteLogisticsLine>()((f) => ({
     title: "Línea de nota",
-    rowId: (l) => l.product_id,
+    rowId: (l) => l.id,
     fields: {
         product: f.text("product_name", { label: "Producto" }),
         quantity: f.quantity("quantity", { label: "Cantidad nota" }),
@@ -42,7 +44,7 @@ export const noteLogisticsLineEntity = defineEntity<NoteLogisticsLine>()((f) => 
 
 export function noteLogisticsLinesEditableFor(isCredit: boolean) {
     return defineEditable(noteLogisticsLineEntity, {
-        rowKey: (l) => l.product_id,
+        rowKey: (l) => l.id,
         context: ["product", "quantity", "processed", "pending"],
         inputs: {
             toProcess: {

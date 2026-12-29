@@ -91,6 +91,54 @@ def _note_warehouse(warehouse_id) -> Warehouse:
     return warehouse
 
 
+def _find_note_item(items: List[Dict], line_id, product_id) -> Optional[Dict]:
+    """Ítem de la nota que mueve una fila de logística (#968).
+
+    `line_key` es el id de línea que conoce el cliente. Sin él se acepta el producto solo si
+    no se repite: con dos líneas iguales, elegir una movería la cantidad con otro precio.
+    """
+    same_product = [i for i in items if str(i["product_id"]) == str(product_id)]
+    if line_id not in (None, ""):
+        for item in same_product:
+            if str(item["line_key"]) == str(line_id):
+                return item
+    if len(same_product) > 1:
+        raise ValidationError(
+            f"'{same_product[0]['product_name']}' está en más de una línea de la nota: "
+            "indique cuál se mueve."
+        )
+    return same_product[0] if same_product else None
+
+
+def _posted_note_items(note: Invoice) -> List[Dict]:
+    """Líneas de una nota ya registrada, con la clave que muestra `InvoiceSelectorExt.get_lines`."""
+    items = [
+        {
+            "line_key": line.order_line.pk if line.order_line else line.pk,
+            "order_line": line.order_line,
+            "product_id": line.product_id,
+            "product_name": line.description,
+            "unit_value": line.unit_price,
+        }
+        for line in note.lines.select_related("sale_line", "purchase_line")
+    ]
+    if items:
+        return items
+    # Notas antiguas, sin líneas propias.
+    is_sale = note.sale_order_id is not None
+    order_lines = note.note_sale_lines if is_sale else note.note_purchase_lines
+    return [
+        {
+            "line_key": line.pk,
+            "order_line": line,
+            "product_id": line.product_id,
+            "product_name": line.product.name if line.product else "",
+            "unit_value": line.unit_price if is_sale else line.unit_cost,
+        }
+        for line in order_lines.select_related("product")
+    ]
+
+
 class NoteCheckoutService:
     @staticmethod
     def parse_formdata_json(data):
@@ -142,17 +190,7 @@ class NoteCheckoutService:
         # Determine items for logistics
         items_for_logistics = []
 
-        # Build a lookup map from invoice lines for unit_price/cost
-
-        price_map = {}  # product_id -> (unit_price, line_id)
-        if is_sale:
-            lines = invoice.note_sale_lines.all()
-            for line in lines:
-                price_map[line.product_id] = (line.unit_price, line.id)
-        else:
-            lines = invoice.note_purchase_lines.all()
-            for line in lines:
-                price_map[line.product_id] = (line.unit_cost, line.id)
+        note_items = _posted_note_items(invoice)
 
         for ld in line_data:
             product_id = ld.get("product_id")
@@ -171,9 +209,13 @@ class NoteCheckoutService:
                 )
 
             # Use price/line from note if available
-            mapping = price_map.get(product.id)
-            if mapping:
-                unit_val, line_id = mapping
+            note_item = _find_note_item(note_items, ld.get("line_id"), product.id)
+            if note_item:
+                unit_val = note_item["unit_value"]
+                order_line = note_item["order_line"]
+                # Solo la línea propia de la nota (ND) se despacha o recibe por su id.
+                is_own_line = order_line is not None and order_line.related_note_id == invoice.id
+                line_id = order_line.pk if is_own_line else None
             else:
                 unit_val = (
                     product.cost_price if not is_sale else product.cost_price * Decimal("1.2")
@@ -1095,6 +1137,7 @@ class NoteCheckoutService:
         from sales.models import SaleLine
 
         validated_items = []
+        line_keys = []  # client's line id of each validated item (a debit note replaces it)
         files_by_line: dict[int, dict] = {}  # supplemental SaleLine id -> its design files
         for item_idx, item in enumerate(selected_items):
             product = Product.objects.get(id=item["product_id"])
@@ -1112,7 +1155,11 @@ class NoteCheckoutService:
             # (D1.3, validado en InvoicingService.build_note_lines).
             deliverable = is_deliverable(product)
             if workflow.is_credit_note and workflow.sale_order and deliverable:
-                sale_line = workflow.sale_order.lines.filter(product=product).first()
+                order_lines = list(workflow.sale_order.lines.filter(product=product))
+                sale_line = next(
+                    (ol for ol in order_lines if str(ol.pk) == str(item.get("line_id"))),
+                    order_lines[0] if order_lines else None,
+                )
                 if sale_line and quantity > sale_line.quantity_delivered:
                     raise ValidationError(f"Cantidad excede lo entregado para {product.name}")
 
@@ -1175,6 +1222,7 @@ class NoteCheckoutService:
                     )
                     item_line_id = persistent_line.id
 
+            line_keys.append(item.get("line_id"))
             validated_items.append(
                 {
                     "product": product.id,
@@ -1228,22 +1276,13 @@ class NoteCheckoutService:
             # Determine quantities to move
             items_to_move = []
 
-            # Helper to find real line_id from temp id/product
-            # workflow.selected_items already has the updated 'line_id' from step 4
-            def get_real_item_data(temp_id, prod_id):
-                for v_item in workflow.selected_items:
-                    # Match by temp id (if provided) or product_id
-                    # If it's a Debit Note, the frontend sent temp id in 'line_id'
-                    # which we saved in Step 4 before replacing it.
-                    # Wait, we replaced it in Step 4.
-                    # Let's check how we built validated_items.
-                    if v_item["product_id"] == prod_id:
-                        return v_item
-                return None
-
             if delivery_type == "PARTIAL":
                 # Use provided line_data
                 line_data = logistics_data.get("line_data", [])
+                note_items = [
+                    {**item, "line_key": key, "moved": Decimal("0")}
+                    for item, key in zip(workflow.selected_items, line_keys, strict=True)
+                ]
                 for ld in line_data:
                     p_id = ld.get("product_id")
                     qty_to_move = Decimal(str(ld.get("quantity", 0)))
@@ -1251,19 +1290,18 @@ class NoteCheckoutService:
                     if qty_to_move <= 0:
                         continue
 
-                    # Find corresponding validated item
-                    match = None
-                    for v_item in workflow.selected_items:
-                        # For Debit Notes, we matched by product_id or temp ID earlier.
-                        # Let's assume product_id is unique enough for this note's scope.
-                        if v_item["product_id"] == p_id:
-                            match = v_item
-                            break
+                    match = _find_note_item(note_items, ld.get("line_id"), p_id)
 
                     if match and match.get("waits_production"):
                         continue
 
                     if match:
+                        match["moved"] += qty_to_move
+                        if match["moved"] > Decimal(match["quantity"]):
+                            raise ValidationError(
+                                f"La cantidad a mover de '{match['product_name']}' supera la de "
+                                "su línea en la nota."
+                            )
                         if is_credit_note and not match.get("creates_stock_move", False):
                             raise ValidationError(
                                 f"El producto '{match['product_name']}' no controla stock y no puede devolverse físicamente."
