@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.415](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.414...v0.4.415) (2026-12-29)
+
+
+### 🐛 Bug Fixes
+
+* **ordenes:** las líneas de venta y compra conservan su orden ([fec3f72](https://github.com/Patricoaa/ERPGrafico/commit/fec3f72fc7dd06786ee76108aa7d12e5ba922110))
+* **tesoreria:** cobrar un cheque propio registra la salida del banco ([c13a456](https://github.com/Patricoaa/ERPGrafico/commit/c13a45698dba85cbea50fdcbc384a4639b1da28f))
+
 ### [0.4.414](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.413...v0.4.414) (2026-12-29)
 
 
