@@ -1,4 +1,4 @@
-"""#1002: la devolución de venta deshace el asiento del despacho, con las cuentas de cada producto."""
+"""#1002: la devolución deshace el asiento del despacho, con las cuentas de cada producto."""
 
 from collections import defaultdict
 from decimal import Decimal

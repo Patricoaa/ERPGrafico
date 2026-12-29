@@ -39,7 +39,8 @@ def _cost_accounts(product) -> tuple:
     )
     if not cogs_account:
         raise ValidationError(
-            f"Falta configuración de cuenta de costo/gasto para el producto {product.internal_code}."
+            "Falta configuración de cuenta de costo/gasto "
+            f"para el producto {product.internal_code}."
         )
     return inventory_account, cogs_account
 
@@ -323,7 +324,7 @@ class ReturnService:
             JournalEntryService.post_entry(entry)
             return_doc.journal_entry = entry
 
-            # Link moves to journal entry — requires internal flag since StockMoves are immutable post-creation
+            # Link moves to the entry (internal flag: StockMoves are immutable post-creation)
             for m in created_moves:
                 m.journal_entry = entry
                 m._allow_update = True
