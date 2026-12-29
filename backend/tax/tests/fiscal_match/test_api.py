@@ -59,7 +59,9 @@ def _matched_and_orphan(tenv):
     make_terminal_sale(tenv, 6000, _ago(118))
     orphan_sale = make_terminal_sale(tenv, 3333, _ago(60))
     run_fiscal_match()
-    return FiscalMatch.objects.get(invoice=inv), TerminalSale.objects.get(pk=orphan_sale.pk).fiscal_match
+    return FiscalMatch.objects.get(invoice=inv), TerminalSale.objects.get(
+        pk=orphan_sale.pk
+    ).fiscal_match
 
 
 def test_list_filtered_by_attention(api, tenv):
@@ -75,9 +77,24 @@ def test_list_filtered_by_attention(api, tenv):
     assert {g["id"] for g in r.json()["results"]} == {matched.id, orphan.id}
     row = api.get(f"{BASE}/", {"status": FiscalMatchStatus.MATCHED}).json()["results"][0]
     assert set(row) == {
-        "id", "direction", "status", "status_display", "erp_state", "tuu_state", "rcv_state", "dte_type",
-        "issue_date", "erp_amount", "tuu_amount", "rcv_amount", "invoice", "terminal_sales", "rcv_documents",
-        "notice", "closed_period_alert", "issue_error",
+        "id",
+        "direction",
+        "status",
+        "status_display",
+        "erp_state",
+        "tuu_state",
+        "rcv_state",
+        "dte_type",
+        "issue_date",
+        "erp_amount",
+        "tuu_amount",
+        "rcv_amount",
+        "invoice",
+        "terminal_sales",
+        "rcv_documents",
+        "notice",
+        "closed_period_alert",
+        "issue_error",
     }
     assert row["status_display"] == "Cuadrado"
     assert set(row["invoice"]) == {"id", "display_id"}
@@ -120,11 +137,24 @@ def test_detail(api, tenv):
 
     assert r.status_code == 200
     body = r.json()
-    assert set(body["invoice"]) == {"id", "display_id", "dte_type", "number", "status", "total", "date"}
+    assert set(body["invoice"]) == {
+        "id",
+        "display_id",
+        "dte_type",
+        "number",
+        "status",
+        "total",
+        "date",
+    }
     sale = body["terminal_sales"][0]
     assert sale["matched_movement"]["id"] == movement.id
     assert set(sale) == {
-        "id", "transaction_at", "sale_amount", "document_type", "payment_type", "matched_movement",
+        "id",
+        "transaction_at",
+        "sale_amount",
+        "document_type",
+        "payment_type",
+        "matched_movement",
         "linked_manually",
     }
     assert body["tuu_expected_amount"] == "6000.00"
@@ -136,9 +166,17 @@ def test_detail_expected_tuu_amount_in_mixed_payment(api, tenv, dte_type, expect
     inv = make_pos_document(tenv, 6000, _ago(120), dte_type=dte_type)
     for amount, method in ((4000, "TRANSFER"), (1000, "CASH")):
         TreasuryMovement.objects.create(
-            movement_type=TreasuryMovement.Type.INBOUND, payment_method=method, payment_method_new=tenv.cash,
-            amount=amount, created_by=tenv.user, contact=tenv.customer, to_account=tenv.cash_account,
-            invoice=inv, sale_order=inv.sale_order, pos_session=tenv.session, date=inv.date,
+            movement_type=TreasuryMovement.Type.INBOUND,
+            payment_method=method,
+            payment_method_new=tenv.cash,
+            amount=amount,
+            created_by=tenv.user,
+            contact=tenv.customer,
+            to_account=tenv.cash_account,
+            invoice=inv,
+            sale_order=inv.sale_order,
+            pos_session=tenv.session,
+            date=inv.date,
         )
     run_fiscal_match()
     group = FiscalMatch.objects.get(invoice=inv)
@@ -167,7 +205,10 @@ def test_list_query_count_constant(api, tenv):
     def count(n: int, base: int) -> int:
         FiscalMatch.objects.all().delete()
         _groups(tenv, n, base)
-        assert FiscalMatch.objects.filter(invoice__isnull=False, terminal_sales__isnull=False).count() >= n
+        assert (
+            FiscalMatch.objects.filter(invoice__isnull=False, terminal_sales__isnull=False).count()
+            >= n
+        )
         api.get(f"{BASE}/")  # calienta la caché de permisos del usuario
         with CaptureQueriesContext(connection) as ctx:
             assert api.get(f"{BASE}/", {"page_size": 100}).status_code == 200
@@ -196,7 +237,12 @@ def _tuu_case(tenv):
 def test_apply_endpoint_ok(api, tenv):
     group, sale, movement = _tuu_case(tenv)
 
-    r = _apply(api, group, [{"op": "link", "part": "tuu", "id": sale.id, "movement": movement.id}], **_key())
+    r = _apply(
+        api,
+        group,
+        [{"op": "link", "part": "tuu", "id": sale.id, "movement": movement.id}],
+        **_key(),
+    )
 
     assert r.status_code == 200, r.content
     assert r.json()["id"] == group.id
@@ -239,7 +285,12 @@ def test_apply_endpoint_validates_body(api, tenv):
 def test_apply_accepts_payments_map(api, tenv):
     group, sale, movement = _tuu_case(tenv)
     orphan = TerminalSale.objects.get(pk=sale.pk).fiscal_match
-    change = {"op": "link", "part": "erp", "id": group.invoice_id, "payments": {str(sale.id): movement.id}}
+    change = {
+        "op": "link",
+        "part": "erp",
+        "id": group.invoice_id,
+        "payments": {str(sale.id): movement.id},
+    }
 
     r = _apply(api, orphan, [change], **_key())
 
@@ -260,8 +311,18 @@ def test_apply_permissions(tenv):
     changer = _client("tax.change_taxperiod")
     orphan = TerminalSale.objects.get(pk=sale.pk).fiscal_match
     assert changer.post(f"{BASE}/{orphan.id}/release/", format="json", **_key()).status_code == 200
-    assert _client("tax.view_taxperiod").post(f"{BASE}/{orphan.id}/release/", format="json", **_key()).status_code == 403
-    assert _client("tax.view_taxperiod").post(f"{BASE}/{orphan.id}/retry-issue/", format="json", **_key()).status_code == 403
+    assert (
+        _client("tax.view_taxperiod")
+        .post(f"{BASE}/{orphan.id}/release/", format="json", **_key())
+        .status_code
+        == 403
+    )
+    assert (
+        _client("tax.view_taxperiod")
+        .post(f"{BASE}/{orphan.id}/retry-issue/", format="json", **_key())
+        .status_code
+        == 403
+    )
 
 
 def test_apply_idempotent_replay(api, tenv):
@@ -288,7 +349,10 @@ def test_apply_returns_409_while_engine_runs(api, tenv):
         cache.delete(FISCAL_MATCH_LOCK_KEY)
 
     assert r.status_code == 409
-    assert r.json()["error"]["message"] == "El cuadre automático se está ejecutando. Reintente en unos segundos."
+    assert (
+        r.json()["error"]["message"]
+        == "El cuadre automático se está ejecutando. Reintente en unos segundos."
+    )
 
 
 def test_rule_error_outside_apply_keeps_its_code(api, tenv):
@@ -315,7 +379,9 @@ def test_removed_endpoints_404(api, tenv):
         ("post", "unlink"),
         ("get", "candidates"),
     ):
-        r = getattr(api, method)(f"{BASE}/{matched.id}/{path}/", {"part": "tuu", "id": 1}, format="json", **_key())
+        r = getattr(api, method)(
+            f"{BASE}/{matched.id}/{path}/", {"part": "tuu", "id": 1}, format="json", **_key()
+        )
         assert r.status_code == 404, path
 
 
@@ -386,7 +452,9 @@ def test_invoice_candidates_with_groups_and_scoring(api, tenv):
         rcv_amount=15000,
     )
 
-    r = api.get(f"{BASE}/invoice-candidates/?direction=purchase&sii_code=33&amount=15000&counterparty_rut=76123456-7")
+    r = api.get(
+        f"{BASE}/invoice-candidates/?direction=purchase&sii_code=33&amount=15000&counterparty_rut=76123456-7"
+    )
     assert r.status_code == 200
     results = r.json()["results"]
     assert len(results) == 2
@@ -472,5 +540,3 @@ def test_invoice_candidates_excludes_tuu_sales_without_rcv(api, tenv):
     assert r.status_code == 200
     results = r.json()["results"]
     assert all(item["fiscal_match_id"] != g_tuu.id for item in results)
-
-
