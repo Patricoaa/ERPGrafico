@@ -14,7 +14,7 @@ ADR-0112 (punto 5) puso la mesa de conciliación en una pestaña del espacio de 
 
 ## Decision
 
-1. **La mesa es un `BaseModal` `2xl`** (`ReconciliationWorkbenchModal`). `openWorkbench(statementId)` la abre sobre el espacio de trabajo; el tipo de pestaña `workbench` se retira. Reemplaza el punto 5 de ADR-0112.
+1. **La mesa es un `BaseModal` `2xl`** (`ReconciliationWorkbenchModal`). `openWorkbench(statementId)` la abre sobre el espacio de trabajo; el tipo de pestaña `workbench` se retira. Reemplaza el punto 5 de ADR-0112. Desde el 2026-12-29 usa `3xl` ([ADR-0231](0231-modal-3xl.md)): son dos tablas lado a lado y con `2xl` quedaban estrechas.
 2. **Una franja por función.** La cabecera lleva la cartola (avance, Auto-match y ⋮ con Inteligencia, Descargar original y Eliminar; los saldos bajo demanda). Un solo pie muestra lo que falta y la confirmación o, con selección, Banco, Tesorería, Diferencia y Conciliar.
 3. **Solo kinds del core.** Las listas usan `date`, `stack` y `flow`; «Conciliados» es una tabla en árbol (`date`, `stack`, `flow`, `money`, `status`). Los kinds propios de la mesa se eliminan.
 4. **Conciliar sin diferencia no pide confirmación** y ofrece «Deshacer» durante 8 segundos (usa `unmatch`). Con diferencia se mantiene el diálogo de ajuste y no hay «Deshacer».
