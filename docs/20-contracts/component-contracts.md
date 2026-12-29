@@ -307,7 +307,7 @@ Props: `title?`, `options: Array<{label, value, icon?}>` (✅), `selectedValues:
 
 ### PageContainer 🟢
 
-Contenedor estándar del área de página de cada módulo (ADR-0183). Aplica `flex-1 min-h-0 space-y-6 p-8 pt-6` (24 px arriba, 32 px lados/abajo a `--k = 1`). Solo se instancia en `app/(dashboard)/.../layout.tsx` (con `className="flex flex-col"`) y en vistas raíz sin layout de módulo propio (`DashboardPageClient`). Prohibido anidarlo dentro de vistas hijas o modales.
+Contenedor estándar del área de página de cada módulo (ADR-0183). Aplica `flex-1 min-h-0 space-y-6 p-8 pt-6` (24 px arriba, 32 px lados/abajo a `--k = 1`). Solo se instancia en `app/(dashboard)/.../layout.tsx` (con `className="flex flex-col"`). Prohibido anidarlo dentro de vistas hijas o modales.
 
 | prop | type | required | default | notes |
 |------|------|----------|---------|-------|

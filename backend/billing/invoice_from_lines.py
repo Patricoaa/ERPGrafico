@@ -55,7 +55,6 @@ class _Side:
     line_field = property(lambda self: "sale_line" if self.is_sale else "purchase_line")
     fulfil_field = property(lambda self: "delivery_line" if self.is_sale else "receipt_line")
     fulfil_doc = property(lambda self: "delivery" if self.is_sale else "receipt")
-    fulfil_qty = property(lambda self: "quantity" if self.is_sale else "quantity_received")
     partner_field = property(lambda self: "customer" if self.is_sale else "supplier")
     order_field = property(lambda self: "sale_order" if self.is_sale else "purchase_order")
 
@@ -161,7 +160,9 @@ class InvoiceFromLinesService:
         if missing:
             raise ValidationError(f"Líneas de orden inexistentes: {sorted(missing)}.")
         fulfil_ids = [int(i["fulfillment_line_id"]) for i in items if i.get("fulfillment_line_id")]
-        fulfil = s.fulfil_model.objects.filter(pk__in=fulfil_ids).select_related(s.fulfil_doc)
+        fulfil = s.fulfil_model.objects.filter(pk__in=fulfil_ids).select_related(
+            s.fulfil_doc, "uom", f"{s.line_field}__uom"
+        )
         return lines_by_id, {f.pk: f for f in fulfil}
 
     @staticmethod
@@ -239,7 +240,8 @@ class InvoiceFromLinesService:
             ).exclude(invoice__status=Invoice.Status.CANCELLED).aggregate(total=Sum("quantity"))[
                 "total"
             ] or Decimal("0")
-            delivered = abs(_q(getattr(fulfil, s.fulfil_qty)))
+            # Se factura en la unidad del pedido; la entrega pudo hacerse en otra.
+            delivered = abs(fulfil.quantity_in_order_unit)
             if already + qty > delivered:
                 raise ValidationError(
                     f"No se puede facturar más de lo entregado: entrega {fid} tiene {delivered}, "

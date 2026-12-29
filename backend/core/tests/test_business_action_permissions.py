@@ -109,6 +109,7 @@ WAVE_2 = [
         "contacts.post_partnertransaction",
     ),
     ("contacts.views.ContactViewSet", "partner_transactions", "contacts.post_partnertransaction"),
+    ("contacts.views.ContactViewSet", "partner_goods_movement", "contacts.post_partnertransaction"),
     (
         "contacts.views.ContactViewSet",
         "register_partner_transaction",
