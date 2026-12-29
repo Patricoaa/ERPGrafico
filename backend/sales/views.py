@@ -219,7 +219,6 @@ class SaleOrderViewSet(
         "dispatch_order": "sales.dispatch_saleorder",
         "partial_dispatch": "sales.dispatch_saleorder",
         "register_merchandise_return": "sales.add_salereturn",
-        "register_note": "billing.add_invoice",
         # Read-like POST → view_* (commenting reads the document)
         "comments": "sales.view_saleorder",
         "tracking": "sales.view_saleorder",
@@ -349,22 +348,6 @@ class SaleOrderViewSet(
         order = self.get_object()
         deliveries = order.deliveries.all()
         return Response(SaleDeliverySerializer(deliveries, many=True).data)
-
-    @action(detail=True, methods=["post"])
-    def register_note(self, request, pk=None):
-        order = self.get_object()
-        try:
-            invoice = SalesService.register_note_from_request(request, order)
-            from billing.serializers import InvoiceSerializer
-
-            return Response(InvoiceSerializer(invoice).data, status=status.HTTP_201_CREATED)
-        except ValidationError as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-        except Exception as e:
-            import traceback
-
-            traceback.print_exc()
-            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     @action(detail=True, methods=["post"])
     def register_merchandise_return(self, request, pk=None):

@@ -140,7 +140,6 @@ class PurchaseOrderViewSet(
         "receive": "purchasing.receive_purchaseorder",
         "partial_receive": "purchasing.receive_purchaseorder",
         "partial_return": "purchasing.add_purchasereturn",
-        "register_note": "billing.add_invoice",
         # Creation → None (add_* by method is correct)
         "purchase_checkout": None,
     }
@@ -220,22 +219,6 @@ class PurchaseOrderViewSet(
         except ValidationError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
         except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    @action(detail=True, methods=["post"])
-    def register_note(self, request, pk=None):
-        order = self.get_object()
-        try:
-            invoice = PurchasingService.register_note_from_request(request, order)
-            from billing.serializers import InvoiceSerializer
-
-            return Response(InvoiceSerializer(invoice).data, status=status.HTTP_201_CREATED)
-        except ValidationError as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-        except Exception as e:
-            import traceback
-
-            traceback.print_exc()
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     @idempotent_endpoint(scope="purchasing.order.checkout")

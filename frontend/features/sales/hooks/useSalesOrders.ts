@@ -60,19 +60,6 @@ export function useSalesOrders({ filters, enabled = true }: { filters?: SaleOrde
     })
 
 
-    const registerNoteMutation = useMutation({
-        mutationFn: ({ orderId, payload }: { orderId: number, payload: FormData }) =>
-            salesApi.registerNoteOnOrder(orderId, payload),
-        onSuccess: () => {
-            markLocalMutation()
-            // Una nota afecta el estado y los totales de la orden padre + crea
-            // un invoice asociado → invalida sales completo. Billing también
-            // debe refrescarse pero esa invalidación la dispara el bus o el
-            // próximo useInvoices al volverse stale.
-            invalidateSales()
-        },
-    })
-
     const dispatchMutation = useMutation({
         mutationFn: ({ orderId, payload, idempotencyKey }: {
             orderId: number,
@@ -110,12 +97,10 @@ export function useSalesOrders({ filters, enabled = true }: { filters?: SaleOrde
         refetch,
         createOrder: createMutation.mutateAsync,
         updateOrder: updateMutation.mutateAsync,
-        registerNoteOnOrder: registerNoteMutation.mutateAsync,
         dispatchOrder: dispatchMutation.mutateAsync,
         dispatchOrderPartial: partialDispatchMutation.mutateAsync,
         isCreating: createMutation.isPending,
         isUpdating: updateMutation.isPending,
-        isRegisteringNote: registerNoteMutation.isPending,
         isDispatching: dispatchMutation.isPending || partialDispatchMutation.isPending,
     }
 }

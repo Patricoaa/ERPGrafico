@@ -199,14 +199,6 @@ export const purchasingApi = {
         await api.post(`/purchasing/orders/${orderId}/partial_return/`, payload)
     },
 
-    registerNote: async (orderId: number, formData: FormData): Promise<void> => {
-        await api.post(`/purchasing/orders/${orderId}/register_note/`, formData)
-    },
-
-    registerInvoiceNote: async (invoiceId: number, formData: FormData): Promise<void> => {
-        await api.post(`/billing/invoices/${invoiceId}/register_note/`, formData)
-    },
-
     // ========== Billing ==========
 
     /** Credit/debit notes of purchase orders; `filters` are the `/billing/invoices/` params of the search bar. */
