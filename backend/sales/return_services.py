@@ -80,7 +80,9 @@ class ReturnService:
         # 1. Reverse Accounting
         if doc.journal_entry:
             JournalEntryService.reverse_entry(
-                doc.journal_entry, description=f"Anulación {doc.display_id}"
+                doc.journal_entry,
+                description=f"Anulación {doc.display_id}",
+                allow_automatic=True,
             )
 
         # 1. Reverse Stock Moves (ADR-0085): reversa los StockMove originados por la devolución.

@@ -1,4 +1,4 @@
-"""Stock committed to open work orders, in each component's base unit (#829)."""
+"""Stock committed to sales, POS drafts and open work orders, in each product's base unit."""
 
 import logging
 from collections import defaultdict
@@ -27,11 +27,71 @@ def open_ot_reservations(component_ids) -> dict[int, Decimal]:
         remaining = material.quantity_planned - material.quantity_consumed
         if remaining <= 0:
             continue
-        source, target = material.uom, material.component.uom
-        if source and target and source.pk != target.pk:
-            if source.category_id != target.category_id:
-                logger.warning("Unidades sin convertir: %s -> %s", source, target)
-            else:
-                remaining = remaining * source.ratio / target.ratio
-        reserved[material.component_id] += remaining
+        reserved[material.component_id] += _in_base_unit(
+            remaining, material.uom, material.component.uom
+        )
     return reserved
+
+
+def _in_base_unit(quantity: Decimal, source, target) -> Decimal:
+    if source and target and source.pk != target.pk:
+        if source.category_id != target.category_id:
+            logger.warning("Unidades sin convertir: %s -> %s", source, target)
+        else:
+            return quantity * source.ratio / target.ratio
+    return quantity
+
+
+def pending_sale_reservations(product_ids) -> dict[int, Decimal]:
+    """Per product: what confirmed orders still have to dispatch (#974). One query."""
+    from sales.models import SaleLine, SaleOrder
+
+    reserved: dict[int, Decimal] = defaultdict(Decimal)
+    lines = (
+        SaleLine.objects.filter(
+            product_id__in=list(product_ids), order__status=SaleOrder.Status.CONFIRMED
+        )
+        .exclude(order__delivery_status=SaleOrder.DeliveryStatus.DELIVERED)
+        .select_related("uom", "product__uom")
+    )
+    for line in lines:
+        reserved[line.product_id] += _in_base_unit(
+            line.quantity_pending, line.uom, line.product.uom
+        )
+    return reserved
+
+
+def draft_cart_reservations(product_ids, exclude_draft_id=None) -> dict[int, Decimal]:
+    """Per product: what the POS drafts of open sessions hold (#974)."""
+    from inventory.models import Product, UoM
+    from sales.models import DraftCart
+
+    drafts = DraftCart.objects.filter(pos_session__status="OPEN")
+    if exclude_draft_id is not None:
+        drafts = drafts.exclude(pk=exclude_draft_id)
+    wanted = set(product_ids)
+    held = []  # (product id, quantity, unit id)
+    for items in drafts.values_list("items", flat=True):
+        for item in items if isinstance(items, list) else []:
+            product_id = as_id(item.get("id") or item.get("product_id"))
+            if product_id in wanted:
+                quantity = Decimal(str(item.get("quantity") or 0))
+                held.append((product_id, quantity, as_id(item.get("uom_id"))))
+
+    reserved: dict[int, Decimal] = defaultdict(Decimal)
+    if not held:
+        return reserved
+    units = UoM.objects.in_bulk({uom_id for _, _, uom_id in held if uom_id})
+    products = Product.objects.select_related("uom").in_bulk({row[0] for row in held})
+    for product_id, quantity, uom_id in held:
+        product = products.get(product_id)
+        base = product.uom if product else None
+        reserved[product_id] += _in_base_unit(quantity, units.get(uom_id), base)
+    return reserved
+
+
+def as_id(value) -> int | None:
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None

@@ -222,10 +222,10 @@ class Command(BaseCommand):
             ).values_list("sale_order_id", flat=True)
         )
         delivered = defaultdict(Decimal)
-        for sale_line_id, qty in SaleDeliveryLine.objects.filter(
+        for row in SaleDeliveryLine.objects.filter(
             delivery__status=SaleDelivery.Status.CONFIRMED
-        ).values_list("sale_line_id", "quantity"):
-            delivered[sale_line_id] += qty
+        ).select_related("uom", "sale_line__uom"):
+            delivered[row.sale_line_id] += row.quantity_in_order_unit
 
         changed_lines = 0
         touched_orders = set()

@@ -1364,7 +1364,7 @@ class AccountingMapper:
                     for bom_line in bom_lines:
                         component = bom_line.component
                         # Calculate component's contribution to cost (same logic as SalesService.confirm_delivery)
-                        comp_qty = line.quantity * bom_line.quantity
+                        comp_qty = line.base_quantity * bom_line.quantity
                         try:
                             base_comp_qty = UoMService.convert_quantity(
                                 comp_qty, from_uom=bom_line.uom, to_uom=component.uom

@@ -374,11 +374,14 @@ class SalesService:
                 elif product.strategy.tracks_inventory:
                     # Logic: We must have enough stock, but we ignore what THIS order has already reserved
                     # because the reservation already lowered qty_available.
-                    available_for_this_order = product.qty_available + sale_line.quantity_pending
-                    if available_for_this_order < requested_qty:
+                    from inventory.services import UoMService
+
+                    needed = requested_qty * UoMService.unit_factor(sale_line.uom, product.uom)
+                    available_for_this_order = product.qty_available + needed
+                    if available_for_this_order < needed:
                         raise ValidationError(
                             f"Stock insuficiente para '{product.name}'. "
-                            f"Disponible real: {available_for_this_order}, Solicitado: {requested_qty}"
+                            f"Disponible real: {available_for_this_order:g}, Solicitado: {needed:g}"
                         )
 
         pending = [
@@ -519,8 +522,10 @@ class SalesService:
                     order.status == SaleOrder.Status.CONFIRMED
                     and order.delivery_status != SaleOrder.DeliveryStatus.DELIVERED
                 ):
-                    # Same figure `get_qty_reserved` subtracted: it does not convert units.
-                    available += sale_line.quantity_pending
+                    # Same figure `get_qty_reserved` subtracted.
+                    available += sale_line.quantity_pending * UoMService.unit_factor(
+                        line_uom, product.uom
+                    )
                 if available < needed:
                     raise ValidationError(f"Stock insuficiente para {product.name} (Nota Débito).")
 
@@ -569,6 +574,11 @@ class SalesService:
                 continue
 
             sale_line = order.lines.get(id=line_id)
+            uom = None
+            if uom_id:
+                from inventory.models import UoM
+
+                uom = UoM.objects.filter(id=uom_id).first()
 
             # VALIDATION: Prevent dispatch based on stock/production status
             product = sale_line.product
@@ -592,22 +602,18 @@ class SalesService:
                 elif product.strategy.tracks_inventory:
                     # Logic: qty_available already reflects the reservation of the whole order.
                     # We add back the pending quantity of THIS line to see if we can dispatch it.
-                    available_for_this_order = product.qty_available + sale_line.quantity_pending
-                    if available_for_this_order < quantity:
+                    from inventory.services import UoMService
+
+                    needed = quantity * UoMService.unit_factor(uom or sale_line.uom, product.uom)
+                    pending = sale_line.quantity_pending * UoMService.unit_factor(
+                        sale_line.uom, product.uom
+                    )
+                    available_for_this_order = product.qty_available + pending
+                    if available_for_this_order < needed:
                         raise ValidationError(
                             f"Stock insuficiente para '{product.name}'. "
-                            f"Disponible real: {available_for_this_order}, Solicitado: {quantity}"
+                            f"Disponible real: {available_for_this_order:g}, Solicitado: {needed:g}"
                         )
-
-            if quantity > sale_line.quantity_pending:
-                # Validation might need UoM conversion if uom_id differs
-                pass
-
-            uom = None
-            if uom_id:
-                from inventory.models import UoM
-
-                uom = UoM.objects.filter(id=uom_id).first()
 
             if product and is_workshop(sale_line):
                 limit = produced_pending_limit(sale_line)
@@ -669,6 +675,12 @@ class SalesService:
         else:
             unit_cost = product.cost_price
 
+        from inventory.services import UoMService
+
+        # The order's price is per its own unit; the dispatch may go in another one.
+        factor = UoMService.unit_factor(uom, sale_line.uom)
+        gross = sale_line.unit_price_gross
+
         # Create delivery line
         delivery_line = SaleDeliveryLine.objects.create(
             delivery=delivery,
@@ -676,8 +688,8 @@ class SalesService:
             product=product,
             uom=uom or sale_line.uom,
             quantity=quantity,
-            unit_price=sale_line.unit_price,
-            unit_price_gross=sale_line.unit_price_gross,
+            unit_price=sale_line.unit_price * factor,
+            unit_price_gross=gross * factor if gross is not None else None,
             unit_cost=unit_cost,
         )
 
@@ -789,11 +801,7 @@ class SalesService:
                             # BOM Explosion: Consume components instead of the product
                             line_total_cost = Decimal("0.00")
                             for bom_line in active_bom.lines.all():
-                                base_sale_qty = UoMService.convert_quantity(
-                                    line.quantity, from_uom=line.sale_line.uom, to_uom=product.uom
-                                )
-
-                                comp_qty_in_bom_uom = base_sale_qty * bom_line.quantity
+                                comp_qty_in_bom_uom = line.base_quantity * bom_line.quantity
 
                                 # 2. Convert to component's base UoM for Kardex
                                 base_comp_qty = UoMService.convert_quantity(
@@ -819,7 +827,7 @@ class SalesService:
 
                             # Set unit_cost for accounting based on component consumption
                             if line.quantity > 0:
-                                line.unit_cost = (line_total_cost / line.quantity).quantize(
+                                line.unit_cost = (line_total_cost / line.base_quantity).quantize(
                                     Decimal("0.01")
                                 )
                             else:
@@ -838,7 +846,8 @@ class SalesService:
         delivered_by_sale_line = {}
         for line in delivery.lines.all():
             delivered_by_sale_line[line.sale_line_id] = (
-                delivered_by_sale_line.get(line.sale_line_id, Decimal("0")) + line.quantity
+                delivered_by_sale_line.get(line.sale_line_id, Decimal("0"))
+                + line.quantity_in_order_unit
             )
         for sale_line in SaleLine.objects.filter(pk__in=delivered_by_sale_line):
             sale_line.quantity_delivered += delivered_by_sale_line[sale_line.pk]
@@ -1032,7 +1041,9 @@ class SalesService:
 
             validate_period_open(timezone.localdate(), action="anular el despacho")
             rev_entry = JournalEntryService.reverse_entry(
-                delivery.journal_entry, description=f"Anulación Despacho {delivery.number}"
+                delivery.journal_entry,
+                description=f"Anulación Despacho {delivery.number}",
+                allow_automatic=True,
             )
 
         # 2. Reverse Stock Moves & Update Sale Lines
@@ -1057,7 +1068,7 @@ class SalesService:
 
         for line in delivery.lines.all():
             # Revert delivered quantity
-            line.sale_line.quantity_delivered -= line.quantity
+            line.sale_line.quantity_delivered -= line.quantity_in_order_unit
             line.sale_line.save()
 
         # 3. Update Delivery Status

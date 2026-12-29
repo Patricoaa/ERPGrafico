@@ -47,36 +47,16 @@ def _on_hand(product_ids: list[int]) -> dict[int, float]:
 
 def _reserved(product_ids: list[int]) -> dict[int, float]:
     """Comprometido por producto con las mismas fuentes que ``Product.get_qty_reserved``, en consultas agregadas."""
-    from sales.models import DraftCart, SaleLine, SaleOrder
-
-    from .reservations import open_ot_reservations
+    from .reservations import (
+        draft_cart_reservations,
+        open_ot_reservations,
+        pending_sale_reservations,
+    )
 
     reserved: dict[int, float] = defaultdict(float)
-    for row in (
-        SaleLine.objects.filter(
-            product_id__in=product_ids, order__status=SaleOrder.Status.CONFIRMED
-        )
-        .exclude(order__delivery_status=SaleOrder.DeliveryStatus.DELIVERED)
-        .values("product_id")
-        .annotate(qty=Sum(F("quantity") - F("quantity_delivered")))
-    ):
-        reserved[row["product_id"]] += float(row["qty"] or 0)
-
-    wanted = set(product_ids)
-    for items in DraftCart.objects.filter(pos_session__status="OPEN").values_list(
-        "items", flat=True
-    ):
-        for item in items if isinstance(items, list) else []:
-            raw_id = item.get("id") or item.get("product_id")
-            try:
-                product_id = int(raw_id)
-            except (TypeError, ValueError):
-                continue
-            if product_id in wanted:
-                reserved[product_id] += float(item.get("quantity", 0) or 0)
-
-    for component_id, remaining in open_ot_reservations(product_ids).items():
-        reserved[component_id] += float(remaining)
+    for source in (pending_sale_reservations, draft_cart_reservations, open_ot_reservations):
+        for product_id, quantity in source(product_ids).items():
+            reserved[product_id] += float(quantity)
     return reserved
 
 

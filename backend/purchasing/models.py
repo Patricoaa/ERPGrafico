@@ -496,6 +496,14 @@ class PurchaseReceiptLine(models.Model):
     def __str__(self):
         return f"{self.product.code} x {self.quantity_received}"
 
+    @property
+    def quantity_in_order_unit(self):
+        """Received quantity in the unit of the order line, the one its counter uses (#974)."""
+        from inventory.services import UoMService
+
+        factor = UoMService.unit_factor(self.uom, self.purchase_line.uom)
+        return (self.quantity_received * factor).quantize(Decimal("0.01"))
+
     def calculate_total_cost(self):
         self.total_cost = line_amount(self.quantity_received, self.unit_cost)
 
