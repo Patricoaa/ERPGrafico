@@ -6,7 +6,6 @@ Servicio para manejo automático de diferencias en reconciliación.
 Crea ajustes contables para comisiones, intereses y otros conceptos.
 """
 
-
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.utils.translation import gettext_lazy as _
@@ -57,7 +56,11 @@ class DifferenceService:
     @staticmethod
     @transaction.atomic
     def create_difference_adjustment(
-        group: ReconciliationMatch, difference_type: str, user, notes: str = "", accounting_date=None
+        group: ReconciliationMatch,
+        difference_type: str,
+        user,
+        notes: str = "",
+        accounting_date=None,
     ) -> JournalEntry:
         """
         Crea asiento contable de ajuste por diferencia del grupo de conciliación.
@@ -116,7 +119,13 @@ class DifferenceService:
         entry = JournalEntry.objects.create(
             date=accounting_date or first_line.transaction_date,
             reference=f"AJ-GRP-{group.id}",
-            description=GlosaBuilder.build(GlosaBuilder.AJUSTE_BANCARIO, statement.display_id, "", abs_diff, extra=[difference_label, notes] if notes else [difference_label]),
+            description=GlosaBuilder.build(
+                GlosaBuilder.AJUSTE_BANCARIO,
+                statement.display_id,
+                "",
+                abs_diff,
+                extra=[difference_label, notes] if notes else [difference_label],
+            ),
             status=JournalEntry.State.DRAFT,
             source_content_type=ContentType.objects.get_for_model(BankStatement),
             source_object_id=statement.id,
@@ -125,39 +134,63 @@ class DifferenceService:
         if difference > 0:
             if difference_type in [DifferenceService.INTEREST]:
                 JournalItem.objects.create(
-                    entry=entry, account=treasury_account, debit=abs_diff, credit=0,
+                    entry=entry,
+                    account=treasury_account,
+                    debit=abs_diff,
+                    credit=0,
                     label=GlosaBuilder.item(Roles.BANCO, "Ajuste interés", statement.display_id),
                 )
                 JournalItem.objects.create(
-                    entry=entry, account=difference_account, debit=0, credit=abs_diff,
+                    entry=entry,
+                    account=difference_account,
+                    debit=0,
+                    credit=abs_diff,
                     label=GlosaBuilder.item(Roles.INGRESO, "Ajuste interés", statement.display_id),
                 )
             else:
                 JournalItem.objects.create(
-                    entry=entry, account=difference_account, debit=abs_diff, credit=0,
+                    entry=entry,
+                    account=difference_account,
+                    debit=abs_diff,
+                    credit=0,
                     label=GlosaBuilder.item(Roles.GASTO, difference_label, statement.display_id),
                 )
                 JournalItem.objects.create(
-                    entry=entry, account=treasury_account, debit=0, credit=abs_diff,
+                    entry=entry,
+                    account=treasury_account,
+                    debit=0,
+                    credit=abs_diff,
                     label=GlosaBuilder.item(Roles.BANCO, difference_label, statement.display_id),
                 )
         else:
             if difference_type in [DifferenceService.COMMISSION, DifferenceService.ERROR]:
                 JournalItem.objects.create(
-                    entry=entry, account=difference_account, debit=abs_diff, credit=0,
+                    entry=entry,
+                    account=difference_account,
+                    debit=abs_diff,
+                    credit=0,
                     label=GlosaBuilder.item(Roles.GASTO, difference_label, statement.display_id),
                 )
                 JournalItem.objects.create(
-                    entry=entry, account=treasury_account, debit=0, credit=abs_diff,
+                    entry=entry,
+                    account=treasury_account,
+                    debit=0,
+                    credit=abs_diff,
                     label=GlosaBuilder.item(Roles.BANCO, difference_label, statement.display_id),
                 )
             else:
                 JournalItem.objects.create(
-                    entry=entry, account=treasury_account, debit=abs_diff, credit=0,
+                    entry=entry,
+                    account=treasury_account,
+                    debit=abs_diff,
+                    credit=0,
                     label=GlosaBuilder.item(Roles.BANCO, difference_label, statement.display_id),
                 )
                 JournalItem.objects.create(
-                    entry=entry, account=difference_account, debit=0, credit=abs_diff,
+                    entry=entry,
+                    account=difference_account,
+                    debit=0,
+                    credit=abs_diff,
                     label=GlosaBuilder.item(Roles.INGRESO, difference_label, statement.display_id),
                 )
 

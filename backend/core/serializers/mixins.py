@@ -1,4 +1,3 @@
-
 from rest_framework import serializers
 
 from core.edit_policy import edit_lock, frozen_fields, is_editable

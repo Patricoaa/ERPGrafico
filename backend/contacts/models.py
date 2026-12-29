@@ -122,6 +122,7 @@ class Contact(models.Model):
     @property
     def display_id(self):
         from core.prefix_registry import EntityPrefix
+
         return f"{EntityPrefix.CONTACT}-{self.id}"
 
     @property

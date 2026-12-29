@@ -51,8 +51,14 @@ class PartnerTransaction(models.Model):
         EQUITY_REDUCTION = "REDUCTION", _("Reducción de Capital")
 
         # Paid-in transfer tracking (proportional transfer of paid capital)
-        CAPITAL_CONTRIBUTION_TRANSFER_IN = "CONTRIB_TRANSFER_IN", _("Aporte por Transferencia (Entrada)")
-        CAPITAL_CONTRIBUTION_TRANSFER_OUT = "CONTRIB_TRANSFER_OUT", _("Aporte por Transferencia (Salida)")
+        CAPITAL_CONTRIBUTION_TRANSFER_IN = (
+            "CONTRIB_TRANSFER_IN",
+            _("Aporte por Transferencia (Entrada)"),
+        )
+        CAPITAL_CONTRIBUTION_TRANSFER_OUT = (
+            "CONTRIB_TRANSFER_OUT",
+            _("Aporte por Transferencia (Salida)"),
+        )
 
         OTHER = "OTHER", _("Otro")
 
@@ -139,6 +145,7 @@ class PartnerTransaction(models.Model):
     @property
     def display_id(self):
         from core.prefix_registry import EntityPrefix
+
         return f"{EntityPrefix.PARTNER_TRANSACTION}-{self.id}"
 
     @property
@@ -365,6 +372,7 @@ class ProfitDistributionResolution(models.Model):
     @property
     def display_id(self):
         from core.prefix_registry import EntityPrefix
+
         return f"{EntityPrefix.PROFIT_DISTRIBUTION}-{self.fiscal_year}-{self.id}"
 
     @property
