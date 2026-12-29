@@ -1,4 +1,9 @@
+from decimal import ROUND_CEILING, Decimal
+
+from django.core.exceptions import ValidationError
+
 from inventory.product_traits import is_deliverable
+from inventory.services import UoMService
 
 
 class NoteWorkflowSelector:
@@ -22,6 +27,16 @@ class NoteWorkflowSelector:
             qs = qs.filter(current_stage=stage)
 
         return qs
+
+
+def _base_quantities(lines) -> dict[int, Decimal]:
+    """Suma por producto de líneas con `quantity` y `uom`, en la unidad base del producto."""
+    totals: dict[int, Decimal] = {}
+    for line in lines:
+        base_uom = line.product.uom
+        quantity = UoMService.convert_quantity(line.quantity, line.uom or base_uom, base_uom)
+        totals[line.product_id] = totals.get(line.product_id, Decimal("0")) + quantity
+    return totals
 
 
 class InvoiceSelectorExt:
@@ -135,7 +150,9 @@ class InvoiceSelectorExt:
         from sales.serializers import SaleLineSerializer
 
         invoice_lines = list(
-            invoice.lines.select_related("sale_line__order", "purchase_line__order", "product")
+            invoice.lines.select_related(
+                "sale_line__order", "purchase_line__order", "product__uom", "uom"
+            )
         )
         if invoice_lines:
             data = []
@@ -219,7 +236,7 @@ class InvoiceSelectorExt:
                 data.append(item)
             InvoiceSelectorExt._add_net_amounts(invoice, invoice_lines, data)
             if invoice.dte_type == invoice.DTEType.NOTA_CREDITO:
-                InvoiceSelectorExt._apply_returned_quantities(invoice, data)
+                InvoiceSelectorExt._apply_returned_quantities(invoice, invoice_lines, data)
             return data
 
         # Legacy (facturas aún sin backfill): notas → sus propias líneas; resto → orden completa.
@@ -265,32 +282,51 @@ class InvoiceSelectorExt:
         return []
 
     @staticmethod
-    def _apply_returned_quantities(note, data):
-        """En una NC lo 'procesado' de cada línea es lo devuelto para esa nota (no lo despachado de la OV)."""
-        from django.db.models import Sum
-
+    def returned_base_quantities(note) -> dict[int, Decimal]:
+        """Lo devuelto contra una NC por producto, en la unidad base del producto."""
         if note.sale_order_id:
             from sales.models import SaleReturnLine as ReturnLine
-
-            field, related = "quantity_delivered", "return_doc__credit_note"
         else:
             from purchasing.models import PurchaseReturnLine as ReturnLine
 
-            field, related = "quantity_received", "return_doc__credit_note"
-        returned = dict(
-            ReturnLine.objects.filter(**{related: note})
+        return _base_quantities(
+            ReturnLine.objects.filter(return_doc__credit_note=note)
             .exclude(return_doc__status="CANCELLED")
-            .values_list("product_id")
-            .annotate(t=Sum("quantity"))
+            .select_related("uom", "product__uom")
         )
+
+    @staticmethod
+    def validate_return_within_note(note, product_ids) -> None:
+        """Lo devuelto contra una NC no supera lo acreditado, comparado en unidad base (#972)."""
+        credited = _base_quantities(
+            note.lines.exclude(product=None).select_related("uom", "product__uom")
+        )
+        returned = InvoiceSelectorExt.returned_base_quantities(note)
+        for product_id in product_ids:
+            limit = credited.get(product_id)
+            if limit is not None and returned.get(product_id, 0) > limit:
+                raise ValidationError(
+                    f"La cantidad total a devolver ({returned[product_id]:g}) excede la cantidad "
+                    f"autorizada en la Nota de Crédito ({limit:g}) del producto ID {product_id}."
+                )
+
+    @staticmethod
+    def _apply_returned_quantities(note, invoice_lines, data):
+        """En una NC lo procesado de cada línea es lo devuelto por ella, no lo despachado."""
+        field = "quantity_delivered" if note.sale_order_id else "quantity_received"
+        returned = InvoiceSelectorExt.returned_base_quantities(note)
         # La devolución no guarda qué línea de la nota devuelve: con el producto repetido, lo
         # devuelto llena las líneas en orden y la última se queda con el sobrante (#968).
-        products = [item.get("product_id") or item.get("product") for item in data]
-        for index, (item, product_id) in enumerate(zip(data, products, strict=True)):
-            left = returned.get(product_id, 0)
-            is_last = product_id not in products[index + 1 :]
-            item[field] = left if is_last else min(left, item["quantity"])
-            returned[product_id] = left - item[field]
+        products = [line.product_id for line in invoice_lines]
+        for index, (item, line) in enumerate(zip(data, invoice_lines, strict=True)):
+            left = returned.get(line.product_id, Decimal("0"))
+            is_last = line.product_id not in products[index + 1 :]
+            uom = line.uom or (line.product.uom if line.product else None)
+            factor = uom.ratio / line.product.uom.ratio if line.product else Decimal("1")
+            taken = left if is_last else min(left, line.quantity * factor)
+            # Hacia arriba: lo pendiente que se muestra nunca supera lo que se puede devolver.
+            item[field] = (taken / factor).quantize(Decimal("0.01"), ROUND_CEILING)
+            returned[line.product_id] = left - taken
 
     @staticmethod
     def check_folio_uniqueness(
