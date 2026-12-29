@@ -3,7 +3,7 @@
 import { usePOS } from "../contexts/POSProvider"
 import { formatPlainDate } from "@/lib/utils"
 import { getDteLabel } from "@/lib/entity-registry"
-import type { WizardState } from "@/types/pos"
+import type { WizardState } from "../types"
 import * as Validation from "../utils/validation"
 import { POSStepper } from "./flow/POSStepper"
 

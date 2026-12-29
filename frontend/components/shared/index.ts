@@ -175,6 +175,7 @@ export * from './DataTableCells';
 // Utilities
 export * from './DynamicIcon'
 export * from './ErrorBoundary'
+export * from './ErrorPage'
 export * from './CmykRing'
 export * from './SelectionRing'
 export * from './PrepressPanel'

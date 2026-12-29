@@ -14,7 +14,7 @@ import { useOperatorGate } from "../operator"
 import { CASH_OPERATION_DENIED_MESSAGE, useCanOperateCash } from "../hooks/useCanOperateCash"
 
 import { cn } from "@/lib/utils"
-import type { POSSession } from "@/types/pos"
+import type { POSSession } from "../types"
 
 interface SessionControlProps {
     onSessionChange?: (session: POSSession | null) => void

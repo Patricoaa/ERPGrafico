@@ -18,7 +18,7 @@ export interface ProductCategory {
  * Minimal product shape required by ProductSelector components
  * (SearchBar, CategoryFilter, ProductGrid, VariantSelectorModal).
  *
- * - POS: uses the full Product from @/types/pos (which has POS-specific fields).
+ * - POS: uses the full Product from @/features/pos (which has POS-specific fields).
  * - Other consumers (cost calculator, purchasing…): can pass BaseProduct directly.
  */
 export interface ProductAttributeValueDisplay {

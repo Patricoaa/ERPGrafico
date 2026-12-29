@@ -2,7 +2,7 @@
 
 import { User, Users } from "lucide-react"
 import { ChoiceCard, ChoiceGroup } from "@/components/shared"
-import type { POSSessionMode } from "@/types/pos"
+import type { POSSessionMode } from "../types"
 
 interface CashModeChoiceProps {
     value: POSSessionMode

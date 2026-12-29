@@ -1,7 +1,7 @@
 "use client"
 
 import { BaseModal } from "@/components/shared"
-import type { POSSession, POSSessionAudit } from "@/types/pos"
+import type { POSSession, POSSessionAudit } from "../types"
 import { SessionCloseView } from "./SessionCloseView"
 
 interface SessionCloseModalProps {

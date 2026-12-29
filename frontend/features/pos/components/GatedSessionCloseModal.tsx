@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { SessionOperatorGate, useOperatorGate } from "../operator"
-import type { POSSession, POSSessionAudit } from "@/types/pos"
+import type { POSSession, POSSessionAudit } from "../types"
 import { SessionCloseModal } from "./SessionCloseModal"
 
 interface GatedSessionCloseModalProps {
