@@ -5,6 +5,7 @@ from django.db import models, transaction
 from django.utils import timezone
 
 from core.prefix_registry import EntityPrefix
+from core.strategies.totals import net_first_line_taxes
 from inventory.product_traits import tracks_stock
 
 from .glosa_builder import GlosaBuilder, Roles
@@ -1470,10 +1471,8 @@ class AccountingMapper:
                     tax_by_account: dict[int, dict] = {}
 
                     # ADR-0081: líneas de la factura (legacy: líneas de la orden)
-                    for line in list(invoice.lines.select_related("product")) or order.lines.all():
-                        line_tax = (line.subtotal * (line.tax_rate / Decimal("100.0"))).quantize(
-                            Decimal("1"), rounding="ROUND_HALF_UP"
-                        )
+                    lines = list(invoice.lines.select_related("product")) or order.lines.all()
+                    for line, line_tax in net_first_line_taxes(lines):
                         if line_tax > 0 and getattr(line, "product", None) is not None:
                             strategy = line.product.strategy
                             account = strategy.get_asset_account(line.product)

@@ -140,7 +140,7 @@ def allocate_line_nets(document, lines) -> dict:
     raw = {pk: total_net * g / total_gross for pk, g in gross.items()}
     nets = {pk: value.to_integral_value(rounding="ROUND_FLOOR") for pk, value in raw.items()}
     remainder = int(total_net - sum(nets.values()))
-    for pk in sorted(raw, key=lambda k: raw[k] - nets[k], reverse=True)[:max(remainder, 0)]:
+    for pk in sorted(raw, key=lambda k: raw[k] - nets[k], reverse=True)[: max(remainder, 0)]:
         nets[pk] += 1
     return nets
 
@@ -193,3 +193,19 @@ class NetFirstTotals(TotalsStrategy):
             "tax": document.total_tax,
             "total": document.total,
         }
+
+
+def net_first_line_taxes(lines) -> list[tuple]:
+    """``(línea, IVA)`` en pesos enteros, cuya suma es el IVA que calcula ``NetFirstTotals``.
+
+    Redondea el IVA acumulado, no el de cada línea: así ninguna se aleja más de un peso de
+    su IVA exacto y el asiento que lo reparte por producto cuadra con el documento.
+    """
+    result = []
+    exact = rounded = Decimal("0")
+    for line in lines:
+        exact += line.subtotal * line.tax_rate / Decimal("100")
+        total = exact.quantize(Decimal("1"), rounding="ROUND_HALF_UP")
+        result.append((line, total - rounded))
+        rounded = total
+    return result
