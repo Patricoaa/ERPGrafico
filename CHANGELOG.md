@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.414](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.413...v0.4.414) (2026-12-29)
+
+
+### 📚 Documentation
+
+* **tests:** describir la suite E2E que existe ([30e91ab](https://github.com/Patricoaa/ERPGrafico/commit/30e91abd9b951a1c2d07f7029055e176f109c98a))
+
+
+### 🧪 Testing
+
+* **e2e:** distinguir el título de la pantalla del estado vacío ([a4c644f](https://github.com/Patricoaa/ERPGrafico/commit/a4c644f9e540295acd1675326a345a18cdf607eb))
+* **e2e:** estabilizar la prueba de Ctrl+K ([0db8668](https://github.com/Patricoaa/ERPGrafico/commit/0db8668f7edefeda40e056e9b26c08b3c1500092))
+* **e2e:** recortar la suite nocturna a las pantallas críticas ([e5e07e9](https://github.com/Patricoaa/ERPGrafico/commit/e5e07e9052fafe59a3488efeb5e1734106c22abc)), closes [#969](https://github.com/Patricoaa/ERPGrafico/issues/969)
+
 ### [0.4.413](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.412...v0.4.413) (2026-12-29)
 
 
