@@ -89,7 +89,7 @@ Este documento es la fuente de verdad sobre **cómo nombrar** todos los artefact
 
 9. **`PageClient` no contiene DataTableView ni lógica de negocio directa.**  
    Su responsabilidad es leer/escribir URL search params y delegar al `*ClientView` o `*View` de features.  
-   Excepción: cuando no existe un Feature ClientView correspondiente (ej: `DashboardPageClient`, `SettingsPageClient`).  
+   Excepción: cuando no existe un Feature ClientView correspondiente (ej: `SettingsPageClient`).  
    Siempre en `app/(dashboard)/**/`, nunca en `features/`.
 
 ### 1.3 Árbol de decisión rápida
