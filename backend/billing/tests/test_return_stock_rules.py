@@ -10,7 +10,7 @@ from django.core.exceptions import ValidationError
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from accounting.models import Account, AccountingSettings, AccountType
+from accounting.models import Account, AccountingSettings, AccountType, JournalEntry, JournalItem
 from billing.invoice_from_lines import InvoiceFromLinesService
 from billing.models import Invoice
 from billing.note_checkout_service import NoteCheckoutService
@@ -774,3 +774,48 @@ def test_purchase_credit_note_reverses_the_cost_of_the_boxes_once(boxed):
     assert _moved(doc) == [(10, 600)]
     entry = doc.journal_entry.items.all()
     assert (sum(i.debit for i in entry), sum(i.credit for i in entry)) == (6000, 6000)
+
+
+@pytest.mark.django_db
+def test_credit_note_reverses_cost_of_every_returned_product(env):
+    """#992: la ruta retirada devolvía el stock sin revertir el costo de venta."""
+    Location.objects.get_or_create(location_type="VENDOR", defaults={"name": "Proveedor"})
+    second = Product.objects.create(
+        name="Cartulina",
+        internal_code="ST-992",
+        product_type=Product.Type.STORABLE,
+        uom=env["uom"],
+        category=env["storable"].category,
+        track_inventory=True,
+        cost_price=Decimal("800"),
+    )
+    products = [env["storable"], second]  # costo 500 y 800
+    order, invoice = _make_posted_invoice(env, [(p, 4) for p in products], number="F-992")
+    previous = set(JournalEntry.objects.values_list("id", flat=True))
+
+    NoteCheckoutService._process_full_checkout_internal(
+        original_invoice_id=invoice.id,
+        note_type=Invoice.DTEType.NOTA_CREDITO,
+        selected_items=[
+            {
+                "product_id": p.id,
+                "line_id": order.lines.get(product=p).id,
+                "quantity": 2,
+                "unit_price": 1000,
+            }
+            for p in products
+        ],
+        logistics_data={"warehouse_id": env["wh"].id, "delivery_type": "IMMEDIATE"},
+        registration_data={"document_number": "NC-992"},
+        reason="Devolución",
+    )
+
+    items = JournalItem.objects.exclude(entry_id__in=previous)
+    balance = {
+        name: sum(i.debit - i.credit for i in items.filter(account__name=name))
+        for name in ("Inventario", "Costo de Ventas")
+    }
+    assert balance == {
+        "Inventario": Decimal("2600"),
+        "Costo de Ventas": Decimal("-2600"),
+    }

@@ -96,7 +96,6 @@ POST   /api/sales/orders/{id}/dispatch/        despacho parcial/total
 POST   /api/sales/orders/{id}/partial_dispatch/
 POST   /api/sales/orders/{id}/annul/           anular (requiere idempotency_key)
 POST   /api/sales/orders/{id}/write_off/       castigo
-POST   /api/sales/orders/{id}/register_note/   registrar nota (crédito/débito)
 POST   /api/sales/orders/{id}/register_merchandise_return/   devolución mercadería
 GET    /api/sales/orders/{id}/deliveries/      entregas vinculadas
 GET    /api/sales/orders/filter-suggestions/   sugerencias de filtro (server-side)

@@ -2,6 +2,36 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.426](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.425...v0.4.426) (2026-12-29)
+
+
+### ⚙️ Refactors
+
+* **notas:** retirar la ruta antigua de notas de crédito y débito ([#992](https://github.com/Patricoaa/ERPGrafico/issues/992)) ([afd2029](https://github.com/Patricoaa/ERPGrafico/commit/afd20296d0a10ec42cb99e76124cb9f6d1715758))
+
+### [0.4.425](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.424...v0.4.425) (2026-12-29)
+
+
+### ✨ Features
+
+* **produccion:** mostrar qué afecta anular una OT antes de confirmar ([36052b4](https://github.com/Patricoaa/ERPGrafico/commit/36052b4ad6235be5b56605a1599197c40b7e201c)), closes [#999](https://github.com/Patricoaa/ERPGrafico/issues/999)
+
+
+### 🐛 Bug Fixes
+
+* **ventas:** la devolución revierte el costo con las cuentas del despacho ([#1002](https://github.com/Patricoaa/ERPGrafico/issues/1002)) ([12dc3f5](https://github.com/Patricoaa/ERPGrafico/commit/12dc3f5eb9e8d74a534d4647c5bf9f01da4eff7b))
+
+
+### 🧪 Testing
+
+* **core:** mensaje nuevo al bloquear la anulación por etapa ([dd2bd03](https://github.com/Patricoaa/ERPGrafico/commit/dd2bd03a0b70dbd2593a2a3928f808976321d09d))
+
+
+### 💅 Styling
+
+* **core:** formato del test de anulación ([fc826bd](https://github.com/Patricoaa/ERPGrafico/commit/fc826bd3eba8bd88fb61104e0d03595f5915fc25))
+* **ventas:** acortar líneas para el control de Ruff ([7daae84](https://github.com/Patricoaa/ERPGrafico/commit/7daae843c7358d2c652e9a7ee13ca645f8e0a42e))
+
 ### [0.4.424](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.423...v0.4.424) (2026-12-29)
 
 

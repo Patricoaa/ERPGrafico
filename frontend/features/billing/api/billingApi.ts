@@ -82,17 +82,6 @@ export const billingApi = {
     },
 
     /**
-     * Registra una nota (crédito/débito) asociada a la factura.
-     * Acepta FormData porque el adjunto del documento es obligatorio.
-     */
-    registerNoteOnInvoice: async (invoiceId: number, payload: FormData): Promise<Invoice> => {
-        const { data } = await api.post<Invoice>(`/billing/invoices/${invoiceId}/register_note/`, payload, {
-            headers: { 'Content-Type': 'multipart/form-data' as const },
-        })
-        return data
-    },
-
-    /**
      * Checkout completo del wizard de venta — crea Invoice + SaleOrder.
      * Genérico en el response porque la respuesta del backend incluye
      * referencias a múltiples entidades creadas (invoice, order, payment, etc).

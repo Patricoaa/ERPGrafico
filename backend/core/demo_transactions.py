@@ -22,6 +22,7 @@ from django.utils import timezone
 
 from accounting.vat import net_from_gross
 from billing.models import Invoice
+from billing.note_checkout_service import NoteCheckoutService
 from billing.services import BillingService
 from contacts.models import Contact
 from core.models import User
@@ -359,15 +360,24 @@ class DemoTransactions:
         self.report.ok("devoluciones")
 
     def _credit_note(self, order: SaleOrder) -> None:
-        net = (Decimal(order.total_net) * Decimal("0.1")).quantize(Decimal("1"))
-        tax = (net * Decimal("0.19")).quantize(Decimal("1"))
-        SalesService.create_note(
-            order,
-            Invoice.DTEType.NOTA_CREDITO,
-            net,
-            tax,
-            self._next_number("NC"),
-            date=self.today,
+        """Rebaja del 10 % sobre lo facturado, sin devolver mercadería."""
+        invoice = order.invoices.filter(status=Invoice.Status.POSTED).order_by("id").first()
+        NoteCheckoutService.process_full_checkout(
+            original_invoice_id=invoice.id,
+            note_type=Invoice.DTEType.NOTA_CREDITO,
+            selected_items=[
+                {
+                    "product_id": line.product_id,
+                    "line_id": line.id,
+                    "quantity": str(line.quantity),
+                    "unit_price": str((line.subtotal / line.quantity / 10).quantize(Decimal("1"))),
+                    "reason": "Rebaja comercial (demo)",
+                }
+                for line in order.lines.filter(product__product_type="STORABLE")
+            ],
+            registration_data={"document_number": self._next_number("NC")},
+            reason="Rebaja comercial (demo)",
+            created_by=self.admin,
         )
         self.report.ok("notas de crédito")
 
