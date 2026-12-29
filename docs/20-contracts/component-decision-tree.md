@@ -138,7 +138,6 @@ graph TD
 ## 4. Layout de Página
 
 - **`PageHeader`**: Para el título de la vista principal, migas de pan y acciones globales arriba a la derecha.
-- **`PageTabs`**: Para navegación secundaria dentro de una página.
 - **`CollapsibleSheet`**: Cuando necesites un panel lateral con contenido secundario (ej. Ver el detalle de una orden al lado de un listado).
 - **`EntityDrawer`** (`@/features/_shared`, [contrato](./component-entity-drawer.md), ADR-0170): **todo drawer que muestra una entidad** (crear, ver o editar un registro). Elegir el arquetipo (`catalog`, `master`, `record`, `ledger`; los documentos usan `DocumentSheet`); el marco pone cabecera, ⋮, modo según permiso y política, riel y pie.
 - **`Drawer`**: Superficie modal que se despliega desde los bordes de la página. Compatible con **formularios CRUD** (create/edit) y subvistas de datos (tablas, históricos, libros mayores). Preserva el contexto visual de la página subyacente. Para formularios, usar `side="left"` y dimensionar según la tabla en [component-drawer.md](./component-drawer.md).

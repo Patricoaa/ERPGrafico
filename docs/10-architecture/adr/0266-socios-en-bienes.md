@@ -1,7 +1,7 @@
 ---
 id: 0266
 title: Aportes de socios en bienes al valor acordado, retiros al costo del producto
-status: Proposed
+status: Accepted
 date: 2026-12-29
 author: core-team
 ---

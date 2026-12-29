@@ -220,7 +220,6 @@ class SaleOrderViewSet(
         "partial_dispatch": "sales.dispatch_saleorder",
         "register_merchandise_return": "sales.add_salereturn",
         # Read-like POST → view_* (commenting reads the document)
-        "comments": "sales.view_saleorder",
         "tracking": "sales.view_saleorder",
     }
     # Server ordering of the list (ADR-0087 lote 2b): `?ordering=<key>,id`. Without it, the
@@ -431,24 +430,6 @@ class SaleOrderViewSet(
             return Response(
                 {"error": f"Error interno: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
-
-    @action(detail=True, methods=["get", "post"], url_path="comments")
-    def comments(self, request, pk=None):
-        from workflow.serializers import CommentSerializer
-
-        from .services import SaleOrderService
-
-        order = self.get_object()
-        if request.method == "GET":
-            qs = SaleOrderService.get_comments_queryset(order)
-            return Response(CommentSerializer(qs, many=True).data)
-        try:
-            comment = SaleOrderService.add_comment_from_request(order, request)
-            return Response(CommentSerializer(comment).data, status=status.HTTP_201_CREATED)
-        except ValidationError as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-        except Exception as e:
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class SaleDeliveryViewSet(

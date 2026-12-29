@@ -10,7 +10,6 @@ from .rcv_views import (
 from .views import (
     AccountingSettingsViewSet,
     AccountViewSet,
-    BudgetItemViewSet,
     BudgetViewSet,
     FiscalYearViewSet,
     JournalEntryViewSet,
@@ -21,7 +20,6 @@ router.register(r"accounts", AccountViewSet, basename="account")
 router.register(r"entries", JournalEntryViewSet, basename="journalentry")
 router.register(r"settings", AccountingSettingsViewSet, basename="accountingsettings")
 router.register(r"budgets", BudgetViewSet, basename="budget")
-router.register(r"budget-items", BudgetItemViewSet, basename="budgetitem")
 router.register(r"fiscal-years", FiscalYearViewSet, basename="fiscalyear")
 router.register(r"rcv-documents", RCVDocumentViewSet, basename="rcvdocument")
 router.register(r"rcv-imports", RCVImportViewSet, basename="rcvimport")

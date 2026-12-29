@@ -109,7 +109,7 @@ Equivalencias canónicas (el rango micro es exclusivo para chrome denso; desde A
 | **N3 — Fecha** | DataCell.Date | `text-xs font-medium` | normal | normal | "15/03/2026" |
 | **N3 — Fecha-hora** | DataCell.Date `showTime`, FieldType `dateTime` | fecha `text-xs font-medium` + hora `text-xs font-normal` (`light` opcional, ADR-0062) | normal | normal | "15/03/2026 · 14:30" |
 | **N3 — Descripción** | EmptyState description, notes | `text-sm text-muted-foreground` | normal | normal | "Defina la lista de materiales..." |
-| **N4 — Tab label** | PageTabs, TabBar trigger | `text-3xs sm:text-2xs font-bold` | `tracking-wider` (PageTabs) / `tracking-widest` (TabBar) | `uppercase` | "Perfil", "Cliente" |
+| **N4 — Tab label** | TabBar trigger | `text-3xs sm:text-2xs font-bold` | `tracking-widest` | `uppercase` | "Perfil", "Cliente" |
 | **N4 — Tooltip** | TooltipContent (`ui/tooltip`) | `text-xs font-normal` | normal | normal | "Editar" |
 | **N4 — Timestamp** | ActivitySidebar time | `text-3xs font-medium text-muted-foreground/60` | normal | normal | "hace 2 horas" |
 | **N4 — Badge count** | TabBar badge number | `text-4xs font-bold` | normal | normal | 3, 15 |
@@ -277,7 +277,7 @@ Desde [ADR-0215](../10-architecture/adr/0215-tipos-de-producto-por-atributo-y-co
 | `tracking-tighter` | `-0.05em` | Headings h1-h6, brand/hero, empty states (**prohibido** en valores KPI) |
 | `tracking-tight` | `-0.025em` | Texto denso, modal titles |
 | `tracking-normal` | `0` | Body text (default) |
-| `tracking-wider` | `0.05em` | Wizard steps, PageTabs tabs, elementos secundarios |
+| `tracking-wider` | `0.05em` | Wizard steps, elementos secundarios |
 | `tracking-widest` | `0.1em` | Botones de acción, N2 (`FieldLegend`), headers de tabla |
 | `tracking-loose` / `tracking-looser` | `0.15em` / `0.2em` | Tokens propios (`globals.css`); uso puntual en chrome |
 | `tracking-[0.25em]` | `0.25em` | N1: Section title (antes FormSection) |

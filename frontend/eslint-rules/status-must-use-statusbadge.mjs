@@ -34,7 +34,7 @@ const rule = {
 
     return {
       ImportDeclaration(node) {
-        if (node.source.value === '@/components/shared' || node.source.value === '@/components/ui/badge') {
+        if (node.source.value === '@/components/shared') {
           for (const spec of node.specifiers) {
             if (spec.type === 'ImportSpecifier' && spec.imported?.name === 'StatusBadge') {
               importsStatusBadge = true;

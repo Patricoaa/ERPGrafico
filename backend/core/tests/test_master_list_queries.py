@@ -254,11 +254,6 @@ MAKERS = {
         account=_ledger(n),
         amount=1,
     ),
-    "/api/accounting/budget-items/": lambda n: BudgetItem.objects.create(
-        budget=Budget.objects.create(name=f"P{n}", start_date=TODAY, end_date=TODAY),
-        account=_ledger(n),
-        amount=1,
-    ),
     "/api/accounting/fiscal-years/": lambda n: FiscalYear.objects.create(
         year=2000 + n,
         start_date=date(2000 + n, 1, 1),

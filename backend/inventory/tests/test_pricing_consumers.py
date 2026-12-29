@@ -364,7 +364,9 @@ def test_generate_variants_creates_no_base(make):
     assert len(variants) == 2
     assert not PricingRule.objects.filter(product__in=variants).exists()
     for variant in variants:
-        assert PricingService.get_product_price(variant, Decimal("1")) == Decimal("1190")
+        assert PricingService.resolve_product_price(variant, Decimal("1")).price_gross == Decimal(
+            "1190"
+        )
 
 
 # ── Endpoints retirados ──────────────────────────────────────────────────────

@@ -62,7 +62,7 @@ GET    /api/auth/user/         (JWT)                          → CurrentUserSer
 
 | App | Base | Key resources |
 |-----|------|---------------|
-| `accounting` | `/api/accounting/` | `accounts/`, `entries/`, `fiscal-years/`, `budgets/`, `budget-items/`, `settings/` |
+| `accounting` | `/api/accounting/` | `accounts/`, `entries/`, `fiscal-years/`, `budgets/`, `settings/` |
 | `billing` | `/api/billing/` | `invoices/`, `note-workflows/` |
 | `contacts` | `/api/contacts/` | root `contacts/`, `profit-distributions/` |
 | `core` | `/api/core/` | `users/`, `groups/`, `company/`, `action-logs/`, `jobs/` + `auth/*`, `audit/`, `entity-prefixes/`, `entity-config/`, `preferences/`, `search/`, `server-time/`, `status/` |
@@ -98,7 +98,6 @@ POST   /api/sales/orders/{id}/annul/           anular (requiere idempotency_key)
 POST   /api/sales/orders/{id}/write_off/       castigo
 POST   /api/sales/orders/{id}/register_merchandise_return/   devolución mercadería
 GET    /api/sales/orders/{id}/deliveries/      entregas vinculadas
-GET    /api/sales/orders/{id}/comments/        hilo de comentarios (GET/POST)
 GET    /api/sales/orders/filter-suggestions/   sugerencias de filtro (server-side)
 GET    /api/sales/credit_history/              historial crediticio (top-level)
 GET    /api/sales/pricing/effective-sale-price/?product_id=&quantity=&uom_id=   precio que cobraría el motor (ADR-0163)
@@ -272,7 +271,6 @@ GET    /api/accounting/budgets/{id}/versus/   comparativo vs real (action)
 GET    /api/accounting/settings/          configuración contable (get/put/patch)
 GET    /api/accounting/settings/current/   configuración vigente (autenticado)
 PATCH  /api/accounting/settings/current/  actualización parcial (requiere accounting.change_accountingsettings)
-GET    /api/accounting/budget-items/      ítems de presupuesto
 ```
 
 `allowed_dte_types_emit` y `allowed_dte_types_receive` aceptan listas de `FACTURA`,

@@ -49,10 +49,6 @@ COVERED: dict[str, tuple[str, str]] = {
         "core/tests/test_master_list_queries.py",
         "/api/accounting/budgets/",
     ),
-    "accounting.views.BudgetItemViewSet": (
-        "core/tests/test_master_list_queries.py",
-        "/api/accounting/budget-items/",
-    ),
     "accounting.views.FiscalYearViewSet": (
         "core/tests/test_master_list_queries.py",
         "/api/accounting/fiscal-years/",
