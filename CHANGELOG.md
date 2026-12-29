@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.409](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.408...v0.4.409) (2026-12-29)
+
+
+### 🐛 Bug Fixes
+
+* **conciliacion:** la mesa usa el modal 3xl ([895c97f](https://github.com/Patricoaa/ERPGrafico/commit/895c97f57d45eb6b77b28d3d7a2dedee7f6664f1))
+* **conciliacion:** la operación titula el movimiento de tesorería en la mesa ([e6d6022](https://github.com/Patricoaa/ERPGrafico/commit/e6d60226bc60dc92c0a72ddafa321fac10ff3ed2))
+
 ### [0.4.408](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.407...v0.4.408) (2026-12-28)
 
 
