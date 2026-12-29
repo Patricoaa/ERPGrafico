@@ -404,7 +404,9 @@ class InvoiceableLinesSelector:
 
     @staticmethod
     def list(side: str, partner_id=None, order_ids=None) -> list[dict]:
-        from django.db.models import Sum
+        from collections import defaultdict
+
+        from django.db.models import Prefetch, Sum
 
         from .invoicing import PRIMARY_DTE_TYPES
         from .models import Invoice, InvoiceLine
@@ -412,25 +414,25 @@ class InvoiceableLinesSelector:
         is_sale = side == "sale"
         if is_sale:
             from sales.models import SaleDeliveryLine as FulfilLine
+            from sales.models import SaleLine as Line
             from sales.models import SaleOrder as Order
 
-            partner_field, line_field, fulfil_field, doc_field, qty_field = (
+            partner_field, line_field, fulfil_field, doc_field = (
                 "customer",
                 "sale_line",
                 "delivery_line",
                 "delivery",
-                "quantity",
             )
         else:
+            from purchasing.models import PurchaseLine as Line
             from purchasing.models import PurchaseOrder as Order
             from purchasing.models import PurchaseReceiptLine as FulfilLine
 
-            partner_field, line_field, fulfil_field, doc_field, qty_field = (
+            partner_field, line_field, fulfil_field, doc_field = (
                 "supplier",
                 "purchase_line",
                 "receipt_line",
                 "receipt",
-                "quantity_received",
             )
 
         orders = Order.objects.exclude(status__in=["DRAFT", "CANCELLED"]).exclude(
@@ -446,23 +448,44 @@ class InvoiceableLinesSelector:
         active = InvoiceLine.objects.filter(invoice__dte_type__in=PRIMARY_DTE_TYPES).exclude(
             invoice__status=Invoice.Status.CANCELLED
         )
+        orders = list(
+            orders.order_by("id").prefetch_related(
+                Prefetch(
+                    "lines",
+                    queryset=Line.objects.filter(related_note__isnull=True)
+                    .select_related("product")
+                    .order_by("id"),
+                    to_attr="invoiceable_lines",
+                )
+            )
+        )
+        line_ids = [line.pk for order in orders for line in order.invoiceable_lines]
+        invoiced_by_fulfil = dict(
+            active.filter(**{f"{fulfil_field}__{line_field}__in": line_ids})
+            .values_list(fulfil_field)
+            .annotate(t=Sum("quantity"))
+        )
+        fulfil_by_line = defaultdict(list)
+        for fulfil in (
+            FulfilLine.objects.filter(
+                **{f"{line_field}__in": line_ids, f"{doc_field}__status": "CONFIRMED"}
+            )
+            .select_related(doc_field, "uom", f"{line_field}__uom")
+            .order_by("id")
+        ):
+            fulfil_by_line[getattr(fulfil, f"{line_field}_id")].append(fulfil)
+
         result = []
-        for order in orders.order_by("id"):
+        for order in orders:
             lines = []
-            for line in order.lines.filter(related_note__isnull=True).select_related("product"):
+            for line in order.invoiceable_lines:
                 pending = line.quantity - line.quantity_invoiced
                 if pending <= 0:
                     continue
-                invoiced_by_fulfil = dict(
-                    active.filter(**{f"{fulfil_field}__{line_field}": line})
-                    .values_list(fulfil_field)
-                    .annotate(t=Sum("quantity"))
-                )
                 fulfillments = []
-                for fulfil in FulfilLine.objects.filter(
-                    **{line_field: line, f"{doc_field}__status": "CONFIRMED"}
-                ).select_related(doc_field):
-                    delivered = abs(getattr(fulfil, qty_field))
+                for fulfil in fulfil_by_line[line.pk]:
+                    # En la unidad del pedido, que es la de `pending` y la que se factura.
+                    delivered = abs(fulfil.quantity_in_order_unit)
                     invoiced = invoiced_by_fulfil.get(fulfil.pk, 0)
                     fulfillments.append(
                         {
