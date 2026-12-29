@@ -1,7 +1,6 @@
 """Cuenta de la línea de producto de una nota de crédito o débito (ADR-0215).
 
-Única fuente para `billing.strategies.dte._note_journal_entry` y
-`billing.note_checkout_service`: antes cada uno tenía su copia.
+La usa `billing.note_checkout_service` al generar el asiento de la nota.
 """
 
 from __future__ import annotations

@@ -4,6 +4,7 @@ from django.db import models
 from django.utils.translation import gettext_lazy as _
 
 from accounting.models import JournalEntry
+from billing.dte_types import DTE_TYPES
 from core.edit_policy import DRAFT_ONLY_DOCUMENT
 from core.models import DocumentNotesMixin, TransactionalDocument
 from core.storages import PrivateMediaStorage
@@ -211,22 +212,14 @@ class Invoice(TransactionalDocument, DocumentNotesMixin):
                 kwargs["update_fields"] = set(update_fields) | set(self.SNAPSHOT_FIELDS)
         super().save(*args, **kwargs)
 
-    def dte_strategy(self):
-        """Devuelve la estrategia DTE correspondiente a este documento."""
-        from billing.strategies.dte import get_dte_strategy
-
-        return get_dte_strategy(self.dte_type)
-
     @property
     def sii_code(self) -> int:
         """Retorna el código SII numérico del documento"""
         if self.sii_document_code:
             return self.sii_document_code
 
-        try:
-            return self.dte_strategy().sii_document_code
-        except KeyError:
-            return 0
+        info = DTE_TYPES.get(self.dte_type)
+        return info.sii_code if info else 0
 
     @property
     def is_tax_exempt(self) -> bool:
@@ -238,10 +231,8 @@ class Invoice(TransactionalDocument, DocumentNotesMixin):
         """Retorna ID del documento con prefijo apropiado, sin zero-padding."""
         from core.prefix_registry import EntityPrefix, fmt_seq_num
 
-        try:
-            prefix = self.dte_strategy().display_prefix
-        except KeyError:
-            prefix = EntityPrefix.INVOICE_FACTURA
+        info = DTE_TYPES.get(self.dte_type)
+        prefix = info.display_prefix if info else EntityPrefix.INVOICE_FACTURA
         # FACTURA se usa para ventas y compras: FACV para venta, FACC para compra
         if self.dte_type == self.DTEType.FACTURA and self.purchase_order_id:
             prefix = EntityPrefix.INVOICE_COMPRA

@@ -327,5 +327,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0266](0266-socios-en-bienes.md) | Aportes de socios en bienes al valor acordado, retiros al costo del producto | Accepted |
 | [0268](0268-retiro-de-api-y-componentes-sin-uso.md) | Retirar rutas de API, componentes y hooks de contrato que nadie usa | Accepted |
 | [0269](0269-impacto-de-anular-una-ot.md) | Mostrar qué afecta anular una OT antes de confirmarlo | Proposed |
+| [0271](0271-una-sola-fuente-de-asientos.md) | Una sola fuente de asientos contables por tipo de documento | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.
