@@ -312,7 +312,7 @@ class InvoiceSelectorExt:
 
     @staticmethod
     def _apply_returned_quantities(note, invoice_lines, data):
-        """En una NC lo 'procesado' de cada línea es lo devuelto para esa nota (no lo despachado de la OV)."""
+        """En una NC lo procesado de cada línea es lo devuelto por la nota, no lo despachado."""
         field = "quantity_delivered" if note.sale_order_id else "quantity_received"
         returned = InvoiceSelectorExt.returned_base_quantities(note)
         # La devolución no guarda qué línea de la nota devuelve: con el producto repetido, lo
