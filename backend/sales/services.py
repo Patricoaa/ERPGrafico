@@ -1569,42 +1569,6 @@ class SaleOrderService(DocumentService):
         for work_order in order.work_orders.exclude(status=WorkOrder.Status.CANCELLED):
             WorkOrderService.annul_work_order(work_order, user=user, notes=reason)
 
-    @staticmethod
-    def get_comments_queryset(order):
-        from django.contrib.contenttypes.models import ContentType
-
-        from production.models import WorkOrder
-        from workflow.models import Comment
-
-        so_ct = ContentType.objects.get_for_model(order.__class__)
-        qs = Comment.objects.filter(content_type=so_ct, object_id=order.pk)
-
-        # Fetch comments from all related WorkOrders
-        work_orders = order.work_orders.all()
-        if work_orders.exists():
-            wo_ct = ContentType.objects.get_for_model(WorkOrder)
-            wo_qs = Comment.objects.filter(
-                content_type=wo_ct, object_id__in=work_orders.values_list("pk", flat=True)
-            )
-            qs = (qs | wo_qs).order_by("created_at")
-        else:
-            qs = qs.order_by("created_at")
-        return qs.filter(deleted_at__isnull=True)
-
-    @staticmethod
-    def add_comment_from_request(order, request):
-        text = (request.data.get("text") or "").strip()
-        if not text:
-            raise ValidationError("text es requerido")
-
-        from workflow.services import WorkflowService
-
-        return WorkflowService.add_comment(
-            content_object=order,
-            user=request.user,
-            text=text,
-        )
-
 
 class SalesSettingsService:
     ACCOUNTING_SETTINGS_FIELDS = [

@@ -299,19 +299,6 @@ const { serverDate, isLoading } = useServerDate()
 
 Invalidated every 60s. Mandatory for folio, period, reconciliation, payroll inputs.
 
-### `useStockValidation(items)` 🟢
-
-```ts
-const { checkAvailability, validateLine, getStockMessage, isValidating } = useStockValidation()
-```
-
-| prop/return | type | notes |
-|-------------|------|-------|
-| `checkAvailability` | `(lines: LineItem[]) => Promise<StockValidationResult>` | POST to backend |
-| `validateLine` | `(product: Partial<Product>, qty: number) => boolean` | local pre-check |
-| `getStockMessage` | `(product: Partial<Product>, qty: number) => string \| null` | human error message |
-| `isValidating` | `boolean` | |
-
 ### `useFolioValidation(params)` 🟢
 
 ```ts
@@ -413,7 +400,6 @@ Promoted en `frontend/hooks/` y sin entrada extensa aquí. Detalle del shape de 
 |------|-------|-------|
 | `useDebounce<T>(value, delay?)` | `(value: T, delay = 500) => T` | Valor debounced |
 | `useIsMobile()` | `() => boolean` | Detecta viewport móvil (breakpoint tailwind `md`) |
-| `useWindowWidth(throttleMs?, enabled?)` | `(throttle = 150, enabled = true) => number` | Ancho ventana con throttle |
 | `useDeviceContext()` | `() => DeviceContext` | Touch vs pointer + constantes `MIN_TOUCH_TARGET=44`, `TOUCH_TARGET_SPACING=8`, `MIN_MOBILE_FONT_SIZE=16` |
 | `useTouchMode()` | `() => { isTouchMode, toggleTouchMode }` | Modo táctil persistido |
 | `useViewMode(entityLabel, overrideDefault?)` | `() => { viewMode, setViewMode }` | Table/card/kanban switch por entity, sync `?view=` (reservado) |
@@ -421,8 +407,6 @@ Promoted en `frontend/hooks/` y sin entrada extensa aquí. Detalle del shape de 
 | `usePermission(permission)` | `() => boolean` | Has-permission del usuario actual |
 | `useConfirmAction<T>(...)` | `() => { confirm, isConfirming }` | Confirmation gate reutilizable para acciones destructivas |
 | `useFormWithToast<T>({ schema, ... })` | `() => UseFormReturn<T> & toast helpers` | Envuelve `react-hook-form` + `zodResolver` + toast de submit (invariante #9) |
-| `useQueryLoading(...)` | `() => { showSkeleton, isRefetching }` | Decide skeleton vs contenido (refetch CLS) |
-| `usePaginatedFilters<TFilters>(...)` | `() => { filters, setFilters, ... }` | Filtros paginados con reset de page |
 | `useOrderHubData({ orderId, invoiceId, type, enabled? })` | `() => { ... }` | Datos del HUB de órdenes (CollapsibleSheet) |
 | `useSuggestions(url?, query)` | `() => ...` | Autocomplete server-side |
 | `useTreasuryAccounts(options)` | `() => { accounts, ... }` + `TREASURY_ACCOUNT_KEYS` | Cuentas de tesorería con query keys |

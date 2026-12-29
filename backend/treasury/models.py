@@ -3570,12 +3570,6 @@ class Checkbook(models.Model):
                     }
                 )
 
-    def available_folios(self) -> int:
-        """Cantidad de folios disponibles para emitir."""
-        if self.status != self.Status.ACTIVE:
-            return 0
-        return self.end_folio - self.next_folio + 1
-
     def is_exhausted(self) -> bool:
         return self.next_folio > self.end_folio
 

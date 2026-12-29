@@ -407,7 +407,6 @@ def test_checkbook_creation(base):
         end_folio=100,
         next_folio=1,
     )
-    assert cb.available_folios() == 100
     assert not cb.is_exhausted()
 
 
@@ -430,7 +429,7 @@ def test_checkbook_invalid_range_raises(db):
 
 @pytest.mark.django_db
 def test_checkbook_exhausted(base):
-    """Cuando next_folio > end_folio, available_folios = 0."""
+    """Cuando next_folio > end_folio, la chequera está agotada."""
     cb = Checkbook.objects.create(
         bank_account=base["bank_ta"],
         bank=base["bank"],
@@ -439,22 +438,7 @@ def test_checkbook_exhausted(base):
         next_folio=6,
         status=Checkbook.Status.EXHAUSTED,
     )
-    assert cb.available_folios() == 0
     assert cb.is_exhausted()
-
-
-@pytest.mark.django_db
-def test_checkbook_closed_no_available(base):
-    """Chequera cerrada no tiene folios disponibles."""
-    cb = Checkbook.objects.create(
-        bank_account=base["bank_ta"],
-        bank=base["bank"],
-        start_folio=1,
-        end_folio=50,
-        next_folio=10,
-        status=Checkbook.Status.CLOSED,
-    )
-    assert cb.available_folios() == 0
 
 
 @pytest.mark.django_db

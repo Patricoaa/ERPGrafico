@@ -21,7 +21,6 @@ from .models import (
     Account,
     AccountingSettings,
     Budget,
-    BudgetItem,
     ClosingChecklistInstance,
     FiscalYear,
     JournalEntry,
@@ -37,7 +36,6 @@ from .selectors import (
 from .serializers import (
     AccountingSettingsSerializer,
     AccountSerializer,
-    BudgetItemSerializer,
     BudgetSerializer,
     ClosingChecklistInstanceSerializer,
     FiscalYearMappingSerializer,
@@ -371,15 +369,6 @@ class BudgetViewSet(viewsets.ModelViewSet, AuditHistory):
             return response
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
-
-class BudgetItemViewSet(viewsets.ModelViewSet):
-    pagination_class = StandardResultsSetPagination
-
-    def get_queryset(self):
-        return BudgetItem.objects.select_related("account").all()
-
-    serializer_class = BudgetItemSerializer
 
 
 class FiscalYearViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistory):
