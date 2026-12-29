@@ -453,12 +453,14 @@ class SaleOrderViewSet(
     def comments(self, request, pk=None):
         from workflow.serializers import CommentSerializer
 
+        from .services import SaleOrderService
+
         order = self.get_object()
         if request.method == "GET":
-            qs = SalesService.get_comments_queryset(order)
+            qs = SaleOrderService.get_comments_queryset(order)
             return Response(CommentSerializer(qs, many=True).data)
         try:
-            comment = SalesService.add_comment_from_request(order, request)
+            comment = SaleOrderService.add_comment_from_request(order, request)
             return Response(CommentSerializer(comment).data, status=status.HTTP_201_CREATED)
         except ValidationError as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

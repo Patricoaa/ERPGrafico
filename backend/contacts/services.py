@@ -138,22 +138,11 @@ class ContactService:
             "journal_entry": ptx.journal_entry.display_id,
         }
 
-    @classmethod
-    def mass_mobilize_retained_earnings_from_request(cls, request):
-        from decimal import Decimal, InvalidOperation
+    @staticmethod
+    def mass_mobilize_retained_earnings_from_request(request):
+        from contacts.partner_service import PartnerService
 
-        from rest_framework.exceptions import ValidationError
-
-        amount = request.data.get("amount")
-        if not amount:
-            raise ValidationError("Monto requerido.")
-        try:
-            amount = Decimal(str(amount))
-        except InvalidOperation as err:
-            raise ValidationError("Monto inválido.") from err
-        cls.mass_mobilize_retained_earnings(
-            amount=amount, date=request.data.get("date"), created_by=request.user
-        )
+        PartnerService.mass_mobilize_retained_earnings_from_payload(request.data, request.user)
         return {"message": "Utilidades retenidas movilizadas exitosamente."}
 
     @staticmethod

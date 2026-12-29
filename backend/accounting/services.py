@@ -2020,7 +2020,8 @@ class BudgetService:
         """
         from datetime import date
 
-        from django.db.models import ExtractMonth, Sum
+        from django.db.models import Sum
+        from django.db.models.functions import ExtractMonth
 
         prev_year = budget.start_date.year - 1
         start_prev = date(prev_year, 1, 1)

@@ -318,3 +318,15 @@ def test_task209_express_product_without_bom_raises(manufacturable_product):
     ):
         with pytest.raises(ValidationError, match="entrega inmediata"):
             WorkOrderService._validate_product_manufacturable(manufacturable_product)
+
+
+@pytest.mark.django_db
+def test_transition_stores_the_stage_data_and_rejects_other_shapes(work_order_with_sale_line):
+    wo = work_order_with_sale_line
+    stage = WorkOrder.Stage.MATERIAL_APPROVAL
+    with pytest.raises(ValidationError, match="objeto JSON"):
+        WorkOrderService.transition_to(wo, stage, data=["x"])
+    wo.refresh_from_db()
+    WorkOrderService.transition_to(wo, stage, data={"internal_notes": "ok"})
+    wo.refresh_from_db()
+    assert wo.stage_data[stage.lower()] == {"internal_notes": "ok"}
