@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.429](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.428...v0.4.429) (2026-12-29)
+
+
+### ⚙️ Refactors
+
+* **billing:** una sola fuente de asientos por tipo de documento ([848f832](https://github.com/Patricoaa/ERPGrafico/commit/848f83215d6557d678a3486ec313268fb202bb4f)), closes [#993](https://github.com/Patricoaa/ERPGrafico/issues/993)
+
 ### [0.4.428](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.427...v0.4.428) (2026-12-29)
 
 
