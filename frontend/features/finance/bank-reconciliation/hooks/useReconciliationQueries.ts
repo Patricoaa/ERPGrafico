@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { financeApi } from '../../api/financeApi'
+import { counterpartName, type SystemItemSource } from '../lib/systemItem'
 import type { BankStatement, TreasuryAccount, PaginatedResponse, BankStatementLine, ReconciliationSystemItem, QueryPaginationParams } from '../types'
 import { reconciliationKeys } from './queryKeys'
 import { staleTime } from '@/lib/query-config'
@@ -112,15 +113,10 @@ export function useUnreconciledPaymentsQuery(treasuryAccountId: number, params: 
                 direction: params.type,
             })
             const rawResults = paymentsData.results
-            const payments = rawResults.map((p) => {
-                let contactName = (p.partner_name as string) || 'Particular'
-                if (p.movement_type === 'TRANSFER') {
-                    contactName = p.is_inbound ? ((p.from_account_name as string) || 'Cuenta Origen') : ((p.to_account_name as string) || 'Cuenta Destino')
-                } else if (p.movement_type === 'ADJUSTMENT') {
-                    contactName = (p.justify_reason_display as string) || (p.notes as string) || 'Ajuste Manual'
-                }
-                return { ...p, contact_name: contactName }
-            }) as ReconciliationSystemItem[]
+            const payments = rawResults.map((p) => ({
+                ...p,
+                contact_name: counterpartName(p as SystemItemSource, treasuryAccountId),
+            })) as ReconciliationSystemItem[]
             return {
                 results: payments,
                 count: paymentsData.count || payments.length

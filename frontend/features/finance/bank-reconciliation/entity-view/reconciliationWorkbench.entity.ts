@@ -60,18 +60,19 @@ export const workbenchItemEntity = defineEntity<WorkbenchItemRow>()((f) => ({
     rowId: (i) => i.id,
     fields: {
         date: f.date("date", { label: "Fecha" }),
-        party: f.stack(
+        movement: f.stack(
             (i) => ({
-                primary: i.contact_name,
+                primary: i.typeLabel,
                 secondary: i.display_id || i.code || "Pendiente",
-                meta: i.typeLabel,
+                // Origin when the money enters, recipient when it leaves.
+                meta: i.contact_name,
             }),
-            { label: "Entidad", leading: "avatar" },
+            { label: "Movimiento" },
         ),
         amount: f.flow((i) => Math.abs(Number(i.amount)), { label: "Monto", direction: (i) => (i.deposit ? "inflow" : "outflow"), showIcon: false }),
     },
 }))
 
 export const workbenchItemViews = workbenchItemEntity.views({
-    table: { columns: ["date", "party", "amount"], primary: "party" },
+    table: { columns: ["date", "movement", "amount"], primary: "movement" },
 })
