@@ -9,6 +9,7 @@ from io import StringIO
 
 import pytest
 from django.core.management import call_command
+from django.db import connection
 
 from accounting.models import Account, AccountingSettings, AccountType
 from billing.invoicing import InvoicingService
@@ -417,3 +418,36 @@ def test_printed_purchase_invoice_keeps_its_net_lines(env):
     )
 
     assert table.rows[0][2:] == (Decimal("500.50"), Decimal("1001"))
+
+
+def _purchase_order(env):
+    order = PurchaseOrder.objects.create(
+        supplier=env["supplier"],
+        date=date(2026, 10, 1),
+        warehouse=Warehouse.objects.create(name="Bodega", code="BOD-ORD"),
+    )
+    for product in env["products"]:
+        PurchaseLine.objects.create(
+            order=order, product=product, uom=env["uom"], quantity=2, unit_cost=Decimal("500")
+        )
+    return order
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("kind", ["sale", "purchase"])
+def test_order_lines_keep_their_position(env, kind):
+    """Sin un orden explícito, Postgres puede mover al final la línea que se modificó."""
+    order = _sale_order(env) if kind == "sale" else _purchase_order(env)
+    ids = list(order.lines.order_by("id").values_list("pk", flat=True))
+    order.lines.filter(pk=ids[0]).update(quantity_invoiced=1)
+
+    with connection.cursor() as cursor:
+        if connection.vendor == "sqlite":  # Invierte toda consulta que no declare su orden.
+            cursor.execute("PRAGMA reverse_unordered_selects = ON")
+        try:
+            lines = _read_lines(kind, order)
+        finally:
+            if connection.vendor == "sqlite":
+                cursor.execute("PRAGMA reverse_unordered_selects = OFF")
+
+    assert [line["id"] for line in lines] == ids

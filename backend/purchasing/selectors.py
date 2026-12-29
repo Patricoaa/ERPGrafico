@@ -31,7 +31,8 @@ class PurchaseOrderSelector:
                     "lines",
                     queryset=PurchaseLine.objects.select_related("uom")
                     .annotate(issued_quantity=InvoicingService.issued_quantity("purchase_line"))
-                    .prefetch_related("product__category"),
+                    .prefetch_related("product__category")
+                    .order_by("id"),
                 ),
                 "receipts__lines__stock_move__product",
                 "receipts__lines__product",
