@@ -147,7 +147,7 @@ Contract: [state-map.md](../20-contracts/state-map.md).
 
 | ID | Inv | Regla | Estado | Control |
 |----|-----|-------|--------|---------|
-| G52 | — | CI enforces a minimum frontend coverage (22% lines, 14% branches). The minimum only goes up. | verificada | `frontend/vitest.config.ts` |
+| G52 | — | CI enforces a minimum frontend coverage (50% lines, 40% branches). The minimum only goes up. | verificada | `frontend/vitest.config.ts` |
 | G53 | — | Flaky test = bug. No permanent `@skip`. | sin-verificar | — |
 | G54 | — | Tests co-located with source. | sin-verificar | — |
 

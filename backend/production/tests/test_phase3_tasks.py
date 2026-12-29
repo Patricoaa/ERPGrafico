@@ -11,7 +11,7 @@ from unittest.mock import MagicMock, PropertyMock, patch
 
 import pytest
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError
+from django.db import IntegrityError, connection
 
 from production.models import WorkOrder, WorkOrderMaterial
 from production.services import WorkOrderService
@@ -246,7 +246,9 @@ def test_task207_same_component_different_supplier_is_allowed(
 
 
 @pytest.mark.django_db
-@pytest.mark.skip(reason="SQLite ignore UniqueConstraint with nulls_distinct=False")
+@pytest.mark.skipif(
+    connection.vendor != "postgresql", reason="SQLite ignora UniqueConstraint(nulls_distinct=False)"
+)
 def test_task207_exact_duplicate_still_raises(
     work_order_with_sale_line, manufacturable_product, uom
 ):
