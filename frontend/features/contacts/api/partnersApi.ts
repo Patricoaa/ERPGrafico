@@ -1,5 +1,5 @@
 import api from "@/lib/api"
-import { type Partner, type PartnerEquityStake, type PartnerSummary, type PartnerStatement, type PartnerOverview, type PartnerTransactionPayload, type ProfitDistribution, type ProfitDistributionImpact, type PartnerEvolutionPeriod } from "../types/partner"
+import { type Partner, type PartnerEquityStake, type PartnerSummary, type PartnerStatement, type PartnerOverview, type PartnerTransactionPayload, type PartnerGoodsMovementPayload, type ProfitDistribution, type ProfitDistributionImpact, type PartnerEvolutionPeriod } from "../types/partner"
 
 export const partnersApi = {
     /**
@@ -41,6 +41,11 @@ export const partnersApi = {
      */
     createTransaction: async (contactId: number, data: PartnerTransactionPayload, idempotencyKey: string) => {
         const response = await api.post<unknown>(`/contacts/${contactId}/partner_transactions/`, data, { headers: { 'Idempotency-Key': idempotencyKey } })
+        return response.data
+    },
+
+    recordGoodsMovement: async (contactId: number, data: PartnerGoodsMovementPayload, idempotencyKey: string) => {
+        const response = await api.post<unknown>(`/contacts/${contactId}/partner_goods_movement/`, data, { headers: { 'Idempotency-Key': idempotencyKey } })
         return response.data
     },
 

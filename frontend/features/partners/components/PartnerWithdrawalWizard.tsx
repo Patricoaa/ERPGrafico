@@ -13,7 +13,7 @@ import { Banner, FormGrid, FormStack, LabeledInput, LabeledSelect, LabeledContai
 import { usePartners } from "@/features/contacts"
 import { type TreasuryAccount } from "@/features/treasury"
 import { useTreasuryAccounts } from "@/features/settings"
-import { usePartnerMutations, usePartnerWarehouses, usePartnerInventoryAdjustment, usePartnerAssetEntry, useOnOpen } from "../hooks"
+import { usePartnerMutations, usePartnerWarehouses, usePartnerAssetEntry, useOnOpen } from "../hooks"
 import { ProductSelector } from "@/components/selectors/ProductSelector"
 
 import { toast } from "sonner"
@@ -42,8 +42,7 @@ export function PartnerWithdrawalWizard({
     const { data: accountsData, isLoading: accountsLoading } = useTreasuryAccounts(open)
     const treasuryAccounts = (accountsData ?? []) as unknown as TreasuryAccount[]
     const loading = open && (partnersLoading || warehousesLoading || accountsLoading)
-    const { createTransaction } = usePartnerMutations()
-    const inventoryAdjustment = usePartnerInventoryAdjustment()
+    const { createTransaction, recordGoodsMovement } = usePartnerMutations()
 
     // Form State
     const [partnerId, setPartnerId] = useState(initialPartnerId || "")
@@ -91,15 +90,16 @@ export function PartnerWithdrawalWizard({
                     }
                 })
             } else {
-                await inventoryAdjustment.mutateAsync({
-                    product_id: assetData.productId,
-                    warehouse_id: assetData.warehouseId,
-                    quantity: -Number(assetData.quantity), // Negative for withdrawal
-                    uom_id: assetData.uomId || undefined,
-                    unit_cost: Number(assetData.unitCost),
-                    adjustment_reason: 'PARTNER_WITHDRAWAL',
-                    description: assetData.description || 'Retiro de capital en bienes',
-                    partner_contact_id: partnerId
+                await recordGoodsMovement.mutateAsync({
+                    contactId: parseInt(partnerId),
+                    data: {
+                        direction: 'WITHDRAWAL',
+                        product_id: Number(assetData.productId),
+                        warehouse_id: Number(assetData.warehouseId),
+                        quantity: Number(assetData.quantity),
+                        uom_id: assetData.uomId ? Number(assetData.uomId) : undefined,
+                        description: assetData.description,
+                    }
                 })
             }
 
@@ -289,7 +289,7 @@ export function PartnerWithdrawalWizard({
                             </FormGrid.Item>
                             <FormGrid.Item span="full">
                                 <LabeledInput
-                                    label="Costo Unitario (Info)"
+                                    label="Costo Unitario del Producto"
                                     type="text"
                                     readOnly
                                     value={formatCurrency(productDetails?.cost_price || 0)}

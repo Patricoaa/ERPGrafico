@@ -60,6 +60,15 @@ export function usePartnerAssetEntry() {
         if (productQuery.isError) toast.error('Error cargando producto')
     }, [productQuery.isError])
 
+    /** Cambia la unidad y lleva el valor unitario a ella: una resma no vale lo que una hoja. */
+    const setUom = (uomId: string) => setAssetData(prev => {
+        const from = uoms?.find(u => u.id.toString() === prev.uomId)
+        const to = uoms?.find(u => u.id.toString() === uomId)
+        const factor = from && to ? Number(to.ratio) / Number(from.ratio) : 1
+        const unitCost = Math.round(Number(prev.unitCost) * factor * 100) / 100
+        return { ...prev, uomId, unitCost: Number.isFinite(unitCost) ? unitCost.toString() : prev.unitCost }
+    })
+
     const reset = () => {
         setAssetData(emptyAssetData())
         setCostSeededFor('')
@@ -69,6 +78,7 @@ export function usePartnerAssetEntry() {
     return {
         assetData,
         setAssetData,
+        setUom,
         productDetails: product ? (product as unknown as Product) : null,
         productUoMs: uoms ?? [],
         reset,

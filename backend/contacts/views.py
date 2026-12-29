@@ -1,4 +1,3 @@
-
 from django_filters.rest_framework import DjangoFilterBackend
 from rest_framework import filters, status, viewsets
 from rest_framework.decorators import action
@@ -37,6 +36,7 @@ class ContactViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
         "individual_dividend_payment": "contacts.post_partnertransaction",
         "partner_transactions": "contacts.post_partnertransaction",
         "register_partner_transaction": "contacts.post_partnertransaction",
+        "partner_goods_movement": "contacts.post_partnertransaction",
         "mass_mobilize_retained_earnings": "contacts.post_partnertransaction",
     }
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
@@ -61,7 +61,11 @@ class ContactViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
     def destroy(self, request, *args, **kwargs):
         # Archivo pattern: hard DELETE not allowed, use archive (is_active=false) instead
         return Response(
-            {"detail": "Hard delete not allowed for Contacts. Use archive (is_active=false) instead."},
+            {
+                "detail": (
+                    "Hard delete not allowed for Contacts. Use archive (is_active=false) instead."
+                )
+            },
             status=status.HTTP_405_METHOD_NOT_ALLOWED,
         )
 
@@ -80,9 +84,10 @@ class ContactViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
         q = request.query_params.get("q", "").strip()
         return Response(ContactSelector.filter_suggestions(q))
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def insights(self, request, pk=None):
         from .selectors import ContactSelectorExt
+
         return Response(ContactSelectorExt.get_insights(self.get_object()))
 
     @action(detail=True, methods=["get"])
@@ -101,14 +106,16 @@ class ContactViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
         )
         return Response(ledger_data)
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def credit_portfolio(self, request):
         from .selectors import ContactSelectorExt
+
         return Response(ContactSelectorExt.get_credit_portfolio_data_cached(request, self))
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def write_off_debt(self, request, pk=None):
         from .services import ContactService
+
         return Response(ContactService.write_off_debt_from_request(request, self.get_object()))
 
     @action(detail=True, methods=["get"])
@@ -125,10 +132,13 @@ class ContactViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
         ContactService.unblock_credit(contact=contact, unblocked_by=request.user)
         return Response({"message": "Crédito rehabilitado correctamente."})
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def recover_written_off_debt(self, request, pk=None):
         from .services import ContactService
-        return Response(ContactService.recover_written_off_debt_from_request(request, self.get_object()))
+
+        return Response(
+            ContactService.recover_written_off_debt_from_request(request, self.get_object())
+        )
 
     # ==========================================================
     # PARTNERS (SOCIOS) ENDPOINTS
@@ -138,10 +148,13 @@ class ContactViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
     def partners(self, request):
         return Response(ContactSelector.list_partner_payloads())
 
-    @action(detail=True, methods=['get'])
+    @action(detail=True, methods=["get"])
     def partner_statement(self, request, pk=None):
         from .selectors import ContactSelectorExt
-        return Response(ContactSelectorExt.get_partner_statement(self.get_object(), self.get_serializer))
+
+        return Response(
+            ContactSelectorExt.get_partner_statement(self.get_object(), self.get_serializer)
+        )
 
     @action(detail=True, methods=["get"])
     def partner_overview(self, request, pk=None):
@@ -154,6 +167,7 @@ class ContactViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
     def partners_summary(self, request):
         """Calculates global metrics for the partner dashboard."""
         from .partner_service import PartnerService
+
         return Response(PartnerService.get_global_summary_payload())
 
     @action(detail=True, methods=["post"], url_path="demote-partner")
@@ -166,14 +180,18 @@ class ContactViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
         return Response(self.get_serializer(contact).data)
 
     @idempotent_endpoint(scope="contacts.partner.dividend_payment")
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=["post"])
     def individual_dividend_payment(self, request, pk=None):
         from .services import ContactService
-        return Response(ContactService.individual_dividend_payment_from_request(request, self.get_object()))
 
-    @action(detail=True, methods=['get'])
+        return Response(
+            ContactService.individual_dividend_payment_from_request(request, self.get_object())
+        )
+
+    @action(detail=True, methods=["get"])
     def partner_transactions(self, request, pk=None):
         from .serializers import PartnerTransactionSerializer
+
         transactions = ContactSelector.list_partner_transactions(self.get_object())
         page = self.paginate_queryset(transactions)
         if page is not None:
@@ -184,13 +202,30 @@ class ContactViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
     @partner_transactions.mapping.post
     def register_partner_transaction(self, request, pk=None):
         from .partner_service import PartnerService
+
         return Response(PartnerService.register_partner_transaction(request, self.get_object()))
+
+    @idempotent_endpoint(scope="contacts.partner.goods_movement")
+    @action(detail=True, methods=["post"])
+    def partner_goods_movement(self, request, pk=None):
+        """Aporte o retiro de un socio en productos con stock."""
+        from .partner_service import PartnerService
+        from .serializers import PartnerGoodsMovementSerializer
+
+        serializer = PartnerGoodsMovementSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        return Response(
+            PartnerService.record_goods_movement(
+                self.get_object(), serializer.validated_data, request.user
+            )
+        )
 
     @idempotent_endpoint(scope="contacts.partner.equity_subscription")
     @action(detail=False, methods=["post"])
     def equity_subscription(self, request):
         """Records a formal capital subscription or reduction."""
         from .partner_service import PartnerService
+
         return Response(PartnerService.equity_subscription_response(request))
 
     @idempotent_endpoint(scope="contacts.partner.equity_transfer")
@@ -198,6 +233,7 @@ class ContactViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
     def equity_transfer(self, request):
         """Records a transfer of participation between two partners."""
         from .partner_service import PartnerService
+
         return Response(PartnerService.equity_transfer_response(request))
 
     @action(detail=False, methods=["get"])
@@ -209,15 +245,17 @@ class ContactViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
             )
         )
 
-    @action(detail=False, methods=['get'])
+    @action(detail=False, methods=["get"])
     def partner_evolution(self, request):
         from .partner_analytics import PartnerAnalyticsService
-        months = int(request.query_params.get('months', '24'))
-        granularity = request.query_params.get('granularity', 'month')
+
+        months = int(request.query_params.get("months", "24"))
+        granularity = request.query_params.get("granularity", "month")
         return Response(PartnerAnalyticsService.get_evolution(months, granularity))
 
     @idempotent_endpoint(scope="contacts.partner.mobilize_earnings")
-    @action(detail=False, methods=['post'])
+    @action(detail=False, methods=["post"])
     def mass_mobilize_retained_earnings(self, request):
         from .services import ContactService
+
         return Response(ContactService.mass_mobilize_retained_earnings_from_request(request))

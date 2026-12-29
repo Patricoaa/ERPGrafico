@@ -739,6 +739,59 @@ class PartnerService:
             "journal_entry": ptx.journal_entry.display_id if ptx.journal_entry else None,
         }
 
+    @staticmethod
+    @transaction.atomic
+    def record_goods_movement(partner: Contact, data: dict, user=None) -> dict:
+        """Aporte o retiro de un socio en productos con stock (ADR-0266)."""
+        from inventory.models import Product, Stock, UoM, Warehouse
+        from inventory.services import StockService
+        from tax.services import validate_period_open
+
+        PartnerService._validate_partner(partner)
+        is_contribution = data["direction"] == "CONTRIBUTION"
+        validate_period_open(
+            timezone.localdate(),
+            action="registrar el aporte" if is_contribution else "registrar el retiro",
+        )
+
+        # Bloqueado: el costo promedio y el stock disponible se leen y escriben aquí.
+        product = Product.objects.select_for_update().filter(pk=data["product_id"]).first()
+        warehouse = Warehouse.objects.filter(pk=data["warehouse_id"], is_active=True).first()
+        if not product or not warehouse:
+            raise ValidationError("El producto o la bodega no existe.")
+        if not (product.track_inventory and product.strategy.allows_stock_moves):
+            raise ValidationError(f"El producto '{product.name}' no lleva control de stock.")
+
+        uom = product.uom
+        if data.get("uom_id"):
+            uom = UoM.objects.filter(pk=data["uom_id"]).first()
+            if not uom or not product.uom or uom.category_id != product.uom.category_id:
+                raise ValidationError("La unidad no es compatible con la del producto.")
+
+        if not is_contribution:
+            needed = StockService.convert_quantity(data["quantity"], uom, product.uom)
+            stock = Stock.objects.filter(product=product, warehouse=warehouse).first()
+            available = min(stock.quantity if stock else Decimal("0"), product.qty_available)
+            if needed > available:
+                raise ValidationError(
+                    f"Stock insuficiente de '{product.name}' en {warehouse.name}. "
+                    f"Disponible: {available.normalize():f}, requerido: {needed.normalize():f}."
+                )
+
+        document = StockService.process_partner_capital(
+            product=product,
+            warehouse=warehouse,
+            partner_contact=partner,
+            quantity=data["quantity"],
+            is_contribution=is_contribution,
+            description=data.get("description")
+            or ("Aporte de capital en bienes" if is_contribution else "Retiro en bienes"),
+            user=user,
+            uom=uom,
+            unit_cost=data.get("unit_cost") if is_contribution else None,
+        )
+        return {"message": "Movimiento registrado.", "document": document.display_id}
+
     # ──────────────────────────────────────────────────────────────
     # EQUITY TRANSFER
     # ──────────────────────────────────────────────────────────────
