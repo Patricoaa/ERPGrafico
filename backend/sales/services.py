@@ -1580,11 +1580,11 @@ class SaleOrderService(DocumentService):
         qs = Comment.objects.filter(content_type=so_ct, object_id=order.pk)
 
         # Fetch comments from all related WorkOrders
-        production_orders = order.production_orders.all()
-        if production_orders.exists():
+        work_orders = order.work_orders.all()
+        if work_orders.exists():
             wo_ct = ContentType.objects.get_for_model(WorkOrder)
             wo_qs = Comment.objects.filter(
-                content_type=wo_ct, object_id__in=production_orders.values_list("pk", flat=True)
+                content_type=wo_ct, object_id__in=work_orders.values_list("pk", flat=True)
             )
             qs = (qs | wo_qs).order_by("created_at")
         else:

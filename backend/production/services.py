@@ -908,9 +908,8 @@ class WorkOrderService:
 
         # Validate and merge stage data
         if data:
-            from .validators import validate_transition_data
-
-            validate_transition_data(data, next_stage)
+            if not isinstance(data, dict):
+                raise ValidationError("El campo data debe ser un objeto JSON.")
             if not work_order.stage_data:
                 work_order.stage_data = {}
             work_order.stage_data[next_stage.lower()] = data

@@ -128,3 +128,23 @@ def test_pl_account_balances_bounded_queries(django_assert_max_num_queries):
             AccountType.EXPENSE, date(2026, 1, 1), date(2026, 12, 31)
         )
     assert {a["code"]: a["balance"] for a in expenses} == {"5.1.01": 100.0}
+
+
+@pytest.mark.django_db
+def test_previous_year_actuals_group_by_account_and_month():
+    budget = Budget.objects.create(
+        name="Presupuesto", start_date=date(2027, 1, 1), end_date=date(2027, 12, 31)
+    )
+    income = Account.objects.create(name="Ventas", code="4.1.01", account_type=AccountType.INCOME)
+    expense = Account.objects.create(name="Gastos", code="5.1.01", account_type=AccountType.EXPENSE)
+    entry = JournalEntry.objects.create(date=date(2026, 6, 15), description="Ops")
+    JournalItem.objects.create(entry=entry, account=expense, debit=Decimal("300"), credit=0)
+    JournalItem.objects.create(entry=entry, account=income, debit=0, credit=Decimal("300"))
+    JournalEntryService.post_entry(entry)
+
+    rows = BudgetService.get_previous_year_actuals(budget)
+
+    assert {(r["account"], r["month"], r["amount"]) for r in rows} == {
+        (income.id, 6, 300),
+        (expense.id, 6, 300),
+    }

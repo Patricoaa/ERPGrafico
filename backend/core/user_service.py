@@ -60,7 +60,7 @@ class UserServiceExt:
     def change_password_from_request(request):
         from rest_framework.exceptions import ValidationError
 
-        from .user_services import UserService
+        from .services import UserService
 
         cur = request.data.get("current_password", "")
         new = request.data.get("new_password", "")
