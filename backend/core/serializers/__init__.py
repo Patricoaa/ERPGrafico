@@ -425,10 +425,3 @@ class HistoricalRecordSerializer(serializers.Serializer):
 
     def get_history_user_username(self, obj):
         return obj.history_user.username if obj.history_user else "System"
-
-
-class UserPreferenceSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = UserPreference
-        fields = ["id", "key", "value", "updated_at"]
-        read_only_fields = ["id", "updated_at"]

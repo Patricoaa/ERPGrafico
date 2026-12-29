@@ -93,11 +93,6 @@ class SequenceService:
                 highest = max(highest, int(digits.group()))
         return highest
 
-    @staticmethod
-    def format_number(prefix, number):
-        """Helper to format a number with a prefix if needed"""
-        return f"{prefix}{number}"
-
 
 class BaseNoteService:
     @staticmethod

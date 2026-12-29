@@ -313,30 +313,6 @@ class PartnerService:
 
     @staticmethod
     @transaction.atomic
-    def record_provisional_withdrawal(
-        partner: Contact,
-        amount: Decimal,
-        date,
-        description: str = "",
-        treasury_account_id=None,
-        created_by=None,
-    ) -> PartnerTransaction:
-        """
-        Records a provisional withdrawal (advance).
-        Redirects to the specialized payment logic but with 'Withdrawal' context.
-        """
-        return PartnerService.record_dividend_payment(
-            partner=partner,
-            amount=amount,
-            date=date,
-            description=description or "Retiro Provisorio",
-            treasury_account_id=treasury_account_id,
-            created_by=created_by,
-            is_withdrawal=True,
-        )
-
-    @staticmethod
-    @transaction.atomic
     def record_dividend_payment(
         partner: Contact,
         amount: Decimal,

@@ -2,7 +2,7 @@
 
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time
 from decimal import Decimal
 
 from django.db.models import Exists, OuterRef, Q, QuerySet
@@ -72,21 +72,6 @@ def stamp_groups(group_ids: set[int]) -> None:
     """
     if group_ids:
         FiscalMatch.objects.filter(id__in=group_ids).update(updated_at=timezone.now())
-
-
-def border_competitors(lo: datetime, hi: datetime, window: timedelta) -> list[TerminalSale]:
-    near_border = Q(transaction_at__gte=lo - window, transaction_at__lt=lo) | Q(
-        transaction_at__gte=hi, transaction_at__lt=hi + window
-    )
-    return list(
-        TerminalSale.objects.filter(
-            near_border, status=TerminalSale.Status.COMPLETED, linked_manually=False
-        )
-    )
-
-
-def candidate_movements(lo: datetime, hi: datetime) -> list[TreasuryMovement]:
-    return candidate_movements_where(Q(created_at__gte=lo, created_at__lte=hi))
 
 
 def candidate_movements_where(when: Q) -> list[TreasuryMovement]:

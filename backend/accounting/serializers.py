@@ -141,7 +141,8 @@ class AccountingSettingsSerializer(serializers.ModelSerializer):
         if not isinstance(value, list):
             raise serializers.ValidationError("Debe enviar una lista de tipos DTE.")
         invalid_types = [
-            item for item in value
+            item
+            for item in value
             if not isinstance(item, str) or item not in CONFIGURABLE_DTE_TYPES
         ]
         if invalid_types:
@@ -226,8 +227,12 @@ class JournalEntrySerializer(EditLockDetailMixin, serializers.ModelSerializer):
 class JournalItemWriteSerializer(serializers.ModelSerializer):
     """Una línea de un asiento manual."""
 
-    debit = serializers.DecimalField(max_digits=20, decimal_places=0, min_value=Decimal("0"), required=False)
-    credit = serializers.DecimalField(max_digits=20, decimal_places=0, min_value=Decimal("0"), required=False)
+    debit = serializers.DecimalField(
+        max_digits=20, decimal_places=0, min_value=Decimal("0"), required=False
+    )
+    credit = serializers.DecimalField(
+        max_digits=20, decimal_places=0, min_value=Decimal("0"), required=False
+    )
 
     class Meta:
         model = JournalItem
@@ -348,11 +353,6 @@ class FiscalYearPreviewAccountSerializer(serializers.Serializer):
     code = serializers.CharField()
     name = serializers.CharField()
     balance = serializers.DecimalField(max_digits=20, decimal_places=0)
-
-
-class FiscalYearPreviewValidationSerializer(serializers.Serializer):
-    passed = serializers.BooleanField()
-    message = serializers.CharField()
 
 
 class FiscalYearPreviewSerializer(serializers.Serializer):

@@ -1882,34 +1882,6 @@ class CreditCardStatementWriteSerializer(serializers.ModelSerializer):
         return attrs
 
 
-class PayStatementActionSerializer(serializers.Serializer):
-    """Payload para la acción `pay` de CreditCardStatementViewSet."""
-
-    payment_account = serializers.IntegerField(
-        help_text="ID de la TreasuryAccount bancaria desde donde se paga.",
-    )
-    date = serializers.DateField(required=False)
-    # Onda 3 (ADR-0044): pago parcial opcional. Si se omite o es
-    # >= outstanding_balance, se paga el total.
-    amount = serializers.DecimalField(
-        max_digits=14,
-        decimal_places=2,
-        required=False,
-        allow_null=True,
-        help_text=(
-            "Monto a pagar. Si se omite o es >= outstanding_balance, "
-            "se paga el total. Para pago parcial, enviar el monto deseado."
-        ),
-    )
-
-
-class ApplyChargesActionSerializer(serializers.Serializer):
-    """Payload para la acción `apply_charges` de CreditCardStatementViewSet."""
-
-    interest_expense_account = serializers.IntegerField(required=False, allow_null=True)
-    fees_expense_account = serializers.IntegerField(required=False, allow_null=True)
-
-
 class TerminalSyncLastRunSerializer(serializers.ModelSerializer):
     provider_name = serializers.CharField(source="provider.name", read_only=True)
 

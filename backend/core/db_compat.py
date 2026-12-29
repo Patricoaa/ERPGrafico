@@ -5,11 +5,7 @@ Provides PostgreSQL-specific types with safe fallbacks for non-PostgreSQL
 databases (e.g. SQLite used during local testing).
 """
 
-from django.db import connection, models
-
-
-def is_postgres():
-    return connection.vendor == "postgresql"
+from django.db import models
 
 
 class SearchVectorField(models.Field):

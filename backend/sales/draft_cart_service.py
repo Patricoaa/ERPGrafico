@@ -617,17 +617,6 @@ class DraftCartService:
         return None
 
     @staticmethod
-    def list_drafts(pos_session_id: int) -> List[DraftCart]:
-        """
-        Lista TODOS los borradores de una sesión (multi-usuario).
-        """
-        return list(
-            DraftCart.objects.filter(pos_session_id=pos_session_id)
-            .select_related("customer", "created_by", "last_modified_by", "locked_by")
-            .order_by("-updated_at")
-        )
-
-    @staticmethod
     def delete_draft(draft_id: int, pos_session_id: int) -> bool:
         """
         Elimina un borrador de la sesión. Si tiene una aprobación de crédito

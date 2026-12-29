@@ -754,15 +754,6 @@ class Product(models.Model):
     def get_expense_account(self):
         return self.strategy.get_expense_account(self)
 
-    def get_allowed_sale_uoms(self):
-        """
-        Retorna QuerySet de UoMs permitidos para venta.
-        Usa UoMService para obtener base + allowed_sale_uoms.
-        """
-        from inventory.services import UoMService
-
-        return UoMService.get_allowed_uoms_for_context(self, "sale")
-
     def get_bom_cost(self):
         """
         Calculates the total cost of materials from the active BOM.
@@ -1118,13 +1109,6 @@ class StockMove(models.Model):
         IN = "IN", _("Entrada")
         OUT = "OUT", _("Salida")
         ADJUSTMENT = "ADJ", _("Ajuste")
-
-    class AdjustmentReason(models.TextChoices):
-        INITIAL = "INITIAL", _("Inventario Inicial")
-        LOSS = "LOSS", _("Merma/Pérdida")
-        GAIN = "GAIN", _("Sobrante/Ganancia")
-        REVALUATION = "REVALUATION", _("Revalorización")
-        CORRECTION = "CORRECTION", _("Corrección de Inventario")
 
     date = models.DateField(_("Fecha"), default=get_current_date)
     product = models.ForeignKey(Product, on_delete=models.PROTECT, related_name="stock_moves")

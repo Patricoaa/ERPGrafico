@@ -8,16 +8,6 @@ from django.utils.translation import gettext_lazy as _
 from simple_history.models import HistoricalRecords
 
 
-class ContactRole(models.TextChoices):
-    CUSTOMER = "CUSTOMER", _("Cliente")
-    SUPPLIER = "SUPPLIER", _("Proveedor")
-    EMPLOYEE = "EMPLOYEE", _("Empleado")
-    USER = "USER", _("Usuario Sistema")
-    PARTNER = "PARTNER", _("Socio / Accionista")
-    RELATED = "RELATED", _("Relacionado")
-    CARRIER = "CARRIER", _("Transportista")
-
-
 class RiskLevel(models.TextChoices):
     LOW = "LOW", _("Bajo Riesgo")
     MEDIUM = "MEDIUM", _("Riesgo Medio")
@@ -132,6 +122,7 @@ class Contact(models.Model):
     @property
     def display_id(self):
         from core.prefix_registry import EntityPrefix
+
         return f"{EntityPrefix.CONTACT}-{self.id}"
 
     @property

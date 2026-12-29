@@ -591,16 +591,6 @@ class ContactSelector:
         return list(names)
 
     @staticmethod
-    def list_partners():
-        return (
-            Contact.objects.filter(is_partner=True)
-            .distinct()
-            .prefetch_related(
-                "partner_transactions",
-            )
-        )
-
-    @staticmethod
     def list_partner_payloads():
         partners = list(Contact.objects.filter(is_partner=True).order_by("name"))
         metrics = _partner_metrics_map([p.id for p in partners])

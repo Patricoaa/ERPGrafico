@@ -35,27 +35,3 @@ class ValidationError(DomainError):
 
     def __init__(self, message: str, details: Optional[Dict[str, Any]] = None):
         super().__init__(message, code="VALIDATION_ERROR", details=details)
-
-
-class NotFoundError(ERPGraficoError):
-    """Raised when a resource is not found."""
-
-    def __init__(self, resource: str, identifier: Any):
-        super().__init__(
-            f"{resource} con identificador {identifier} no fue encontrado.",
-            code="NOT_FOUND",
-            details={"resource": resource, "identifier": identifier},
-            status_code=404,
-        )
-
-
-class InfrastructureError(ERPGraficoError):
-    """Raised when an external service or infrastructure component fails."""
-
-    def __init__(self, message: str, service: str, details: Optional[Dict[str, Any]] = None):
-        super().__init__(
-            message,
-            code="INFRASTRUCTURE_ERROR",
-            details={**(details or {}), "service": service},
-            status_code=502,
-        )

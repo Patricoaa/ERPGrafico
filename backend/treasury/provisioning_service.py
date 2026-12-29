@@ -52,11 +52,6 @@ class TreasuryProvisioningService:
     # ── Public API ───────────────────────────────────────────────────────────
 
     @classmethod
-    def default_tenders_for(cls, account_type: str) -> list[str]:
-        """Tenders ofrecibles para un tipo de cuenta (para poblar el asistente)."""
-        return list(cls.DEFAULT_METHODS_BY_TYPE.get(account_type, []))
-
-    @classmethod
     def provision_from_payload(
         cls, payload: dict, *, created_by: "AbstractUser | None" = None
     ) -> tuple[TreasuryAccount, list[PaymentMethod]]:

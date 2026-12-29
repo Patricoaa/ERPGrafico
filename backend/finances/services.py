@@ -7,6 +7,7 @@ from accounting.models import Account, AccountType, JournalEntry, JournalItem
 
 MAPPING_TYPE_MAP = {"is": "is_category", "cf": "cf_category", "bs": "bs_category"}
 
+
 def _load_account_chart(accounts_qs=None):
     """Carga el plan de cuentas (1 query) y construye índices en memoria."""
     from accounting.models import Account as _ChartAccount
@@ -80,9 +81,7 @@ def _make_category_resolver(by_id, report_type, fiscal_year_id=None):
 
         fy_map = {
             mapping.account_id: getattr(mapping, field)
-            for mapping in FiscalYearAccountMapping.objects.filter(
-                fiscal_year_id=fiscal_year_id
-            )
+            for mapping in FiscalYearAccountMapping.objects.filter(fiscal_year_id=fiscal_year_id)
         }
     cache = {}
 
@@ -137,36 +136,7 @@ def _make_aggregator(by_id, children, leaf_balances, category_resolve=None):
     return agg
 
 
-
 class FinanceService:
-    @staticmethod
-    def _get_account_balance(account, start_date=None, end_date=None):
-        """
-        Calculates the balance of an account for a given period or point in time.
-        For Balance Sheet accounts (ASSET, LIABILITY, EQUITY), we usually want the accumulated balance up to end_date.
-        For P&L accounts (INCOME, EXPENSE), we want the movement between start_date and end_date.
-        """
-        filters = Q(entry__status__in=JournalEntry.balance_affecting_statuses())
-
-        if end_date:
-            filters &= Q(entry__date__lte=end_date)
-
-        if start_date and account.account_type in [AccountType.INCOME, AccountType.EXPENSE]:
-            filters &= Q(entry__date__gte=start_date)
-
-        qs = JournalItem.objects.filter(account=account).filter(filters)
-
-        result = qs.aggregate(debit=Sum("debit"), credit=Sum("credit"))
-
-        debit = result["debit"] or Decimal("0.00")
-        credit = result["credit"] or Decimal("0.00")
-
-        # Determine sign based on account type
-        if account.account_type in [AccountType.ASSET, AccountType.EXPENSE]:
-            return debit - credit
-        else:
-            return credit - debit
-
     @staticmethod
     def _resolve_category(account, report_type, fiscal_year_id=None):
         """Resuelve la categoría de reporte para una cuenta.
@@ -176,6 +146,7 @@ class FinanceService:
         """
         if fiscal_year_id is not None:
             from accounting.models import FiscalYearAccountMapping
+
             try:
                 mapping = FiscalYearAccountMapping.objects.get(
                     fiscal_year_id=fiscal_year_id, account=account
@@ -195,6 +166,7 @@ class FinanceService:
         """
         if fiscal_year_id is not None:
             from accounting.models import FiscalYearAccountMapping
+
             account_ids = FiscalYearAccountMapping.objects.filter(
                 fiscal_year_id=fiscal_year_id, cf_category=category_value
             ).values_list("account_id", flat=True)
@@ -206,14 +178,19 @@ class FinanceService:
 
         by_id = {a.id: a for a in Account.objects.only("id", "parent_id", "cf_category")}
         matching_ids = [
-            a.id for a in by_id.values()
+            a.id
+            for a in by_id.values()
             if resolve_effective_category(a, "cf_category", by_id) == category_value
         ]
         return Account.objects.filter(id__in=matching_ids)
 
     @staticmethod
     def _get_aggregated_balance(
-        account, category_type=None, category_value=None, start_date=None, end_date=None,
+        account,
+        category_type=None,
+        category_value=None,
+        start_date=None,
+        end_date=None,
         fiscal_year_id=None,
     ):
         """
@@ -224,9 +201,7 @@ class FinanceService:
         by_id, children = _load_account_chart()
         balances = _leaf_balance_map(by_id, start_date=start_date, end_date=end_date)
         resolver = (
-            _make_category_resolver(by_id, category_type, fiscal_year_id)
-            if category_type
-            else None
+            _make_category_resolver(by_id, category_type, fiscal_year_id) if category_type else None
         )
         agg = _make_aggregator(by_id, children, balances, resolver)
         return agg(account.id, category_type, category_value)
@@ -329,6 +304,7 @@ class FinanceService:
         if category_type:
             if fiscal_year_id is not None:
                 from accounting.models import FiscalYearAccountMapping
+
                 cat_field = MAPPING_TYPE_MAP[category_type]
                 account_ids = FiscalYearAccountMapping.objects.filter(
                     fiscal_year_id=fiscal_year_id, **{cat_field: category_value}
@@ -363,24 +339,29 @@ class FinanceService:
         return tree
 
     @staticmethod
-    def get_balance_sheet(end_date, start_date=None, comp_end=None, comp_start=None, fiscal_year_id=None):
+    def get_balance_sheet(
+        end_date, start_date=None, comp_end=None, comp_start=None, fiscal_year_id=None
+    ):
         """
         Returns the Balance Sheet structure.
         """
         by_id, children = _load_account_chart()
         balances = _leaf_balance_map(by_id, end_date=end_date)
         comp_balances = (
-            _leaf_balance_map(by_id, start_date=comp_start, end_date=comp_end)
-            if comp_end
-            else {}
+            _leaf_balance_map(by_id, start_date=comp_start, end_date=comp_end) if comp_end else {}
         )
 
         # Assets
         assets = Account.objects.filter(account_type=AccountType.ASSET)
         asset_tree = FinanceService.build_account_tree(
-            assets, end_date=end_date, comp_start=comp_start, comp_end=comp_end,
+            assets,
+            end_date=end_date,
+            comp_start=comp_start,
+            comp_end=comp_end,
             fiscal_year_id=fiscal_year_id,
-            _chart=(by_id, children), _balances=balances, _comp_balances=comp_balances,
+            _chart=(by_id, children),
+            _balances=balances,
+            _comp_balances=comp_balances,
         )
         total_assets = sum(node["balance"] for node in asset_tree)
         total_assets_comp = sum(node["comp_balance"] for node in asset_tree)
@@ -388,9 +369,14 @@ class FinanceService:
         # Liabilities
         liabilities = Account.objects.filter(account_type=AccountType.LIABILITY)
         liability_tree = FinanceService.build_account_tree(
-            liabilities, end_date=end_date, comp_start=comp_start, comp_end=comp_end,
+            liabilities,
+            end_date=end_date,
+            comp_start=comp_start,
+            comp_end=comp_end,
             fiscal_year_id=fiscal_year_id,
-            _chart=(by_id, children), _balances=balances, _comp_balances=comp_balances,
+            _chart=(by_id, children),
+            _balances=balances,
+            _comp_balances=comp_balances,
         )
         total_liabilities = sum(node["balance"] for node in liability_tree)
         total_liabilities_comp = sum(node["comp_balance"] for node in liability_tree)
@@ -398,9 +384,14 @@ class FinanceService:
         # Equity
         equity = Account.objects.filter(account_type=AccountType.EQUITY)
         equity_tree = FinanceService.build_account_tree(
-            equity, end_date=end_date, comp_start=comp_start, comp_end=comp_end,
+            equity,
+            end_date=end_date,
+            comp_start=comp_start,
+            comp_end=comp_end,
             fiscal_year_id=fiscal_year_id,
-            _chart=(by_id, children), _balances=balances, _comp_balances=comp_balances,
+            _chart=(by_id, children),
+            _balances=balances,
+            _comp_balances=comp_balances,
         )
 
         # Calculate Current Year Earnings (Net Income)
@@ -409,9 +400,7 @@ class FinanceService:
 
         earn_map = _leaf_balance_map(by_id, start_date=start_date, end_date=end_date)
         earn_comp_map = (
-            _leaf_balance_map(by_id, start_date=comp_start, end_date=comp_end)
-            if comp_end
-            else {}
+            _leaf_balance_map(by_id, start_date=comp_start, end_date=comp_end) if comp_end else {}
         )
 
         def get_earnings(s_date, e_date, leaf_map):
@@ -463,7 +452,9 @@ class FinanceService:
         }
 
     @staticmethod
-    def get_income_statement(start_date, end_date, comp_start=None, comp_end=None, fiscal_year_id=None):
+    def get_income_statement(
+        start_date, end_date, comp_start=None, comp_end=None, fiscal_year_id=None
+    ):
         """
         Returns a structured Income Statement based on ISCategory mapping.
         """
@@ -472,19 +463,25 @@ class FinanceService:
         by_id, children = _load_account_chart()
         balances = _leaf_balance_map(by_id, start_date=start_date, end_date=end_date)
         comp_balances = (
-            _leaf_balance_map(by_id, start_date=comp_start, end_date=comp_end)
-            if comp_end
-            else {}
+            _leaf_balance_map(by_id, start_date=comp_start, end_date=comp_end) if comp_end else {}
         )
         category_resolve = _make_category_resolver(by_id, "is", fiscal_year_id)
 
         def get_cat_data(cat):
             accounts = Account.objects.all()  # We need all to find mapping roots
             tree = FinanceService.build_account_tree(
-                accounts, "is", cat, start_date, end_date, comp_start, comp_end,
+                accounts,
+                "is",
+                cat,
+                start_date,
+                end_date,
+                comp_start,
+                comp_end,
                 fiscal_year_id=fiscal_year_id,
-                _chart=(by_id, children), _balances=balances,
-                _comp_balances=comp_balances, _category_resolve=category_resolve,
+                _chart=(by_id, children),
+                _balances=balances,
+                _comp_balances=comp_balances,
+                _category_resolve=category_resolve,
             )
             total = sum(item["balance"] for item in tree)
             total_comp = sum(item["comp_balance"] for item in tree)
@@ -602,9 +599,7 @@ class FinanceService:
         by_id, children = _load_account_chart()
         balances = _leaf_balance_map(by_id, start_date=start_date, end_date=end_date)
         comp_balances = (
-            _leaf_balance_map(by_id, start_date=comp_start, end_date=comp_end)
-            if comp_end
-            else {}
+            _leaf_balance_map(by_id, start_date=comp_start, end_date=comp_end) if comp_end else {}
         )
         category_resolve = _make_category_resolver(by_id, "cf", fiscal_year_id)
 
@@ -636,12 +631,16 @@ class FinanceService:
         actual_net_increase_comp = ending_cash_comp - beginning_cash_comp
 
         # 1. Activities Calculation (Indirect Method)
-        is_report = FinanceService.get_income_statement(start_date, end_date, fiscal_year_id=fiscal_year_id)
+        is_report = FinanceService.get_income_statement(
+            start_date, end_date, fiscal_year_id=fiscal_year_id
+        )
         net_income = is_report["net_income"]
 
         net_income_comp = 0
         if comp_start and comp_end:
-            is_report_comp = FinanceService.get_income_statement(comp_start, comp_end, fiscal_year_id=fiscal_year_id)
+            is_report_comp = FinanceService.get_income_statement(
+                comp_start, comp_end, fiscal_year_id=fiscal_year_id
+            )
             net_income_comp = is_report_comp["net_income"]
 
         operating_activities = [
@@ -703,9 +702,9 @@ class FinanceService:
                     vals.append((acc, val, val_comp))
             return vals
 
-        op_accs = FinanceService._get_accounts_by_cf_category(CFCategory.OPERATING, fiscal_year_id).exclude(
-            id__in=cash_pool_ids
-        )
+        op_accs = FinanceService._get_accounts_by_cf_category(
+            CFCategory.OPERATING, fiscal_year_id
+        ).exclude(id__in=cash_pool_ids)
         op_roots = []
         for acc in op_accs:
             has_parent = False
@@ -740,9 +739,9 @@ class FinanceService:
 
         # 2. Investing Activities
         investing_activities = []
-        inv_accs = FinanceService._get_accounts_by_cf_category(CFCategory.INVESTING, fiscal_year_id).exclude(
-            id__in=cash_pool_ids
-        )
+        inv_accs = FinanceService._get_accounts_by_cf_category(
+            CFCategory.INVESTING, fiscal_year_id
+        ).exclude(id__in=cash_pool_ids)
         inv_roots = []
         for acc in inv_accs:
             has_parent = False
@@ -778,9 +777,9 @@ class FinanceService:
 
         # 3. Financing Activities
         financing_activities = []
-        fin_accs = FinanceService._get_accounts_by_cf_category(CFCategory.FINANCING, fiscal_year_id).exclude(
-            id__in=cash_pool_ids
-        )
+        fin_accs = FinanceService._get_accounts_by_cf_category(
+            CFCategory.FINANCING, fiscal_year_id
+        ).exclude(id__in=cash_pool_ids)
         fin_roots = []
         for acc in fin_accs:
             has_parent = False
@@ -820,7 +819,9 @@ class FinanceService:
 
         # 4. Reconciliation & Anomaly Detection
         calculated_net_increase = total_operating + total_investing + total_financing
-        calculated_net_increase_comp = total_operating_comp + total_investing_comp + total_financing_comp
+        calculated_net_increase_comp = (
+            total_operating_comp + total_investing_comp + total_financing_comp
+        )
         discrepancy = float(actual_net_increase) - calculated_net_increase
 
         culprit_accounts = []
@@ -828,20 +829,26 @@ class FinanceService:
             # Find accounts with movements that are NOT mapped and NOT in cash pool
             # Includes accounts with cf_category=NULL or cf_category=UNMAPPED
             from accounting.models import CFCategory
+
             if fiscal_year_id is not None:
                 from accounting.models import FiscalYearAccountMapping
+
                 mapped_ids = FiscalYearAccountMapping.objects.filter(
                     fiscal_year_id=fiscal_year_id, cf_category__in=[None, CFCategory.UNMAPPED]
                 ).values_list("account_id", flat=True)
-                unmapped_accs = Account.objects.filter(id__in=mapped_ids).exclude(
-                    pk__in=cash_pool_ids
-                ).exclude(account_type__in=[AccountType.INCOME, AccountType.EXPENSE])
+                unmapped_accs = (
+                    Account.objects.filter(id__in=mapped_ids)
+                    .exclude(pk__in=cash_pool_ids)
+                    .exclude(account_type__in=[AccountType.INCOME, AccountType.EXPENSE])
+                )
             else:
-                unmapped_accs = Account.objects.filter(
-                    Q(cf_category__isnull=True) | Q(cf_category=CFCategory.UNMAPPED)
-                ).exclude(
-                    pk__in=cash_pool_ids
-                ).exclude(account_type__in=[AccountType.INCOME, AccountType.EXPENSE])
+                unmapped_accs = (
+                    Account.objects.filter(
+                        Q(cf_category__isnull=True) | Q(cf_category=CFCategory.UNMAPPED)
+                    )
+                    .exclude(pk__in=cash_pool_ids)
+                    .exclude(account_type__in=[AccountType.INCOME, AccountType.EXPENSE])
+                )
             for acc in unmapped_accs:
                 if not acc.is_selectable:
                     continue  # parent accounts logic
@@ -945,12 +952,16 @@ class FinanceService:
         # Extract income statement totals for margin calculations
         # get_income_statement returns {"sections": [...], "net_income": float}
         # We need to extract revenue/profit from the sections list by name.
-        is_res = FinanceService.get_income_statement(start_date, end_date, fiscal_year_id=fiscal_year_id)
+        is_res = FinanceService.get_income_statement(
+            start_date, end_date, fiscal_year_id=fiscal_year_id
+        )
 
         sections_by_name = {s["name"]: s for s in is_res.get("sections", [])}
         total_revenue = sections_by_name.get("Ingresos Operacionales", {}).get("total", 0) or 0
         total_cogs = sections_by_name.get("Costo de Ventas", {}).get("total", 0) or 0
-        gross_profit = sections_by_name.get("Resultado Bruto", {}).get("total", total_revenue - total_cogs)
+        gross_profit = sections_by_name.get("Resultado Bruto", {}).get(
+            "total", total_revenue - total_cogs
+        )
         operating_profit = sections_by_name.get("Resultado Operacional", {}).get("total", 0) or 0
         net_income = is_res.get("net_income", 0) or 0
 
@@ -990,6 +1001,7 @@ class FinanceService:
     @staticmethod
     def get_bi_analytics(start_date=None, end_date=None):
         from .bi_analytics import BIAnalyticsService
+
         return BIAnalyticsService.get_bi_analytics(start_date, end_date)
 
     @staticmethod
@@ -1032,13 +1044,10 @@ class FinanceService:
         def _collect(qs):
             return {
                 row["account_id"]: (row["d"] or Decimal("0.00"), row["c"] or Decimal("0.00"))
-                for row in qs.values("account_id")
-                .annotate(d=Sum("debit"), c=Sum("credit"))
+                for row in qs.values("account_id").annotate(d=Sum("debit"), c=Sum("credit"))
             }
 
-        base_qs = JournalItem.objects.filter(
-            entry__status="POSTED", account_id__in=active_ids
-        )
+        base_qs = JournalItem.objects.filter(entry__status="POSTED", account_id__in=active_ids)
         period_qs = base_qs
         init_qs = JournalItem.objects.none()
         if start:
@@ -1060,18 +1069,14 @@ class FinanceService:
             # ---------------------------------------------
             # 1. Movimientos del Período
             # ---------------------------------------------
-            p_debit, p_credit = period_map.get(
-                account.id, (Decimal("0.00"), Decimal("0.00"))
-            )
+            p_debit, p_credit = period_map.get(account.id, (Decimal("0.00"), Decimal("0.00")))
 
             # ---------------------------------------------
             # 2. Saldo Inicial
             # ---------------------------------------------
             initial_balance = Decimal("0.00")
             if start:
-                i_debit, i_credit = init_map.get(
-                    account.id, (Decimal("0.00"), Decimal("0.00"))
-                )
+                i_debit, i_credit = init_map.get(account.id, (Decimal("0.00"), Decimal("0.00")))
 
                 if account.account_type in [AccountType.ASSET, AccountType.EXPENSE]:
                     initial_balance = i_debit - i_credit
