@@ -10,7 +10,7 @@ Flujo recibido (direction=RECEIVED):
 
 Flujo propio (direction=ISSUED):
   issue()    → Check ISSUED + OUTBOUND desde pasivo "Cheques Girados" salda proveedor.
-  mark_cashed() → TRANSFER pasivo "Cheques Girados" → banco; CLEARED.
+  clear() / mark_cashed() → TRANSFER banco → pasivo "Cheques Girados"; CLEARED.
   void()     → Revierte el issue; VOIDED.
 
 Nota histórica: el endoso de cheques recibidos (`endorse()` → estado
@@ -37,6 +37,8 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _t
+
+from core.services.document import lock_document
 
 from .models import Check, Checkbook, TreasuryAccount, TreasuryMovement
 
@@ -175,8 +177,15 @@ class CheckService:
 
     @staticmethod
     @transaction.atomic
-    def clear(check: Check) -> Check:
-        """Marca el cheque como cobrado definitivamente (CLEARED)."""
+    def clear(check: Check, *, created_by: "AbstractUser | None" = None) -> Check:
+        """
+        Marca el cheque como cobrado definitivamente (CLEARED).
+
+        En uno recibido el dinero ya entró al banco con el depósito; en uno propio sale
+        ahora, así que su cobro registra el movimiento (#978).
+        """
+        if check.direction == Check.Direction.ISSUED:
+            return CheckService.mark_cashed(check, created_by=created_by)
         CheckService._assert_transition(check, Check.Status.CLEARED)
         check.status = Check.Status.CLEARED
         check.cleared_at = timezone.now()
@@ -358,7 +367,7 @@ class CheckService:
 
         El OUTBOUND no toca el banco directamente: acredita la cuenta
         puente LIABILITY "Cheques Girados por Pagar" y salda al proveedor.
-        Cuando el proveedor cobre (mark_cashed), la TRANSFER pasivo→banco
+        Cuando el proveedor cobre (mark_cashed), la TRANSFER banco→pasivo
         cierra el ciclo.
 
         Si se proporciona checkbook, toma el siguiente folio automáticamente
@@ -441,9 +450,10 @@ class CheckService:
         """
         Marca un cheque propio como cobrado por el proveedor.
 
-        TRANSFER pasivo "Cheques Girados" → banco: debita el pasivo,
-        acredita el banco. El ciclo queda cerrado.
+        TRANSFER banco → pasivo "Cheques Girados": acredita el banco y
+        debita el pasivo. El ciclo queda cerrado.
         """
+        lock_document(check)
         if check.direction != Check.Direction.ISSUED:
             raise ValidationError(
                 _t("mark_cashed solo aplica a cheques propios (direction=ISSUED).")
@@ -452,18 +462,22 @@ class CheckService:
 
         from .services import TreasuryService
 
-        if check.payment_account:
-            TreasuryService.create_movement(
-                amount=check.amount,
-                movement_type=TreasuryMovement.Type.TRANSFER,
-                payment_method=TreasuryMovement.Method.OTHER,
-                from_account=check.issued_check_account,
-                to_account=check.payment_account,
-                date=date or timezone.localdate(),
-                created_by=created_by,
-                notes=f"Cobro cheque propio {check.display_id}",
+        if not check.payment_account or not check.issued_check_account:
+            raise ValidationError(
+                _t("El cheque no tiene cuenta de banco o de cheques girados: no se puede cobrar.")
             )
 
+        check.settlement_movement = TreasuryService.create_movement(
+            amount=check.amount,
+            movement_type=TreasuryMovement.Type.TRANSFER,
+            payment_method=TreasuryMovement.Method.OTHER,
+            from_account=check.payment_account,
+            to_account=check.issued_check_account,
+            date=date or timezone.localdate(),
+            created_by=created_by,
+            partner=check.counterparty,
+            notes=f"Cobro cheque propio {check.display_id}",
+        )
         check.status = Check.Status.CLEARED
         check.cleared_at = timezone.now()
         check.save()

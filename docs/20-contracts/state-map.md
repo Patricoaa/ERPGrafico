@@ -313,7 +313,7 @@ Backend: `treasury.Check`. Lifecycle gobernado por `treasury.check_service.Check
 |--------|--------|------------------------|--------------------|
 | `IN_PORTFOLIO` | `info` | `DEPOSITED`, `VOIDED` | `receive()` (entrada) |
 | `DEPOSITED` | `warning` | `CLEARED`, `BOUNCED` | `deposit()` |
-| `CLEARED` | `success` | — (terminal) | `clear()` |
+| `CLEARED` | `success` | — (terminal) | `clear()` (en uno propio registra la salida del banco) |
 | `BOUNCED` | `destructive` | — (terminal) | `bounce()` (con reversas contables) |
 | `VOIDED` | `destructive` | — (terminal) | `void()` (desde `IN_PORTFOLIO` o `ISSUED`) |
 | `ISSUED` | `info` | `CLEARED`, `VOIDED` | `issue()` (cheque propio girado) |
@@ -343,7 +343,7 @@ Backend: `treasury.Check`. Lifecycle gobernado por `treasury.check_service.Check
 **Contabilidad — Cheques propios girados:**
 - `issue()`: OUTBOUND desde `TreasuryAccount` puente `ISSUED_CHECKS`
   (LIABILITY, auto-provisionada) salda al proveedor. No toca banco.
-- `mark_cashed()`: TRANSFER pasivo "Cheques Girados" → banco; `CLEARED`.
+- `clear()` → `mark_cashed()`: TRANSFER banco → pasivo "Cheques Girados"; `CLEARED` (ADR-0265).
 - `void()`: INBOUND reversa al pasivo (desde `ISSUED`).
 
 **Chequera (Checkbook):**

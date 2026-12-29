@@ -201,8 +201,8 @@ def test_issue_without_payment_account_raises(base):
 
 
 @pytest.mark.django_db
-def test_mark_cashed_transfers_to_bank(base):
-    """mark_cashed() genera TRANSFER pasivo→banco y status=CLEARED."""
+def test_mark_cashed_transfers_from_bank(base):
+    """mark_cashed() genera TRANSFER banco→pasivo y status=CLEARED."""
     check = CheckService.issue(
         bank_id=base["bank"].id,
         check_number="P-0003",
@@ -218,12 +218,12 @@ def test_mark_cashed_transfers_to_bank(base):
 
     assert check.status == Check.Status.CLEARED
     assert check.cleared_at is not None
-    # 1 movement: TRANSFER pasivo→banco
+    # 1 movement: TRANSFER banco→pasivo
     assert TreasuryMovement.objects.count() == initial_count + 1
     transfer = TreasuryMovement.objects.order_by("-id").first()
     assert transfer.movement_type == TreasuryMovement.Type.TRANSFER
-    assert transfer.from_account == base["issued_checks_ta"]
-    assert transfer.to_account == base["bank_ta"]
+    assert transfer.from_account == base["bank_ta"]
+    assert transfer.to_account == base["issued_checks_ta"]
 
 
 @pytest.mark.django_db

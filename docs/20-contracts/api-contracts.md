@@ -900,6 +900,7 @@ Display ID: `EST-{id}`. El pago crea una TRANSFER banco→tarjeta (ADR-0034).
 GET/POST/PATCH/DELETE   /api/treasury/banks/                    bancos
 GET/POST/PATCH/DELETE   /api/treasury/payment-methods/          métodos de pago
 GET/POST/PATCH/DELETE   /api/treasury/checks/                   cheques (CheckService: receive/issue)
+POST                    /api/treasury/checks/{id}/clear/        cobro definitivo. En un cheque propio registra la transferencia banco → «Cheques Girados» (ADR-0265); 400 si le falta una de las dos cuentas
 GET/POST/PATCH/DELETE   /api/treasury/credit-lines/             líneas de crédito (ADR-0049/0050)
 GET/POST/PATCH/DELETE   /api/treasury/pos-terminals/            terminales POS
 GET                     /api/treasury/terminal-settlements/     abonos de terminal (ADR-0224); filtros `provider`, `status`, `source`, `date_from`, `date_to`. El detalle agrega `payouts` (pagos de venta), `payment_method`, `journal_entry`, `movement` y quién confirmó/anuló

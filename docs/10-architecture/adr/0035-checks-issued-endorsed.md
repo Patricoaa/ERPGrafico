@@ -33,7 +33,7 @@ Flujo contable:
 - `issue()`: OUTBOUND desde la cuenta puente LIABILITY salda al proveedor.
   El asiento: Debita gasto/proveedor, Credita pasivo ("Cheques Girados").
   No toca el banco directamente.
-- `mark_cashed()`: TRANSFER pasivo → banco. Debita pasivo, acredita banco.
+- `mark_cashed()`: TRANSFER banco → pasivo (sentido corregido por ADR-0265). Debita pasivo, acredita banco.
   El ciclo queda cerrado.
 - `void()`: INBOUND reversa al pasivo (desde ISSUED).
 
