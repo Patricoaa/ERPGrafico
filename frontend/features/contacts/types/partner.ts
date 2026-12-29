@@ -159,6 +159,17 @@ export interface PartnerTransactionPayload {
     treasury_account_id?: number | null;
 }
 
+/** Aporte o retiro en productos. `unit_cost` va en la unidad de `uom_id` y solo rige en aportes. */
+export interface PartnerGoodsMovementPayload {
+    direction: 'CONTRIBUTION' | 'WITHDRAWAL';
+    product_id: number;
+    warehouse_id: number;
+    quantity: number;
+    uom_id?: number;
+    unit_cost?: number;
+    description?: string;
+}
+
 export interface PartnerEquityStake {
     id: number;
     partner: number;

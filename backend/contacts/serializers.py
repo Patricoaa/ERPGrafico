@@ -351,6 +351,32 @@ class PartnerTransactionSerializer(serializers.ModelSerializer):
         read_only_fields = ["created_by", "created_at"]
 
 
+class PartnerGoodsMovementSerializer(serializers.Serializer):
+    """Entrada de un aporte o retiro de socio en bienes (ADR-0266)."""
+
+    CONTRIBUTION = "CONTRIBUTION"
+    WITHDRAWAL = "WITHDRAWAL"
+
+    direction = serializers.ChoiceField(choices=[CONTRIBUTION, WITHDRAWAL])
+    product_id = serializers.IntegerField()
+    warehouse_id = serializers.IntegerField()
+    quantity = serializers.DecimalField(
+        max_digits=12, decimal_places=4, min_value=Decimal("0.0001")
+    )
+    uom_id = serializers.IntegerField(required=False, allow_null=True)
+    unit_cost = serializers.DecimalField(
+        max_digits=12, decimal_places=2, min_value=Decimal("0.01"), required=False
+    )
+    description = serializers.CharField(required=False, allow_blank=True, default="")
+
+    def validate(self, attrs):
+        if attrs["direction"] == self.CONTRIBUTION and "unit_cost" not in attrs:
+            raise serializers.ValidationError(
+                {"unit_cost": "Indique el valor unitario del aporte."}
+            )
+        return attrs
+
+
 class PartnerEquityStakeSerializer(serializers.ModelSerializer):
     partner_name = serializers.CharField(source="partner.name", read_only=True)
 

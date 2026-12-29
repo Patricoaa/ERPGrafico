@@ -619,6 +619,38 @@ class StockService:
         return document
 
     @staticmethod
+    def update_average_cost(product, quantity, unit_cost):
+        """
+        Updates product cost price using Weighted Average Cost (PMP).
+        Quantity and unit_cost MUST be in base units.
+
+        Formula: PMP = (qty_on_hand * old_cost + new_qty * new_cost) / (qty_on_hand + new_qty)
+
+        IMPORTANT: This must be called BEFORE creating the new StockMove, so that
+        qty_on_hand reflects only existing stock.
+        """
+        # Use net stock from moves (positive = in stock, negative = consumed)
+        result = StockMove.objects.filter(product=product).aggregate(total=models.Sum("quantity"))
+        current_stock = result["total"] or Decimal("0")
+
+        if current_stock <= 0:
+            # No existing stock: new cost becomes the reference
+            product.cost_price = unit_cost.quantize(Decimal("1"))
+        else:
+            # Weighted average: (existing value + new value) / total qty
+            current_value = current_stock * product.cost_price
+            new_value = quantity * unit_cost
+            total_qty = current_stock + quantity
+
+            if total_qty > 0:
+                product.cost_price = ((current_value + new_value) / total_qty).quantize(
+                    Decimal("1")
+                )
+
+        # Save only cost_price to minimize history entries
+        product.save(update_fields=["cost_price"])
+
+    @staticmethod
     @transaction.atomic
     def process_partner_capital(
         product,
@@ -628,11 +660,17 @@ class StockService:
         is_contribution: bool,
         description: str,
         user=None,
+        uom=None,
+        unit_cost: Decimal | None = None,
     ):
         """
         Creates an InventoryDocument (PARTNER_CONTRIBUTION/WITHDRAWAL), confirms it,
         and generates the corresponding PartnerTransaction and JournalEntry.
         Quantity should be positive. If it's a withdrawal, the doc generation subtracts.
+
+        `uom` es la unidad de `quantity` (por defecto, la base). `unit_cost` es el valor que
+        se acuerda para un aporte, en esa misma unidad; un retiro sale siempre al costo del
+        producto (ADR-0266).
         """
         from decimal import Decimal
 
@@ -650,7 +688,19 @@ class StockService:
         if not settings:
             raise ValidationError("No se encontró la configuración contable global.")
 
-        unit_cost = product.cost_price
+        input_quantity = quantity
+        quantity = StockService.convert_quantity(quantity, uom, product.uom)
+        if quantity <= 0:
+            raise ValidationError("La cantidad es menor que la mínima de la unidad base.")
+
+        if is_contribution and unit_cost is not None:
+            total_value = (input_quantity * unit_cost).quantize(Decimal("1"))
+            unit_cost = (total_value / quantity).quantize(Decimal("0.01"))
+            # Antes del movimiento: el promedio pondera con el stock previo.
+            StockService.update_average_cost(product, quantity, total_value / quantity)
+        else:
+            unit_cost = product.cost_price
+            total_value = abs(quantity * unit_cost)
 
         # 1. Create Document
         doc_type = (
@@ -682,64 +732,59 @@ class StockService:
         if not asset_account:
             raise ValidationError(f"Falta cuenta de inventario para el producto '{product.name}'.")
 
-        credit_account = None
-        debit_account = None
+        from contacts.partner_service import PartnerService
 
-        target_tx_type = PartnerTransaction.Type.OTHER
-
+        # Contrapartida del inventario: (tipo de transacción del socio, cuenta, monto).
         if is_contribution:
-            # Smart Contribution: Priority Capital Receivable > Equity
-            if partner_contact.partner_pending_capital > 0:
-                target_tx_type = PartnerTransaction.Type.CAPITAL_CONTRIBUTION_INVENTORY
-            else:
-                target_tx_type = PartnerTransaction.Type.CAPITAL_CONTRIBUTION_INVENTORY
-
-            debit_account = asset_account
-            # The partner gives capital
             if not settings.partner_capital_contribution_account:
                 raise ValidationError(
                     "Falta configurar la cuenta 'Aportes de "
                     "Capital' en los ajustes de contabilidad."
                 )
-            from contacts.partner_service import PartnerService
-
-            credit_account = PartnerService._resolve_partner_contribution_account(partner_contact)
+            parts = [
+                (
+                    PartnerTransaction.Type.CAPITAL_CONTRIBUTION_INVENTORY,
+                    PartnerService._resolve_partner_contribution_account(partner_contact),
+                    total_value,
+                )
+            ]
         else:
-            # Smart Withdrawal: Priority Dividends Payable > Provisional Withdrawal
-            if partner_contact.partner_dividends_payable_balance > 0:
-                target_tx_type = PartnerTransaction.Type.DIVIDEND_PAYMENT
-            else:
-                target_tx_type = PartnerTransaction.Type.PROVISIONAL_WITHDRAWAL
-
-            credit_account = asset_account
-            # The partner withdraws capital
-            if target_tx_type == PartnerTransaction.Type.DIVIDEND_PAYMENT:
+            # Primero paga dividendos pendientes; el exceso es retiro provisorio, igual que
+            # en un retiro de dinero (`PartnerService.record_dividend_payment`).
+            parts = []
+            dividends = min(
+                total_value, max(partner_contact.partner_dividends_payable_balance, Decimal("0"))
+            )
+            if dividends > 0:
                 if not settings.partner_dividends_payable_account:
                     raise ValidationError(
                         "Falta configurar la cuenta 'Dividendos "
                         "por Pagar' en ajustes de contabilidad."
                     )
-                from contacts.partner_service import PartnerService
-
-                debit_account = PartnerService._resolve_partner_dividends_account(partner_contact)
-            else:
-                from contacts.partner_service import PartnerService
-
+                parts.append(
+                    (
+                        PartnerTransaction.Type.DIVIDEND_PAYMENT,
+                        PartnerService._resolve_partner_dividends_account(partner_contact),
+                        dividends,
+                    )
+                )
+            if total_value > dividends or not parts:
                 if settings.partner_provisional_withdrawal_account:
-                    debit_account = PartnerService._resolve_partner_withdrawal_account(
-                        partner_contact
-                    )
+                    account = PartnerService._resolve_partner_withdrawal_account(partner_contact)
                 elif settings.partner_capital_contribution_account:
-                    debit_account = PartnerService._resolve_partner_contribution_account(
-                        partner_contact
-                    )
+                    account = PartnerService._resolve_partner_contribution_account(partner_contact)
                 else:
                     raise ValidationError(
                         "Falta configurar la cuenta 'Retiros Provisionales' "
                         "o 'Aportes de Capital' en ajustes contables."
                     )
-
-        total_value = abs(quantity * unit_cost)
+                parts.append(
+                    (
+                        PartnerTransaction.Type.PROVISIONAL_WITHDRAWAL,
+                        account,
+                        total_value - dividends,
+                    )
+                )
 
         # 3. Create Journal Entry
         entry = None
@@ -755,19 +800,15 @@ class StockService:
                 "source_content_type": ContentType.objects.get_for_model(InventoryDocument),
                 "source_object_id": doc.id,
             }
+            label = f"{doc.get_document_type_display()} {product.name}"
+            zero = Decimal("0.00")
+            side, other = ("credit", "debit") if is_contribution else ("debit", "credit")
             items_data = [
-                {
-                    "account": debit_account,
-                    "debit": total_value,
-                    "credit": Decimal("0.00"),
-                    "label": f"{doc.get_document_type_display()} {product.name}",
-                },
-                {
-                    "account": credit_account,
-                    "debit": Decimal("0.00"),
-                    "credit": total_value,
-                    "label": f"{doc.get_document_type_display()} {product.name}",
-                },
+                {"account": asset_account, other: total_value, side: zero, "label": label}
+            ]
+            items_data += [
+                {"account": account, side: amount, other: zero, "label": label}
+                for _type, account, amount in parts
             ]
             entry = JournalEntryService.create_entry(entry_data, items_data)
             JournalEntryService.post_entry(entry)
@@ -782,15 +823,17 @@ class StockService:
             raise ValidationError("No se pudo generar el movimiento de inventario.")
 
         # 5. Create PartnerTransaction
-        PartnerTransaction.objects.create(
-            partner=partner_contact,
-            transaction_type=target_tx_type,
-            amount=total_value,
-            date=timezone.localdate(),
-            description=f"{description} - {product.internal_code}",
-            journal_entry=entry,
-            stock_move=move,
-        )
+        for transaction_type, _account, amount in parts:
+            PartnerTransaction.objects.create(
+                partner=partner_contact,
+                transaction_type=transaction_type,
+                amount=amount,
+                date=timezone.localdate(),
+                description=f"{description} - {product.internal_code}",
+                journal_entry=entry,
+                stock_move=move,
+                created_by=user,
+            )
 
         return doc
 

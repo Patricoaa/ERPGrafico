@@ -1,9 +1,10 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { partnersApi, type PartnerTransactionPayload } from '@/features/contacts'
+import { partnersApi, type PartnerGoodsMovementPayload, type PartnerTransactionPayload } from '@/features/contacts'
 import { LEDGER_QUERY_KEY } from '@/features/accounting'
 import { MOVEMENTS_KEYS, TREASURY_ACCOUNTS_KEYS } from '@/features/treasury'
+import { PRODUCTS_KEYS, STOCK_MOVES_QUERY_KEY } from '@/features/inventory'
 import { DOCUMENTS_KEYS } from '@/features/documents'
 import { useRealtime } from '@/features/realtime'
 import { invalidateCrossFeature } from '@/lib/invalidation'
@@ -51,6 +52,16 @@ export function usePartnerMutations() {
         onSuccess: () => { succeeded(); invalidate() },
         onError: failed,
     })
+    const recordGoodsMovement = useMutation({
+        mutationFn: ({ contactId, data }: { contactId: number; data: PartnerGoodsMovementPayload }) =>
+            partnersApi.recordGoodsMovement(contactId, data, keyFor({ contactId, data })),
+        onSuccess: () => {
+            succeeded()
+            invalidate()
+            invalidateCrossFeature(queryClient, [PRODUCTS_KEYS.all, STOCK_MOVES_QUERY_KEY])
+        },
+        onError: failed,
+    })
     const recordDividendPayment = useMutation({
         mutationFn: ({ contactId, data }: { contactId: number; data: DividendInput }) =>
             partnersApi.recordDividendPayment(contactId, data, keyFor({ contactId, data })),
@@ -68,5 +79,5 @@ export function usePartnerMutations() {
         onSuccess: invalidate,
     })
 
-    return { demotePartner, recordSubscription, recordTransfer, createTransaction, recordDividendPayment, mobilizeRetainedEarnings }
+    return { demotePartner, recordSubscription, recordTransfer, createTransaction, recordGoodsMovement, recordDividendPayment, mobilizeRetainedEarnings }
 }

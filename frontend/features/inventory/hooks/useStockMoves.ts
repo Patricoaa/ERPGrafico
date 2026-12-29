@@ -1,9 +1,6 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { invalidateCrossFeature } from '@/lib/invalidation'
+import { useQuery } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { toPage, type Page } from '@/lib/pagination'
-import { useRealtime } from '@/features/realtime'
-import { PRODUCTS_KEYS } from './queryKeys'
 import { staleTime } from '@/lib/query-config'
 
 export interface StockMove {
@@ -80,17 +77,6 @@ export function useStockMoves(filters: StockMoveFilters = {}, enabled = true) {
     }
 }
 
-export interface StockAdjustmentPayload {
-    product_id: number | string
-    warehouse_id: number | string
-    quantity: number
-    uom_id: number | string
-    unit_cost: number
-    adjustment_reason: string
-    description?: string
-    partner_contact_id?: number | string
-}
-
 /**
  * Imperative one-shot fetch — total stock de un producto en una bodega.
  * El backend hace el SUM al nivel de DB; antes el frontend iteraba los
@@ -102,43 +88,4 @@ export async function fetchProductStockLevel(productId: number | string, warehou
         `/inventory/moves/stock-level/?product_id=${productId}&warehouse_id=${warehouseId}`
     )
     return parseFloat(response.data.stock_level)
-}
-
-export function useStockAdjustment() {
-    const queryClient = useQueryClient()
-    const { markLocalMutation } = useRealtime()
-
-    const adjustMutation = useMutation({
-        mutationFn: async (payload: StockAdjustmentPayload) => {
-            // Create Document
-            const docPayload = {
-                document_type: 'ADJUSTMENT',
-                date: new Date().toISOString().split('T')[0],
-                reference: payload.adjustment_reason || "Ajuste Manual",
-                notes: payload.description,
-                details: [{
-                    product: payload.product_id,
-                    warehouse: payload.warehouse_id,
-                    quantity: payload.quantity,
-                    unit_cost: payload.unit_cost
-                }]
-            }
-            
-            const docRes = await api.post<{id: number}>('/inventory/documents/', docPayload)
-            
-            // Confirm Document
-            const confirmRes = await api.post<unknown>(`/inventory/documents/${docRes.data.id}/confirm/`)
-            
-            return confirmRes.data
-        },
-        onSuccess: () => {
-            markLocalMutation()
-            invalidateCrossFeature(queryClient, [STOCK_MOVES_QUERY_KEY, PRODUCTS_KEYS.all, ['inventory', 'documents']])
-        },
-    })
-
-    return {
-        adjustStock: adjustMutation.mutateAsync,
-        isAdjusting: adjustMutation.isPending,
-    }
 }
