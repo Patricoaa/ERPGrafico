@@ -42,6 +42,7 @@ import {
 } from "../hooks/useReconciliationMutations"
 import { buildReconciledGroups } from "../lib/reconciledGroups"
 import { buildReconciledRows } from "../lib/reconciledRows"
+import { isDeposit, operationLabel } from "../lib/systemItem"
 import type { BankStatementLine, PaymentSuggestion, QueryPaginationParams, ReconciliationSystemItem } from "../types"
 import { AutoMatchProgressModal } from "./AutoMatchProgressModal"
 import { ExclusionModal } from "./ExclusionModal"
@@ -278,12 +279,8 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
     )
     const itemRows = useMemo<WorkbenchItemRow[]>(
         () => unreconciledPayments.map((item) => {
-            const deposit = item.movement_type === "INBOUND" || (item.movement_type === "TRANSFER" && item.to_account === treasuryAccountId)
-            let typeLabel = deposit ? "Depósito" : "Retiro"
-            if (item.movement_type === "TRANSFER") typeLabel = deposit ? "Transf. entrante" : "Transf. saliente"
-            if (item.movement_type === "ADJUSTMENT") typeLabel = "Ajuste"
             const suggested = suggestions.some((s) => s.payment_data?.id === item.id)
-            return { ...item, deposit, typeLabel, suggested }
+            return { ...item, deposit: isDeposit(item, treasuryAccountId), typeLabel: operationLabel(item, treasuryAccountId), suggested }
         }),
         [unreconciledPayments, suggestions, treasuryAccountId],
     )

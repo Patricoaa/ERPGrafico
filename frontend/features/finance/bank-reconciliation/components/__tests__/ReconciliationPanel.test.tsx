@@ -60,7 +60,7 @@ describe("ReconciliationPanel (ADR-0219)", () => {
     it("concilia sin confirmación cuando no hay diferencia y permite deshacer", async () => {
         const user = setup()
         await user.click(await screen.findByText("Transferencia Andes"))
-        await user.click(screen.getByText("Editorial Andes"))
+        await user.click(screen.getByText("Depósito"))
         await user.click(screen.getByRole("button", { name: "Conciliar" }))
 
         expect(m.groupMatch).toHaveBeenCalledWith({ payload: { line_ids: [1], payment_ids: [101] }, confirmPayload: {}, lineId: 1 })

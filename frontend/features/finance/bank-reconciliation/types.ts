@@ -67,7 +67,7 @@ export interface ReconciliationSystemItem {
     code?: string
     identifier?: string
     name?: string
-    movement_type?: 'INBOUND' | 'OUTBOUND' | 'TRANSFER' | 'ADJUSTMENT'
+    movement_type?: 'INBOUND' | 'OUTBOUND' | 'TRANSFER' | 'ADJUSTMENT' | 'CREDIT_LINE_DRAW' | 'CREDIT_LINE_REPAY'
     from_account?: number
     to_account?: number
     is_pending_registration?: boolean
