@@ -307,12 +307,12 @@ class InvoiceSelectorExt:
             if limit is not None and returned.get(product_id, 0) > limit:
                 raise ValidationError(
                     f"La cantidad total a devolver ({returned[product_id]:g}) excede la cantidad "
-                    f"autorizada en la Nota de Crédito ({limit:g}) para el producto ID {product_id}."
+                    f"autorizada en la Nota de Crédito ({limit:g}) del producto ID {product_id}."
                 )
 
     @staticmethod
     def _apply_returned_quantities(note, invoice_lines, data):
-        """En una NC lo procesado de cada línea es lo devuelto por la nota, no lo despachado."""
+        """En una NC lo procesado de cada línea es lo devuelto por ella, no lo despachado."""
         field = "quantity_delivered" if note.sale_order_id else "quantity_received"
         returned = InvoiceSelectorExt.returned_base_quantities(note)
         # La devolución no guarda qué línea de la nota devuelve: con el producto repetido, lo
