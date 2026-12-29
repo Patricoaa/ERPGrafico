@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.413](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.412...v0.4.413) (2026-12-29)
+
+
+### 🐛 Bug Fixes
+
+* **notas:** respetar la unidad de medida al mover stock ([d29a43b](https://github.com/Patricoaa/ERPGrafico/commit/d29a43b4a6759694ca1875d075dae2c07463657e)), closes [#972](https://github.com/Patricoaa/ERPGrafico/issues/972)
+
+
+### 💅 Styling
+
+* **billing:** acortar docstring ([bd8d546](https://github.com/Patricoaa/ERPGrafico/commit/bd8d546a09c954193ac37e9a48c0d5f8a9dc27c3))
+* **billing:** acortar mensaje ([dc9477f](https://github.com/Patricoaa/ERPGrafico/commit/dc9477f5f7b89bc7a782a60026312efec23bab82))
+
 ### [0.4.412](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.411...v0.4.412) (2026-12-29)
 
 
