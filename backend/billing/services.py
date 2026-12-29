@@ -12,6 +12,7 @@ from accounting.glosa_builder import GlosaBuilder, Roles
 from accounting.models import AccountingSettings, JournalEntry, JournalItem
 from accounting.services import AccountingMapper, JournalEntryService
 from core.api.exceptions import flatten_messages
+from core.strategies.totals import net_first_line_taxes
 from inventory.product_traits import q_service
 from purchasing.models import PurchaseOrder
 from sales.models import SaleOrder
@@ -768,14 +769,12 @@ class BillingService:
         # Keep cost capitalization update ONLY for TAXABLE Boletas (not BOLETA_EXENTA)
         # Tax-exempt boletas have no IVA to capitalize
         if dte_type == Invoice.DTEType.BOLETA:
-            for line in order.lines.all():
+            # El mismo IVA por línea que reparte el asiento
+            for line, line_tax in net_first_line_taxes(order.lines.all()):
                 # Skip products without an asset account (services/subscriptions)
                 # — IVA goes to expense, not capitalized into inventory
                 if line.product.strategy.get_asset_account(line.product) is None:
                     continue
-                line_tax = (line.subtotal * (line.tax_rate / Decimal("100.0"))).quantize(
-                    Decimal("1"), rounding="ROUND_HALF_UP"
-                )
                 # Only capitalize tax for quantities that were ALREADY RECEIVED!
                 # Because future receipts will check has_boleta=True and include it themselves in StockMove
                 if line_tax > 0 and getattr(line, "quantity_received", 0) > 0:
