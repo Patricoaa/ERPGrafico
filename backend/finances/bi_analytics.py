@@ -1,7 +1,8 @@
 import datetime
+from collections import defaultdict
 from decimal import Decimal
 
-from django.db.models import Count, Sum
+from django.db.models import Count, Q, Sum
 from django.db.models.functions import TruncMonth
 from django.utils import timezone
 
@@ -13,7 +14,7 @@ class BIAnalyticsService:
     def get_bi_analytics(start_date=None, end_date=None):
         """Aggregates cross-module data for BI Analytics."""
         from billing.models import Invoice
-        from inventory.models import Product, ProductCategory, StockMove
+        from inventory.models import Location, Product, ProductCategory, StockMove
         from purchasing.models import PurchaseOrder
         from sales.models import SaleOrder
 
@@ -62,7 +63,9 @@ class BIAnalyticsService:
         ]
 
         channel_dist = (
-            sales_qs.values("channel").annotate(total=Sum("total"), count=Count("id")).order_by("-total")
+            sales_qs.values("channel")
+            .annotate(total=Sum("total"), count=Count("id"))
+            .order_by("-total")
         )
         sales_by_channel = [
             {"channel": row["channel"], "total": float(row["total"]), "count": row["count"]}
@@ -75,10 +78,9 @@ class BIAnalyticsService:
 
         # ── 2. Purchase Analytics ──
         po_qs = PurchaseOrder.objects.filter(date__range=(start_date, end_date))
-        purchase_total = (
-            po_qs.filter(status="CONFIRMED")
-            .aggregate(total=Sum("total"))["total"] or Decimal("0")
-        )
+        purchase_total = po_qs.filter(status="CONFIRMED").aggregate(total=Sum("total"))[
+            "total"
+        ] or Decimal("0")
         purchase_count = po_qs.exclude(status="CANCELLED").count()
 
         po_by_status = (
@@ -106,19 +108,30 @@ class BIAnalyticsService:
         products = Product.objects.filter(product_type="STORABLE", track_inventory=True)
         total_inventory_value = Decimal("0")
 
+        # `quantity` no lleva signo: la dirección la dan las ubicaciones (misma fórmula que
+        # inventory/integrity.py). Una consulta para todos los productos.
+        internal = Location.Type.INTERNAL
+        balances = {
+            row["product_id"]: (row["entered"] or Decimal("0")) - (row["left"] or Decimal("0"))
+            for row in StockMove.objects.filter(product__in=products, date__lte=end_date)
+            .order_by()
+            .values("product_id")
+            .annotate(
+                entered=Sum("quantity", filter=Q(destination_location__location_type=internal)),
+                left=Sum("quantity", filter=Q(source_location__location_type=internal)),
+            )
+        }
+        products_by_category = defaultdict(list)
+        for product in products:
+            products_by_category[product.category_id].append(product)
+
         dist = []
-        categories = ProductCategory.objects.all()
-        for cat in categories:
-            cat_products = products.filter(category=cat)
+        for cat in ProductCategory.objects.all():
             cat_val = Decimal("0")
             items_count = 0
-            for p in cat_products:
-                balance = (
-                    StockMove.objects.filter(product=p, date__lte=end_date).aggregate(
-                        total=Sum("quantity")
-                    )["total"] or Decimal("0")
-                )
-                item_val = Decimal(str(balance)) * p.cost_price
+            for p in products_by_category[cat.pk]:
+                balance = balances.get(p.pk, Decimal("0"))
+                item_val = balance * p.cost_price
                 cat_val += item_val
                 total_inventory_value += item_val
                 if balance > 0:
@@ -142,7 +155,9 @@ class BIAnalyticsService:
             .annotate(count=Count("id"))
             .order_by("current_stage")
         )
-        wo_stage_dist = [{"stage": row["current_stage"], "count": row["count"]} for row in stage_dist]
+        wo_stage_dist = [
+            {"stage": row["current_stage"], "count": row["count"]} for row in stage_dist
+        ]
 
         # ── 5. Billing / Receivables & Payables ──
         PRIMARY_DTE = [
@@ -151,38 +166,33 @@ class BIAnalyticsService:
             Invoice.DTEType.BOLETA,
             Invoice.DTEType.BOLETA_EXENTA,
         ]
-        ar_total = (
-            Invoice.objects.filter(
-                status="POSTED", sale_order__isnull=False, dte_type__in=PRIMARY_DTE
-            ).aggregate(total=Sum("total"))["total"] or Decimal("0")
-        )
-        ap_total = (
-            Invoice.objects.filter(
-                status="POSTED", purchase_order__isnull=False, dte_type=Invoice.DTEType.PURCHASE_INV
-            ).aggregate(total=Sum("total"))["total"] or Decimal("0")
-        )
-        invoiced_period = (
-            Invoice.objects.filter(
-                date__range=(start_date, end_date),
-                status__in=["DRAFT", "POSTED"],  # vigentes (folio pendiente incluido), ADR-0084
-                dte_type__in=PRIMARY_DTE,
-                sale_order__isnull=False,
-            ).aggregate(total=Sum("total"))["total"] or Decimal("0")
-        )
+        ar_total = Invoice.objects.filter(
+            status="POSTED", sale_order__isnull=False, dte_type__in=PRIMARY_DTE
+        ).aggregate(total=Sum("total"))["total"] or Decimal("0")
+        ap_total = Invoice.objects.filter(
+            status="POSTED", purchase_order__isnull=False, dte_type=Invoice.DTEType.PURCHASE_INV
+        ).aggregate(total=Sum("total"))["total"] or Decimal("0")
+        invoiced_period = Invoice.objects.filter(
+            date__range=(start_date, end_date),
+            status__in=["DRAFT", "POSTED"],  # vigentes (folio pendiente incluido), ADR-0084
+            dte_type__in=PRIMARY_DTE,
+            sale_order__isnull=False,
+        ).aggregate(total=Sum("total"))["total"] or Decimal("0")
 
         # ── 6. Treasury Cash Flow ──
         try:
             from treasury.models import TreasuryMovement
+
             tm_qs = TreasuryMovement.objects.filter(
                 date__range=(start_date, end_date),
                 status="POSTED",
             )
-            cash_inbound = (
-                tm_qs.filter(movement_type="INBOUND").aggregate(total=Sum("amount"))["total"] or Decimal("0")
-            )
-            cash_outbound = (
-                tm_qs.filter(movement_type="OUTBOUND").aggregate(total=Sum("amount"))["total"] or Decimal("0")
-            )
+            cash_inbound = tm_qs.filter(movement_type="INBOUND").aggregate(total=Sum("amount"))[
+                "total"
+            ] or Decimal("0")
+            cash_outbound = tm_qs.filter(movement_type="OUTBOUND").aggregate(total=Sum("amount"))[
+                "total"
+            ] or Decimal("0")
             net_cash_flow = float(cash_inbound) - float(cash_outbound)
 
             monthly_cf = (
@@ -225,7 +235,9 @@ class BIAnalyticsService:
                 Q2(period_year__lt=end_date.year)
                 | Q2(period_year=end_date.year, period_month__lte=end_date.month)
             )
-            payroll_total = payroll_qs.aggregate(total=Sum("total_haberes"))["total"] or Decimal("0")
+            payroll_total = payroll_qs.aggregate(total=Sum("total_haberes"))["total"] or Decimal(
+                "0"
+            )
             employee_count = payroll_qs.values("employee").distinct().count()
         except Exception:
             payroll_total = Decimal("0")

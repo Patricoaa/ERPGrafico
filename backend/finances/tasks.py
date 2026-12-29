@@ -38,21 +38,27 @@ def generate_report_task(self, report_type, **kwargs):
             start_date = _to_date(kwargs.get("start_date"))
             comp_end = _to_date(kwargs.get("comp_end_date"))
             comp_start = _to_date(kwargs.get("comp_start_date"))
-            return FinanceService.get_balance_sheet(end_date, start_date, comp_end, comp_start, fiscal_year_id=fy_id)
+            return FinanceService.get_balance_sheet(
+                end_date, start_date, comp_end, comp_start, fiscal_year_id=fy_id
+            )
 
         elif report_type == "income_statement":
             end_date = _to_date(kwargs.get("end_date"))
             start_date = _to_date(kwargs.get("start_date"))
             comp_end = _to_date(kwargs.get("comp_end_date"))
             comp_start = _to_date(kwargs.get("comp_start_date"))
-            return FinanceService.get_income_statement(start_date, end_date, comp_start, comp_end, fiscal_year_id=fy_id)
+            return FinanceService.get_income_statement(
+                start_date, end_date, comp_start, comp_end, fiscal_year_id=fy_id
+            )
 
         elif report_type == "cash_flow":
             end_date = _to_date(kwargs.get("end_date"))
             start_date = _to_date(kwargs.get("start_date"))
             comp_end = _to_date(kwargs.get("comp_end_date"))
             comp_start = _to_date(kwargs.get("comp_start_date"))
-            return FinanceService.get_cash_flow(start_date, end_date, comp_start, comp_end, fiscal_year_id=fy_id)
+            return FinanceService.get_cash_flow(
+                start_date, end_date, comp_start, comp_end, fiscal_year_id=fy_id
+            )
 
         elif report_type == "financial_analysis":
             end_date = _to_date(kwargs.get("end_date"))
@@ -60,7 +66,9 @@ def generate_report_task(self, report_type, **kwargs):
             return FinanceService.get_financial_analysis(start_date, end_date, fiscal_year_id=fy_id)
 
         elif report_type == "bi_analytics":
-            return BIAnalyticsService.get_bi_analytics()
+            end_date = _to_date(kwargs.get("end_date"))
+            start_date = _to_date(kwargs.get("start_date"))
+            return BIAnalyticsService.get_bi_analytics(start_date, end_date)
 
         else:
             raise ValueError(f"Unknown report type: {report_type}")
