@@ -1,5 +1,3 @@
-import hashlib
-import json as _json
 from decimal import Decimal
 
 from django.contrib.contenttypes.models import ContentType
@@ -21,27 +19,7 @@ from treasury.models import TreasuryMovement
 from .invoicing import InvoicingService
 from .line_split import LineShare
 from .models import Invoice
-
-
-def _compute_cart_snapshot_hash(customer_id, lines) -> str:
-    """
-    Hash sha256 determinista del carrito para detectar modificaciones post-aprobación.
-    Normaliza las líneas ordenándolas por (product_id, qty, price) para que el orden
-    de inserción no afecte el resultado.
-    """
-    canonical = sorted(
-        [
-            {
-                "product_id": str(line.get("product") or line.get("product_id") or ""),
-                "qty": str(Decimal(str(line.get("quantity", line.get("qty", 0))))),
-                "price": str(Decimal(str(line.get("unit_price_gross", line.get("unit_price", 0))))),
-            }
-            for line in lines
-        ],
-        key=lambda x: (x["product_id"], x["qty"], x["price"]),
-    )
-    payload = _json.dumps({"customer_id": str(customer_id), "lines": canonical}, sort_keys=True)
-    return hashlib.sha256(payload.encode()).hexdigest()
+from .pos_credit import _compute_cart_snapshot_hash, authorize_credit, consume_approval
 
 
 class BillingService:
@@ -1066,139 +1044,15 @@ class BillingService:
             )
         required_credit = max(Decimal("0"), order.total - paid_amount)
 
-        # Credit bypass by approved task
-        bypass_credit_validation = False
-        resolved_approval_task = None  # Track the task for post-checkout consumption marking
-        from workflow.services import WorkflowService
-
-        if credit_approval_task_id:
-            from workflow.models import Task
-
-            try:
-                # select_for_update previene que dos checkouts concurrentes consuman
-                # la misma aprobación (race condition en anti-replay).
-                task = Task.objects.select_for_update().get(
-                    id=credit_approval_task_id, task_type="CREDIT_POS_REQUEST"
-                )
-                if task.status == Task.Status.COMPLETED:
-                    # SECURE VALIDATION: Verify task data matches current checkout
-                    task_data = task.data or {}
-                    approved_customer_id = task_data.get("customer_id")
-                    approved_credit_str = task_data.get("required_credit", "0")
-                    approved_credit = Decimal(approved_credit_str)
-
-                    # 0. Check Reuse (Anti-replay)
-                    if task_data.get("consumed_by_invoice_id"):
-                        raise ValidationError(
-                            f"Seguridad: Esta aprobación de crédito ya fue utilizada en la factura #{task_data['consumed_by_invoice_id']}. "
-                            f"Solicite una nueva aprobación."
-                        )
-
-                    # 1. Check Customer
-                    if approved_customer_id and int(approved_customer_id) != order.customer_id:
-                        raise ValidationError(
-                            f"Seguridad: La aprobación de crédito fue emitida para otro cliente (ID {approved_customer_id})."
-                        )
-
-                    # 2. Check Amount (Anti-fraud check)
-                    if required_credit > approved_credit:
-                        raise ValidationError(
-                            f"Intento de aumento de crédito no autorizado. "
-                            f"El crédito requerido (${required_credit:,.0f}) excede el monto "
-                            f"que fue aprobado previamente (${approved_credit:,.0f})."
-                        )
-
-                    # 3. Verify cart snapshot (anti-modification post-approval)
-                    approved_hash = task_data.get("cart_snapshot_hash")
-                    if approved_hash and isinstance(order_data, dict) and "id" not in order_data:
-                        current_lines = order_data.get("lines", [])
-                        current_hash = _compute_cart_snapshot_hash(order.customer_id, current_lines)
-                        if current_hash != approved_hash:
-                            raise ValidationError(
-                                "El carrito ha cambiado desde que se solicitó la aprobación de crédito. "
-                                "Solicite una nueva aprobación."
-                            )
-
-                    bypass_credit_validation = True
-                    resolved_approval_task = task
-                    order.credit_assignment_origin = SaleOrder.CreditOrigin.MANUAL
-                    order.credit_approval_task = task
-                else:
-                    raise ValidationError(
-                        f"La tarea de aprobación de crédito {task.id} aún no está completada."
-                    )
-            except Task.DoesNotExist as err:
-                raise ValidationError("Tarea de aprobación de crédito no encontrada.") from err
-        elif (
-            direct_credit_approval
-            and user
-            and WorkflowService.can_approve("CREDIT_POS_REQUEST", user)
-        ):
-            WorkflowService.enforce_direct_approval_policy(
-                document_type="sales.saleorder",
-                amount=order.total,
-                creator=getattr(order, "created_by", None),
-                user=user,
-            )
-            bypass_credit_validation = True
-            order.credit_assignment_origin = SaleOrder.CreditOrigin.MANUAL
-
-        if not bypass_credit_validation and required_credit > 0:
-            contact = order.customer
-
-            if not contact:
-                raise ValidationError("Se requiere un cliente asociado para asignar crédito.")
-
-            if contact.credit_blocked:
-                raise ValidationError(
-                    "El crédito está bloqueado contractualmente para este cliente."
-                )
-
-            if getattr(contact, "credit_auto_blocked", False) and not contact.is_default_customer:
-                raise ValidationError(
-                    "El cliente se encuentra Auto-Bloqueado por tener deudas con una mora superior al límite permitido."
-                )
-
-            # Fallback Logic: check if we can bypass credit_enabled check
-            from accounting.models import AccountingSettings
-
-            acc_settings = AccountingSettings.get_solo()
-            fallback_percentage = (
-                acc_settings.pos_default_credit_percentage if acc_settings else 0
-            ) / Decimal("100.0")
-            allowed_fallback = order.total * fallback_percentage
-
-            has_debt = contact.credit_balance_used > 0
-            is_within_fallback = required_credit <= allowed_fallback
-
-            # Implicit Credit: Check if we are within allowed bounds (Limit or Fallback)
-            if required_credit > contact.credit_available:
-                # If exceeding limit (or no limit assigned), check if fallback applies
-                # Fallback requires: NO debt OR being the default customer, AND within fallback threshold
-                if (not has_debt or contact.is_default_customer) and is_within_fallback:
-                    # Fallback granted
-                    order.credit_assignment_origin = SaleOrder.CreditOrigin.FALLBACK
-                else:
-                    if contact.credit_limit and contact.credit_limit > 0:
-                        raise ValidationError(
-                            f"Límite de crédito excedido. "
-                            f"Crédito requerido: ${required_credit:,.0f}, "
-                            f"Crédito disponible: ${contact.credit_available:,.0f}."
-                        )
-                    else:
-                        raise ValidationError(
-                            f"El cliente no tiene crédito asignado y el monto "
-                            f"(${required_credit:,.0f}) excede el límite de fallback permitido."
-                        )
-            else:
-                # Within credit portfolio limit
-                order.credit_assignment_origin = SaleOrder.CreditOrigin.CREDIT_PORTFOLIO
-
-        # Save changes to credit tracking before confirmation
-        if required_credit > 0:
-            order.save(update_fields=["credit_assignment_origin", "credit_approval_task"])
-
-        # -------------------------
+        approval_task = authorize_credit(
+            order,
+            required_credit,
+            approval_task_id=credit_approval_task_id,
+            direct_approval=direct_credit_approval,
+            user=user,
+            # Un pedido ya guardado no se compara con el carrito aprobado.
+            cart_lines=None if "id" in order_data else order_data.get("lines", []),
+        )
 
         # The cart's own draft reserves stock while it lives: drop it before confirming, or
         # the sale would compete with itself (ADR-0204: STOCK lines manufacture the shortfall).
@@ -1406,13 +1260,9 @@ class BillingService:
             user=user,
         )
 
-        # 6. Mark credit approval task as consumed (anti-replay)
-        if resolved_approval_task:
-            task_data = resolved_approval_task.data or {}
-            task_data["consumed_by_invoice_id"] = invoice.id if invoice else f"order-{order.id}"
-            task_data["consumed_at"] = str(timezone.now())
-            resolved_approval_task.data = task_data
-            resolved_approval_task.save(update_fields=["data"])
+        # 6. La aprobación de crédito sirve para una sola venta
+        if approval_task:
+            consume_approval(approval_task, invoice)
 
         # 7. Asignar FiscalMatch si se indicó en checkout
         if invoice:
