@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.423](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.422...v0.4.423) (2026-12-29)
+
+
+### 🐛 Bug Fixes
+
+* **billing:** facturar entregas hechas en otra unidad ([#989](https://github.com/Patricoaa/ERPGrafico/issues/989)) ([e0dc28d](https://github.com/Patricoaa/ERPGrafico/commit/e0dc28d8fb2ef082501a578f591eef18e34eca65))
+
 ### [0.4.422](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.421...v0.4.422) (2026-12-29)
 
 
