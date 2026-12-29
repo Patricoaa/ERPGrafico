@@ -352,3 +352,10 @@ export interface ProductionMetrics {
     overdue_ots: number
     throughput_last_30d: number
 }
+
+/** Respuesta de `annul_impact`: qué más cancela anular la OT, o por qué no se puede. */
+export interface WorkOrderAnnulImpact {
+    blocked_reason: string | null
+    purchase_orders_affected: { id: number; display_id: string; status: string }[]
+    open_tasks_count: number
+}

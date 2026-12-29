@@ -3,9 +3,9 @@
 import { useState, type ReactNode } from "react"
 import { Ban, Trash2 } from "lucide-react"
 import { showApiError } from "@/lib/errors"
-import { getDomainConceptTitle, getDomainConceptCode } from "@/lib/entity-registry"
 import { ActionConfirmModal, type DocumentActionItem } from "@/components/shared"
 import type { DocumentLink } from "@/features/documents"
+import { AnnulWorkOrderModal } from "@/features/production"
 import { AnnulPaymentModal } from "../components/AnnulPaymentModal"
 import {
     useAnnulLogistics,
@@ -53,6 +53,8 @@ export function useOrderRelatedActions({ order, isSale, permissions, onSuccess }
 
     const [confirm, setConfirm] = useState<ConfirmState | null>(null)
     const [paymentToAnnul, setPaymentToAnnul] = useState<{ id: number; amount: number } | null>(null)
+
+    const [workOrderToAnnul, setWorkOrderToAnnul] = useState<number | null>(null)
 
     const invoices = order?.invoices ?? []
     const hasDraftInvoice = invoices.some((inv) => inv.status === 'DRAFT')
@@ -145,14 +147,7 @@ export function useOrderRelatedActions({ order, isSale, permissions, onSuccess }
             if (!annullable) return []
             return [{
                 id: 'annul-work-order', label: 'Anular OT', icon: Ban, destructive: true,
-                onClick: () => confirmThen(
-                    {
-                        title: `Anular ${getDomainConceptTitle('ot')}`, variant: "destructive", confirmText: `Anular ${getDomainConceptCode('ot')}`, requireReason: true,
-                        description: "Esta acción reverterá los consumos de materiales y liberará las reservas. ¿Está seguro?",
-                    },
-                    (reason) => annulWorkOrder({ id, reason }),
-                    "Error al anular OT",
-                ),
+                onClick: () => setWorkOrderToAnnul(id),
             }]
         }
 
@@ -171,6 +166,20 @@ export function useOrderRelatedActions({ order, isSale, permissions, onSuccess }
                 confirmText={confirm?.confirmText}
                 requireReason={confirm?.requireReason}
                 reasonLabel="Motivo de la anulación"
+            />
+            <AnnulWorkOrderModal
+                orderId={workOrderToAnnul}
+                onClose={() => setWorkOrderToAnnul(null)}
+                onConfirm={async (reason) => {
+                    if (workOrderToAnnul === null) return
+                    try {
+                        await annulWorkOrder({ id: workOrderToAnnul, reason })
+                        onSuccess?.()
+                    } catch (error: unknown) {
+                        showApiError(error, "Error al anular OT")
+                        throw error
+                    }
+                }}
             />
             {paymentToAnnul && (
                 <AnnulPaymentModal

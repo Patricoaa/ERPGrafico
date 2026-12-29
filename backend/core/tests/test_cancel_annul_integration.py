@@ -396,7 +396,7 @@ class TestPRACancelIntegrity:
             sale_order=order,
             current_stage=WorkOrder.Stage.PRESS,
         )
-        with pytest.raises(ValidationError, match="etapa límite"):
+        with pytest.raises(ValidationError, match="solo se puede anular hasta"):
             SalesService.cancel_sale_order(order)
         order.refresh_from_db()
         assert order.status == SaleOrder.Status.DRAFT
@@ -428,8 +428,12 @@ class TestPRACancelIntegrity:
     def test_026_purge_blocked_for_annulled_movement(self, env):
         """CANCELLED movement with accounting trace (ex-POSTED) → purge denied."""
         je = JournalEntry.objects.create(description="JE reverso", status=JournalEntry.State.DRAFT)
-        JournalItem.objects.create(entry=je, account=env["ta"].account, debit=Decimal("100"), credit=0)
-        JournalItem.objects.create(entry=je, account=env["ta"].account, debit=0, credit=Decimal("100"))
+        JournalItem.objects.create(
+            entry=je, account=env["ta"].account, debit=Decimal("100"), credit=0
+        )
+        JournalItem.objects.create(
+            entry=je, account=env["ta"].account, debit=0, credit=Decimal("100")
+        )
         JournalEntryService.post_entry(je)
         mov = _movement(
             env,

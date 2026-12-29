@@ -138,7 +138,7 @@ export function ActionConfirmModal({
                     <Button
                         variant="outline"
                         onClick={() => onOpenChange(false)}
-                        disabled={isLoading || disabled}
+                        disabled={isLoading}
                         className="flex-1 sm:flex-none"
                     >
                         {cancelText}

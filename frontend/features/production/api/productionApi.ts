@@ -1,5 +1,5 @@
 import api from '@/lib/api'
-import type { BOM, ProductionMetrics, WorkOrder, WorkOrderMaterialOption } from '../types'
+import type { BOM, ProductionMetrics, WorkOrder, WorkOrderAnnulImpact, WorkOrderMaterialOption } from '../types'
 
 export const productionApi = {
     // ── Work Orders ──
@@ -31,6 +31,8 @@ export const productionApi = {
         api.post<WorkOrder>(`/production/orders/${id}/change_material/`, data).then(r => r.data),
     removeMaterial: (id: number, data: Record<string, unknown>) =>
         api.post<WorkOrder>(`/production/orders/${id}/remove_material/`, data).then(r => r.data),
+    getAnnulImpact: (id: number) =>
+        api.get<WorkOrderAnnulImpact>(`/production/orders/${id}/annul_impact/`).then(r => r.data),
     annulWorkOrder: (id: number) =>
         api.post<WorkOrder>(`/production/orders/${id}/annul/`).then(r => r.data),
     duplicateWorkOrder: (id: number) =>
