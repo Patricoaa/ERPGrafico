@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.416](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.415...v0.4.416) (2026-12-29)
+
+
+### 🐛 Bug Fixes
+
+* **ventas:** convertir la unidad en el costo, la reserva y los contadores ([bd66a25](https://github.com/Patricoaa/ERPGrafico/commit/bd66a2583bde7de3611a81daa7a096819625b50b)), closes [#974](https://github.com/Patricoaa/ERPGrafico/issues/974)
+
 ### [0.4.415](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.414...v0.4.415) (2026-12-29)
 
 
