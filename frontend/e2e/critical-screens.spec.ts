@@ -87,7 +87,8 @@ test('Ctrl+K busca una pantalla y navega a ella', async ({ page }) => {
     if (!(await search.isVisible())) await page.keyboard.press('Control+k');
     await expect(search).toBeVisible({ timeout: 2_000 });
   }).toPass();
-  await search.getByRole('combobox').fill('despachos');
-  await search.getByRole('option', { name: /Despachos y Devoluciones/ }).click();
-  await expect(page).toHaveURL(/\/sales\/dtes\/fulfillment$/, { timeout: 90_000 });
+  await search.getByRole('combobox').fill('asientos');
+  await search.getByRole('option', { name: /Asientos Contables/ }).click();
+  // Destino que otra prueba ya hizo compilar; corriendo sola, la compilación puede superar los 90 s.
+  await expect(page).toHaveURL(/\/accounting\/entries$/, { timeout: 150_000 });
 });
