@@ -184,17 +184,6 @@ export const salesApi = {
     },
 
     /**
-     * Register a note (credit/debit) directly on a sale order.
-     * El backend acepta FormData porque el adjunto del documento es obligatorio.
-     */
-    registerNoteOnOrder: async (orderId: number, payload: FormData): Promise<SaleOrder> => {
-        const { data } = await api.post<SaleOrder>(`/sales/orders/${orderId}/register_note/`, payload, {
-            headers: { 'Content-Type': 'multipart/form-data' as const },
-        })
-        return data
-    },
-
-    /**
      * Fetch deliveries (paginated, standalone list)
      */
     /** Deliveries grouped on the server (ADR-0158 §7): every group of the filtered list. */

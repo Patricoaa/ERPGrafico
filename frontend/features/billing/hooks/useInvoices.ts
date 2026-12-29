@@ -62,15 +62,6 @@ export function useInvoices({ filters, enabled = true }: UseInvoicesProps = {}) 
         },
     })
 
-    const registerNoteMutation = useMutation({
-        mutationFn: async ({ invoiceId, payload }: { invoiceId: number, payload: FormData }) =>
-            billingApi.registerNoteOnInvoice(invoiceId, payload),
-        onSuccess: () => {
-            markLocalMutation()
-            invalidateBilling()
-        },
-    })
-
     const posCheckoutMutation = useMutation({
         mutationFn: async ({ payload, idempotencyKey }: { payload: FormData; idempotencyKey: string }) =>
             billingApi.posCheckout(payload, idempotencyKey),
@@ -100,7 +91,6 @@ export function useInvoices({ filters, enabled = true }: UseInvoicesProps = {}) 
         isAnnulling: annulMutation.isPending,
         confirmInvoice: confirmMutation.mutateAsync,
         isConfirming: confirmMutation.isPending,
-        registerNoteOnInvoice: registerNoteMutation.mutateAsync,
         posCheckout: posCheckoutMutation.mutateAsync,
         isCheckingOut: posCheckoutMutation.isPending,
         requestCredit: requestCreditMutation.mutateAsync,

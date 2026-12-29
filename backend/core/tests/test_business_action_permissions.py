@@ -76,7 +76,6 @@ WAVE_2 = [
     ("sales.views.SaleOrderViewSet", "dispatch_order", "sales.dispatch_saleorder"),
     ("sales.views.SaleOrderViewSet", "partial_dispatch", "sales.dispatch_saleorder"),
     ("sales.views.SaleOrderViewSet", "register_merchandise_return", "sales.add_salereturn"),
-    ("sales.views.SaleOrderViewSet", "register_note", "billing.add_invoice"),
     # Facturación
     ("billing.views.InvoiceViewSet", "process_logistics", "sales.dispatch_saleorder"),
     ("billing.note_views.NoteWorkflowViewSet", "checkout", "billing.add_invoice"),
@@ -89,7 +88,6 @@ WAVE_2 = [
         "purchasing.receive_purchaseorder",
     ),
     ("purchasing.views.PurchaseOrderViewSet", "partial_return", "purchasing.add_purchasereturn"),
-    ("purchasing.views.PurchaseOrderViewSet", "register_note", "billing.add_invoice"),
     # Inventario
     ("inventory.views.InventoryDocumentViewSet", "confirm", "inventory.confirm_inventorydocument"),
     ("inventory.views.InventoryDocumentViewSet", "annul", "inventory.annul_inventorydocument"),
