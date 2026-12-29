@@ -158,11 +158,12 @@ def test_cannot_transition_from_closed(order):
 
 ## E2E
 
-- Playwright, critical user journeys only:
-  - Login → create sale order → confirm → invoice.
-  - Treasury reconciliation happy path.
-  - Period close.
-- Runs nightly + pre-release, NOT per PR.
+- Playwright, nightly smoke only (`frontend/e2e/critical-screens.spec.ts`): login, sales, purchasing, POS, closings and
+  search open and receive their data from the real backend. They create no data.
+- Business rules, per-entity navigation and deep links belong in Vitest or pytest, not here.
+- Wait for the screen's API response (`apiOk` in `frontend/e2e/fixtures.ts`), never `networkidle`, and never `test.skip`
+  when an element is missing: that hides the regression.
+- Runs nightly, NOT per PR. Manual run: `gh workflow run e2e-nightly.yml --ref <branch>`.
 
 ## Contract tests
 

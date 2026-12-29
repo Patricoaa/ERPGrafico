@@ -14,9 +14,12 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: false,  // E2E flows share DB state — run sequentially
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 0,
+  retries: process.env.CI ? 1 : 0,
   workers: 1,
-  reporter: 'html',
+  // El servidor de desarrollo compila cada pantalla en su primera visita y puede tardar hasta dos minutos.
+  timeout: 240_000,
+  expect: { timeout: 30_000 },
+  reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL,
     extraHTTPHeaders: accessHeaders,

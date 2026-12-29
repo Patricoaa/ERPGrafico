@@ -15,7 +15,7 @@ setup('authenticate', async ({ page }) => {
   await page.getByRole('button', { name: /ingresar/i }).click();
 
   // Salir de /login confirma el inicio de sesión: el dashboard vive en la raíz
-  await expect(page).not.toHaveURL(/\/login/, { timeout: 20_000 });
+  await expect(page).not.toHaveURL(/\/login/, { timeout: 60_000 });
 
   // Guardar estado de autenticación para los demás tests
   await page.context().storageState({ path: authFile });

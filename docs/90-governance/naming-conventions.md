@@ -234,7 +234,7 @@ class SaleOrderStatus(models.TextChoices):
 | Archivos de test frontend | Co-located, sufijo `.test.tsx` / `.test.ts` | `WorkOrderWizard.test.tsx` |
 | Archivos de test backend | Módulo `tests/` dentro de la app Django | `backend/sales/tests/test_views.py` |
 | Nombre de test unitario | `test_[qué_hace]_[condición]` | `test_confirm_order_insufficient_stock` |
-| Nombre de test E2E | Describe el flujo de usuario | `universal-search-routes.spec.ts` |
+| Nombre de test E2E | Describe el flujo de usuario | `critical-screens.spec.ts` |
 
 ---
 
