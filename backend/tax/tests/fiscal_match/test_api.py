@@ -127,6 +127,33 @@ def test_detail(api, tenv):
         "id", "transaction_at", "sale_amount", "document_type", "payment_type", "matched_movement",
         "linked_manually",
     }
+    assert body["tuu_expected_amount"] == "6000.00"
+
+
+@pytest.mark.parametrize("dte_type, expected", [("FACTURA", "6000.00"), ("BOLETA", "7000.00")])
+def test_detail_expected_tuu_amount_in_mixed_payment(api, tenv, dte_type, expected):
+    """Lo que debe pasar por TUU, no el total: la transferencia nunca, el efectivo solo en boletas."""
+    inv = make_pos_document(tenv, 6000, _ago(120), dte_type=dte_type)
+    for amount, method in ((4000, "TRANSFER"), (1000, "CASH")):
+        TreasuryMovement.objects.create(
+            movement_type=TreasuryMovement.Type.INBOUND, payment_method=method, payment_method_new=tenv.cash,
+            amount=amount, created_by=tenv.user, contact=tenv.customer, to_account=tenv.cash_account,
+            invoice=inv, sale_order=inv.sale_order, pos_session=tenv.session, date=inv.date,
+        )
+    run_fiscal_match()
+    group = FiscalMatch.objects.get(invoice=inv)
+
+    assert api.get(f"{BASE}/{group.id}/").json()["tuu_expected_amount"] == expected
+
+
+def test_detail_expects_nothing_from_tuu(api, tenv):
+    _, orphan = _matched_and_orphan(tenv)
+    assert api.get(f"{BASE}/{orphan.id}/").json()["tuu_expected_amount"] is None
+
+    inv = make_pos_document(tenv, 9000, _ago(90), dte_type="FACTURA", method="CASH")
+    run_fiscal_match()
+    group = FiscalMatch.objects.get(invoice=inv)
+    assert api.get(f"{BASE}/{group.id}/").json()["tuu_expected_amount"] is None
 
 
 def _groups(tenv, n: int, base: int) -> None:

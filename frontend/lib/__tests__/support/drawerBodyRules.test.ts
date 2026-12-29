@@ -4,7 +4,7 @@ import { evaluateDrawerBody, type BodyContext, type RuleId } from "./drawerBodyR
 
 const clean = (over: Partial<DrawerBodyFacts> = {}): DrawerBodyFacts => ({
     archetype: null, frameTags: [], escapeProps: [], handMade: [], usesTabs: false, tabsUnresolved: false, frameCount: 1, archetypeDynamic: false, tabCount: null, formTabCount: null,
-    hasFormProp: false, sectionCount: 0, sectionHeaderCount: 0, formTabsWithoutForceMount: null, hasStatRow: false, hasContextProp: false, hasSectionsProp: false,
+    hasFormProp: false, sectionCount: 0, sectionHeaderCount: 0, usesWorkbenchPanes: false, formTabsWithoutForceMount: null, hasStatRow: false, hasContextProp: false, hasSectionsProp: false,
     hasStatusProp: false, usesDocumentSheet: false, usesCollection: false, usesMetricStrip: false,
     noPaddingUses: [], rootPadding: [], ...over,
 })
@@ -49,9 +49,10 @@ describe("evaluateDrawerBody — catalog", () => {
     const ok = clean({ archetype: "catalog", sectionCount: 1, hasFormProp: true })
     it("un catálogo correcto no tiene violaciones", () => expect(rules(ok, ent)).toEqual([]))
     it("catalog-no-tabs", () => expect(rules({ ...ok, usesTabs: true }, ent)).toEqual(["catalog-no-tabs"]))
-    it("catalog-section: Section.Header también cuenta como estructura", () => {
+    it("catalog-section: Section.Header y los paneles de mesa también cuentan como estructura", () => {
         expect(rules({ ...ok, sectionCount: 0 }, ent)).toEqual(["catalog-section"])
         expect(rules({ ...ok, sectionCount: 0, sectionHeaderCount: 1 }, ent)).toEqual([])
+        expect(rules({ ...ok, sectionCount: 0, usesWorkbenchPanes: true }, ent)).toEqual([])
     })
     it("catalog-form", () => expect(rules({ ...ok, hasFormProp: false }, ent)).toEqual(["catalog-form"]))
 })

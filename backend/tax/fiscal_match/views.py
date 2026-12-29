@@ -31,6 +31,7 @@ from tax.fiscal_match.serializers import (
     SearchItemSerializer,
     SearchQuerySerializer,
 )
+from tax.fiscal_match.states import expected_tuu_amount
 from tax.models import FiscalMatch
 
 _VIEW = "tax.view_taxperiod"
@@ -50,10 +51,15 @@ def _filters(params) -> dict:
     return _valid(FiscalMatchFilterSerializer, data)
 
 
+def _reloaded(pk: int) -> Response:
+    """Ficha del grupo resultante de una acción, releído con sus relaciones."""
+    return _detail(fiscal_match_detail_queryset().get(pk=pk))
+
+
 def _detail(group: FiscalMatch) -> Response:
-    return Response(
-        FiscalMatchDetailSerializer(fiscal_match_detail_queryset().get(pk=group.pk)).data
-    )
+    """Ficha de ``group``, que ya viene de ``fiscal_match_detail_queryset``."""
+    group.tuu_expected_amount = expected_tuu_amount(group)
+    return Response(FiscalMatchDetailSerializer(group).data)
 
 
 class SearchPagination(StandardResultsSetPagination):
@@ -96,6 +102,9 @@ class FiscalMatchViewSet(viewsets.ReadOnlyModelViewSet):
         # La búsqueda y las acciones leen ``group.invoice``: una sola consulta.
         return get_object_or_404(FiscalMatch.objects.select_related("invoice"), pk=pk)
 
+    def retrieve(self, request, *args, **kwargs):
+        return _detail(self.get_object())
+
     @action(detail=False, methods=["get"])
     def counts(self, request):
         return Response(fiscal_match_counts(_filters(request.query_params)))
@@ -124,19 +133,19 @@ class FiscalMatchViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=True, methods=["post"])
     def apply(self, request, pk=None):
         body = _valid(ApplySerializer, request.data)
-        return _detail(services.apply_changes(self._group(pk), body["changes"]))
+        return _reloaded(services.apply_changes(self._group(pk), body["changes"]).pk)
 
     @idempotent_endpoint(scope="tax.fiscal_match.release")
     @action(detail=True, methods=["post"])
     def release(self, request, pk=None):
-        return _detail(services.release(self._group(pk)))
+        return _reloaded(services.release(self._group(pk)).pk)
 
     @idempotent_endpoint(scope="tax.fiscal_match.retry_issue")
     @action(detail=True, methods=["post"], url_path="retry-issue")
     def retry_issue(self, request, pk=None):
         group = self._group(pk)
         services.retry_issue(group)
-        return _detail(group)
+        return _reloaded(group.pk)
 
     @action(detail=True, methods=["get"], url_path="draft-suggestions")
     def draft_suggestions(self, request, pk=None):
@@ -156,15 +165,19 @@ class FiscalMatchViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=True, methods=["post"], url_path="confirm-draft")
     def confirm_draft(self, request, pk=None):
         body = _valid(ConfirmDraftSerializer, request.data)
-        return _detail(
-            feeding.confirm_draft_from_rcv(self._group(pk), body["invoice"], body.get("attachment"))
+        return _reloaded(
+            feeding.confirm_draft_from_rcv(
+                self._group(pk), body["invoice"], body.get("attachment")
+            ).pk
         )
 
     @idempotent_endpoint(scope="tax.fiscal_match.create_draft")
     @action(detail=True, methods=["post"], url_path="create-draft")
     def create_draft(self, request, pk=None):
         body = _valid(CreateDraftSerializer, request.data)
-        response = _detail(feeding.create_draft_from_rcv(self._group(pk), body["purchase_order"]))
+        response = _reloaded(
+            feeding.create_draft_from_rcv(self._group(pk), body["purchase_order"]).pk
+        )
         response.status_code = 201
         return response
 
@@ -172,6 +185,8 @@ class FiscalMatchViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=True, methods=["post"], url_path="create-sale")
     def create_sale(self, request, pk=None):
         body = _valid(CreateSaleSerializer, request.data) if request.data else {}
-        response = _detail(feeding.create_sale_from_rcv(self._group(pk), body.get("contact_id")))
+        response = _reloaded(
+            feeding.create_sale_from_rcv(self._group(pk), body.get("contact_id")).pk
+        )
         response.status_code = 201
         return response

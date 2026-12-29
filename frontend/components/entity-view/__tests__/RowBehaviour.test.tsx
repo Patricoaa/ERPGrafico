@@ -93,3 +93,32 @@ describe("row behaviour (ADR-0159)", () => {
         expect(rowOf("Dos")).not.toHaveAttribute("aria-roledescription")
     })
 })
+
+describe("picker selection (ADR-0264)", () => {
+    function Picker({ single }: { single?: boolean }) {
+        const [state, setState] = React.useState<RowSelectionState>({})
+        return <Harness options={{ selection: { state, onChange: setState, picker: { single, label: (r) => r.name, disabled: (r) => r.flag === "excluded" } } }} />
+    }
+
+    it("has no select-all; the whole row toggles and a disabled row cannot be picked", async () => {
+        const user = userEvent.setup()
+        render(<Picker />)
+        expect(screen.queryByRole("checkbox", { name: "Seleccionar todas las filas visibles" })).not.toBeInTheDocument()
+        await user.click(screen.getByText("Uno"))
+        await user.click(screen.getByRole("checkbox", { name: "Tres" }))
+        await user.click(screen.getByText("Dos"))
+        expect(screen.getByRole("checkbox", { name: "Uno" })).toHaveAttribute("aria-checked", "true")
+        expect(screen.getByRole("checkbox", { name: "Tres" })).toHaveAttribute("aria-checked", "true")
+        expect(screen.getByRole("checkbox", { name: "Dos" })).toHaveAttribute("aria-checked", "false")
+        expect(screen.getByRole("checkbox", { name: "Dos" })).toBeDisabled()
+    })
+
+    it("single: radios, and picking a row releases the previous one", async () => {
+        const user = userEvent.setup()
+        render(<Picker single />)
+        await user.click(screen.getByRole("radio", { name: "Uno" }))
+        await user.click(screen.getByText("Tres"))
+        expect(screen.getByRole("radio", { name: "Uno" })).toHaveAttribute("aria-checked", "false")
+        expect(screen.getByRole("radio", { name: "Tres" })).toHaveAttribute("aria-checked", "true")
+    })
+})

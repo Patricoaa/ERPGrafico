@@ -15,6 +15,7 @@ import {
 } from "@/components/shared"
 import { EntitySidebar, auditTypeForLabel, type AuditEntityType } from "@/features/comments"
 import { getEntityMetadata } from "@/lib/entity-registry"
+import type { BadgeIntent } from "@/lib/badge-resolvers"
 import type { EditLock } from "@/lib/edit-policy"
 import type { FormComplexity } from "@/lib/form-widths"
 import { ENTITY_DRAWER_PRESETS } from "./entityDrawerPresets"
@@ -51,7 +52,8 @@ export interface EntityDrawerProps {
     open: boolean
     onOpenChange: (open: boolean) => void
     size?: FormComplexity
-    status?: { value: string; label?: string }
+    /** `intent` for a state the badge resolver does not know by its value (e.g. a fiscal match). */
+    status?: { value: string; label?: string; intent?: BadgeIntent }
     actions?: DocumentActionItem[]
     primaryAction?: DocumentActionItem | null
     output?: DocumentOutputActions
@@ -105,7 +107,7 @@ function EntityDrawerRoot({
     const hasMenu = (actions?.length ?? 0) > 0 || !!primaryAction || !!output
     const headerActions = (status || hasMenu) ? (
         <>
-            {status && <StatusBadge status={status.value} label={status.label} />}
+            {status && <StatusBadge status={status.value} label={status.label} intent={status.intent} />}
             {hasMenu && <DocumentActionsMenu primary={primaryAction} actions={actions} output={output} />}
         </>
     ) : undefined

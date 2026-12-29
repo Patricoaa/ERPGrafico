@@ -2,14 +2,11 @@
 
 import { useId } from "react"
 import { CreditCard, FileText, Landmark, type LucideIcon } from "lucide-react"
-import { CardLead, CardSurface, Chip, FormStack, LabeledSelect, MoneyDisplay, cardAnatomy } from "@/components/shared"
-import { formatDate, formatTimeOfDay } from "@/components/entity-view"
-import { Button } from "@/components/ui/button"
+import { CardLead, CardSurface, Chip, MoneyDisplay, cardAnatomy } from "@/components/shared"
+import { formatDate } from "@/components/entity-view"
 import { matchScoreIntent } from "@/lib/fiscal-match"
-import { formatMoney } from "@/lib/money"
 import { cn } from "@/lib/utils"
-import type { DraftCardState } from "../hooks/fiscalMatchDraft"
-import type { CandidateMovement, FiscalMatchPart, FiscalMatchWarning } from "../types/fiscalMatch"
+import type { FiscalMatchPart, FiscalMatchWarning } from "../types/fiscalMatch"
 
 /** Lo que pinta una tarjeta: una candidata de la búsqueda o un registro ya unido al grupo. */
 export interface FiscalMatchCardData {
@@ -26,82 +23,42 @@ export interface FiscalMatchCardData {
     warnings?: FiscalMatchWarning[]
 }
 
-export interface FiscalMatchPaymentChoice {
-    options: CandidateMovement[]
-    value: number | null
-    onChange: (movementId: number) => void
-    /** Falta elegirlo: el guardado queda deshabilitado y el motivo se ve aquí. */
-    missing?: boolean
-}
-
 export interface FiscalMatchCandidateCardProps {
     part: FiscalMatchPart
     card: FiscalMatchCardData
-    state: DraftCardState
-    /** Motivo del rechazo del último guardado (400 con `change_index`). */
-    error?: string
-    /** Sin permiso de cambio: la tarjeta solo se muestra. */
+    selected: boolean
+    /** Solo se muestra: sin elección. */
     readOnly?: boolean
-    /** Candidata: elegir o soltar. */
     onToggle?: () => void
-    /** Registro unido: dejarlo en espera de quitar. */
-    onRemove?: () => void
-    /** Registro en espera (por quitar o por unir, sin `onToggle`): cancelar el cambio. */
-    onUndo?: () => void
-    /** Abre la ficha del registro (el título pasa a ser un enlace). */
-    onOpen?: () => void
-    /** Venta TUU: pago del documento al que se asocia (selector junto a la tarjeta). */
-    payment?: FiscalMatchPaymentChoice
-    /** Columna de una sola elección (ERP, RCV de facturas y notas): semántica de radio. */
-    single?: boolean
-    /** Guardado en curso: nada se puede cambiar. */
-    disabled?: boolean
 }
 
 const PART_ICONS: Record<FiscalMatchPart, LucideIcon> = { erp: FileText, tuu: CreditCard, rcv: Landmark }
 
-/** Hora y medio; un pago de otro monto lo dice (se puede elegir: la parte queda con advertencia). */
-const paymentLabel = (m: CandidateMovement) =>
-    [formatTimeOfDay(m.created_at), m.method, !m.same_amount && `Otro monto (${formatMoney(m.amount)})`].filter(Boolean).join(" · ")
-
 /**
- * Tarjeta de la ficha de cuadre (spec §5.1) sobre `CardSurface`: etiqueta, contraparte, fecha, total,
- * chip de coincidencia y advertencias. Una advertencia bloqueante la deja deshabilitada con su motivo;
- * el estado (por unir, se quitará, error) va también en texto, nunca solo en el color.
+ * Candidata del cuadre como tarjeta, para el selector del registro del SII (`FiscalMatchPickerPanel`).
+ * Una advertencia bloqueante la deja deshabilitada con su motivo. La ficha usa una tabla (ADR-0264).
  */
-export function FiscalMatchCandidateCard({
-    part, card, state, error, readOnly = false, onToggle, onRemove, onUndo, onOpen, payment, single = false, disabled = false,
-}: FiscalMatchCandidateCardProps) {
+export function FiscalMatchCandidateCard({ part, card, selected, readOnly = false, onToggle }: FiscalMatchCandidateCardProps) {
     const Icon = PART_ICONS[part]
     const warnings = card.warnings ?? []
     const blocking = warnings.find((w) => w.blocking)
-    const selectable = !readOnly && onToggle !== undefined && state !== "linked" && state !== "toRemove"
-    const chosen = state === "selected" || state === "error"
+    const selectable = !readOnly && onToggle !== undefined
     const ids = useId()
     const scoreId = `${ids}-score`
     const chipsId = `${ids}-chips`
     const blockedId = `${ids}-blocked`
-    const errorId = `${ids}-error`
-    const describedBy = [
-        card.score !== undefined && scoreId,
-        (warnings.length > 0 || state === "selected" || state === "toRemove") && chipsId,
-        blocking && blockedId,
-        error && errorId,
-    ].filter(Boolean).join(" ")
-    const showPayment = !readOnly && payment !== undefined && (payment.options.length > 0 || payment.missing === true)
+    const describedBy = [card.score !== undefined && scoreId, warnings.length > 0 && chipsId, blocking && blockedId].filter(Boolean).join(" ")
 
     return (
-        <FormStack>
         <CardSurface
             kind="item"
-            role={single ? "radio" : "checkbox"}
+            role="checkbox"
             aria-label={selectable ? card.label : undefined}
             aria-describedby={describedBy || undefined}
-            selected={selectable ? chosen : undefined}
-            unavailable={selectable && (disabled || (blocking !== undefined && !chosen))}
-            // `unavailable` (bloqueada o guardando) ya ignora el clic.
+            selected={selectable ? selected : undefined}
+            // `unavailable` ya ignora el clic.
+            unavailable={selectable && blocking !== undefined && !selected}
             onClick={selectable ? onToggle : undefined}
-            className={cn(state === "toRemove" && "opacity-70", state === "error" && "border-destructive")}
         >
             <div className={cardAnatomy.body}>
                 <div className="flex items-start gap-3">
@@ -109,13 +66,7 @@ export function FiscalMatchCandidateCard({
                         <Icon className="h-4 w-4" aria-hidden />
                     </CardLead>
                     <div className="min-w-0 flex-1">
-                        {onOpen ? (
-                            <Button type="button" variant="link" className={cn(cardAnatomy.entityTitle, "h-auto max-w-full p-0")} onClick={onOpen}>
-                                {card.label}
-                            </Button>
-                        ) : (
-                            <p className={cardAnatomy.entityTitle}>{card.label}</p>
-                        )}
+                        <p className={cardAnatomy.entityTitle}>{card.label}</p>
                         {card.counterparty && <p className={cardAnatomy.entitySubtitle}>{card.counterparty}</p>}
                     </div>
                     {card.score !== undefined && (
@@ -125,10 +76,8 @@ export function FiscalMatchCandidateCard({
                     )}
                 </div>
 
-                {(warnings.length > 0 || state === "selected" || state === "toRemove") && (
+                {warnings.length > 0 && (
                     <div id={chipsId} className="flex flex-wrap gap-1">
-                        {state === "selected" && <Chip size="xs" intent="info">Por unir</Chip>}
-                        {state === "toRemove" && <Chip size="xs" intent="warning">Se quitará</Chip>}
                         {warnings.map((w) => (
                             <Chip key={w.code} size="xs" intent={w.blocking ? "destructive" : "warning"}>{w.label}</Chip>
                         ))}
@@ -148,39 +97,7 @@ export function FiscalMatchCandidateCard({
                         </p>
                     </div>
                 </div>
-
-                {error && (
-                    <p id={errorId} role="alert" className="text-2xs text-destructive">{error}</p>
-                )}
-
-                {!readOnly && state === "linked" && onRemove && (
-                    <div className="flex justify-end">
-                        <Button type="button" size="sm" variant="ghost" aria-label={`Quitar ${card.label}`} disabled={disabled} onClick={onRemove}>
-                            Quitar
-                        </Button>
-                    </div>
-                )}
-                {!readOnly && onUndo && !onToggle && state !== "linked" && state !== "idle" && (
-                    <div className="flex justify-end">
-                        <Button type="button" size="sm" variant="ghost" disabled={disabled} onClick={onUndo}>
-                            Deshacer
-                        </Button>
-                    </div>
-                )}
             </div>
         </CardSurface>
-        {showPayment && (
-            // Junto a la tarjeta, no dentro: un control anidado en un role="checkbox" rompe la accesibilidad.
-            <LabeledSelect
-                label={`Pago de ${card.label}`}
-                placeholder="Elige el pago"
-                disabled={disabled}
-                error={payment.missing ? "Falta elegir el pago" : undefined}
-                value={payment.value === null ? undefined : String(payment.value)}
-                onChange={(v) => payment.onChange(Number(v))}
-                options={payment.options.map((m) => ({ value: String(m.id), label: paymentLabel(m) }))}
-            />
-        )}
-        </FormStack>
     )
 }

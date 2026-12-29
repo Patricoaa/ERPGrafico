@@ -33,7 +33,7 @@ function commonRules(f: DrawerBodyFacts): Violation[] {
 function catalogRules(f: DrawerBodyFacts): Violation[] {
     const out: Violation[] = []
     if (f.usesTabs) out.push(v("catalog-no-tabs", null, "un catálogo no lleva pestañas; usa Section, o reclasifícalo a master"))
-    if (f.sectionCount + f.sectionHeaderCount < 1) out.push(v("catalog-section", null, "un catálogo arma su cuerpo con <Section> o <Section.Header>"))
+    if (f.sectionCount + f.sectionHeaderCount < 1 && !f.usesWorkbenchPanes) out.push(v("catalog-section", null, "un catálogo arma su cuerpo con <Section>, <Section.Header> o paneles <WorkbenchPane>"))
     if (!f.hasFormProp) out.push(v("catalog-form", null, "falta form={{ id, pending }} en EntityDrawer: el pie lo pone el marco"))
     return out
 }

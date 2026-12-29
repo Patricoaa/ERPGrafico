@@ -111,6 +111,7 @@ const voucher: FiscalMatchDetail = {
         },
     ],
     rcv_documents: [],
+    tuu_expected_amount: "9990.00",
     notice: "",
     closed_period_alert: false,
     issue_error: "",
@@ -133,6 +134,7 @@ const invoice: FiscalMatchDetail = {
     erp_amount: "80000.00",
     invoice: { id: 78, display_id: "FAC-1532", dte_type: "FACTURA", number: "1532", status: "POSTED", total: "80000.00", date: "2026-11-10" },
     terminal_sales: [],
+    tuu_expected_amount: null,
     rcv_documents: [{ id: 9, folio: "1532", dte_type: 33, issue_date: "2026-11-10", total_amount: "80000.00", period: "202611" }],
 }
 
@@ -207,6 +209,7 @@ const candidate = (id: number, over: Partial<FiscalMatchSearchItem> = {}): Fisca
 const renderDrawer = (id: number, props: { onOpenChange?: (open: boolean) => void; onGroupChange?: (id: number) => void } = {}) =>
     render(<FiscalMatchDrawer id={id} open onOpenChange={props.onOpenChange ?? vi.fn()} onGroupChange={props.onGroupChange} />)
 const column = (title: string) => screen.getByRole("region", { name: new RegExp(title.replace(/[()]/g, "\\$&")) })
+const panes = () => screen.getAllByRole("region").map((r) => r.getAttribute("aria-label")).filter((name) => name && ["Documento ERP", "Pagos TUU", "RCV (SII)"].includes(name))
 const save = () => screen.getByRole("button", { name: "Guardar cambios" })
 
 beforeEach(() => {
@@ -234,44 +237,57 @@ beforeEach(() => {
 })
 
 describe("FiscalMatchDrawer", () => {
-    it("venta: tres columnas numeradas con el estado de cada parte, montos y enlaces", async () => {
+    it("venta: tres paneles con el estado de cada parte, montos y enlaces", async () => {
         const user = userEvent.setup()
         renderDrawer(1)
         expect(m.requestedIds).toContain(1)
-        expect(screen.getAllByRole("region", { name: /^0[123]/ })).toHaveLength(3)
-        // Cabecera «Grupo»: dirección en vez de tipo y RUT (decisión del usuario).
-        expect(screen.getByText("Dirección")).toBeInTheDocument()
-        expect(screen.getAllByText("Venta").length).toBeGreaterThan(0)
-        expect(screen.queryByText("Tipo")).not.toBeInTheDocument()
-        expect(screen.queryByText("RUT cliente")).not.toBeInTheDocument()
+        expect(panes()).toEqual(["Documento ERP", "Pagos TUU", "RCV (SII)"])
+        expect(screen.getByText(/^Venta · 10\/11\/2026 · Revisado el 10\/11\/2026 a las \d\d:\d\d$/)).toBeInTheDocument()
 
         const erp = column("Documento ERP")
-        expect(within(erp).getByText("01")).toBeInTheDocument()
         expect(within(erp).getByText("Cuadrado")).toBeInTheDocument()
         await user.click(within(erp).getByRole("button", { name: "CMP-77" }))
         expect(m.openEntity).toHaveBeenCalledWith("billing.invoice", 77)
 
         const tuu = column("Pagos TUU")
-        expect(within(tuu).getByText("02")).toBeInTheDocument()
         expect(within(tuu).getByText(/Pago #501/)).toBeInTheDocument()
-        expect(within(tuu).getByText("Pagos del terminal")).toBeInTheDocument()
         expect(within(tuu).getByText(/TUU informó DTE 48/)).toBeInTheDocument()
-        expect(within(tuu).getByText("Total TUU")).toBeInTheDocument()
         await user.click(within(tuu).getByRole("button", { name: "Venta TUU #5" }))
         expect(m.openEntity).toHaveBeenCalledWith("treasury.terminalsale", 5)
 
         const rcv = column("RCV (SII)")
-        expect(within(rcv).getByText("03")).toBeInTheDocument()
         expect(within(rcv).getByText("Solo resumen")).toBeInTheDocument()
         expect(within(rcv).getByText("El SII solo informa el resumen mensual de los 48")).toBeInTheDocument()
     })
 
-    it("compra: dos columnas (ERP y RCV), sin TUU", () => {
+    it("compra: dos paneles (ERP y RCV), sin TUU", () => {
         m.group = { ...invoice, direction: "purchase" }
         renderDrawer(2)
-        expect(screen.getAllByRole("region", { name: /^0[123]/ })).toHaveLength(2)
-        expect(screen.queryByRole("region", { name: /Pagos TUU/ })).not.toBeInTheDocument()
-        expect(within(column("RCV (SII)")).getByText("02")).toBeInTheDocument()
+        expect(panes()).toEqual(["Documento ERP", "RCV (SII)"])
+        expect(screen.queryByText("TUU")).not.toBeInTheDocument()
+    })
+
+    it("pago mixto: TUU se compara con lo que debe pasar por el terminal, no con el total", () => {
+        m.group = { ...boletaPending, erp_amount: "60000.00", tuu_expected_amount: "50000.00", tuu_amount: "30000.00", terminal_sales: [{ ...voucher.terminal_sales[0], sale_amount: "30000.00" }] }
+        renderDrawer(7)
+        expect(screen.getByText(/TUU · se esperan \$\s?50\.000/)).toBeInTheDocument()
+        expect(screen.getByText(/Faltan \$\s?20\.000/)).toBeInTheDocument()
+    })
+
+    it("el estado de la cabecera anticipa el resultado de guardar", async () => {
+        const user = userEvent.setup()
+        m.group = { ...invoiceMissingRcv, status: "MISSING_EXTERNAL", status_display: "Falta en SII/TUU" }
+        m.search = { rcv: [candidate(33), candidate(34, { amount: "79000.00", warnings: [{ code: "OTHER_AMOUNT", label: "Otro monto", blocking: false }] })] }
+        renderDrawer(2)
+        expect(screen.getByText("Falta en SII/TUU")).toBeInTheDocument()
+        const rcv = column("RCV (SII)")
+        await user.click(within(rcv).getByRole("radio", { name: "33 N° 33" }))
+        expect(screen.getAllByText("Cuadrado al guardar")).toHaveLength(2)
+        // La fila completa elige; en facturas, una sola a la vez.
+        await user.click(within(within(rcv).getByRole("table")).getByText("33 N° 34"))
+        expect(screen.getByText("Con advertencias al guardar")).toBeInTheDocument()
+        expect(within(rcv).getByRole("radio", { name: "33 N° 33" })).toHaveAttribute("aria-checked", "false")
+        expect(screen.getByText(/Faltan \$\s?1\.000/)).toBeInTheDocument()
     })
 
     it("TUU «No aplica» muestra un mensaje en vez de la lista", () => {
@@ -314,7 +330,7 @@ describe("FiscalMatchDrawer", () => {
         expect(m.searchCalls.some(([, part, params]) => part === "rcv" && (params as FiscalMatchSearchParams).q === "15")).toBe(false)
     })
 
-    it("una tarjeta con advertencia bloqueante queda deshabilitada con su motivo", () => {
+    it("una candidata con advertencia bloqueante queda deshabilitada con su motivo", () => {
         m.group = { ...invoice, tuu_state: "PENDING" }
         m.search = { tuu: [candidate(81, { kind: "tuu", label: "Venta TUU #81", warnings: [{ code: "TYPE_INCOMPATIBLE", label: "Efectivo solo en boletas", blocking: true }] })] }
         renderDrawer(2)
@@ -360,7 +376,7 @@ describe("FiscalMatchDrawer", () => {
         await user.type(within(rcv).getByRole("searchbox"), "zzz")
         await waitFor(() => expect(within(rcv).queryByRole("radio")).not.toBeInTheDocument())
         expect(within(rcv).getByText("33 N° 33")).toBeInTheDocument()
-        await user.click(within(rcv).getByRole("button", { name: "Deshacer" }))
+        await user.click(within(rcv).getByRole("button", { name: /^Deshacer/ }))
         expect(screen.queryByText("1 cambio sin guardar")).not.toBeInTheDocument()
     })
 
@@ -369,9 +385,10 @@ describe("FiscalMatchDrawer", () => {
         m.group = { ...orphan, issue_error: "Falló", terminal_sales: [{ ...orphan.terminal_sales[0], linked_manually: true }] }
         m.search = { erp: [candidate(90, { kind: "erp", label: "BOL-90" })] }
         renderDrawer(3)
-        expect(screen.getByRole("button", { name: "Devolver al cruce automático" })).toBeEnabled()
         await user.click(within(column("Documento ERP")).getByRole("radio", { name: /BOL-90/ }))
-        expect(screen.getByRole("button", { name: "Devolver al cruce automático" })).toBeDisabled()
+        await user.click(screen.getByRole("button", { name: "Acciones" }))
+        expect(await screen.findByRole("menuitem", { name: /Devolver al cruce automático.*Guarda o descarta los cambios/ })).toHaveAttribute("aria-disabled", "true")
+        await user.keyboard("{Escape}")
         expect(screen.getByRole("button", { name: "Reintentar emisión" })).toBeDisabled()
     })
 
@@ -489,27 +506,28 @@ describe("FiscalMatchDrawer", () => {
 
     it("release only on orphan with manual mark", async () => {
         const user = userEvent.setup()
-        const release = () => screen.queryByRole("button", { name: "Devolver al cruce automático" })
+        const menu = () => screen.queryByRole("button", { name: "Acciones" })
 
         m.group = orphan
         const first = renderDrawer(3)
-        expect(release()).not.toBeInTheDocument()
+        expect(menu()).not.toBeInTheDocument()
         first.unmount()
 
         m.group = { ...voucher, rcv_linked_manually: true }
         const second = renderDrawer(1)
-        expect(release()).not.toBeInTheDocument()
+        expect(menu()).not.toBeInTheDocument()
         second.unmount()
 
         m.group = { ...orphan, terminal_sales: [{ ...orphan.terminal_sales[0], linked_manually: true }] }
         const third = renderDrawer(3)
-        await user.click(release() as HTMLElement)
+        await user.click(menu() as HTMLElement)
+        await user.click(await screen.findByRole("menuitem", { name: "Devolver al cruce automático" }))
         expect(m.release).toHaveBeenCalledWith({ id: 3 })
         third.unmount()
 
         m.group = { ...purchaseOrphan, rcv_linked_manually: true }
         renderDrawer(4)
-        expect(release()).toBeInTheDocument()
+        expect(menu()).toBeInTheDocument()
     })
 
     it("retry issue only with issue_error", async () => {

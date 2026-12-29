@@ -140,6 +140,7 @@ export * from './SelectableCard';
 export * from './ChoiceCard';
 export * from './CardSurface';
 export * from './Banner';
+export * from './WorkbenchPane';
 export * from './ApprovalRequestBanner';
 export * from './CardRow';
 export * from './card-anatomy';

@@ -117,6 +117,45 @@ def _rcv_months(group: FiscalMatch, fiscal_period: str) -> list[tuple[int, int]]
     return [month] if month else []
 
 
+def _inbound_movements(invoice_ids: Iterable[int]) -> list[TreasuryMovement]:
+    """Cobros de los documentos, con lo que ``_payment_providers`` lee ya cargado."""
+    return list(
+        TreasuryMovement.objects.filter(
+            invoice_id__in=invoice_ids, movement_type=TreasuryMovement.Type.INBOUND
+        )
+        .select_related("payment_method_new__linked_terminal_device", "pos_session")
+        .order_by("id")
+    )
+
+
+def _terminal_providers(movements: Iterable[TreasuryMovement]) -> dict[int, frozenset[int]]:
+    """Proveedores TUU de los métodos de cada terminal POS que recibió los cobros."""
+    terminal_ids = {m.pos_session.terminal_id for m in movements if m.pos_session_id is not None}
+    providers_of: dict[int, set[int]] = defaultdict(set)
+    for terminal_id, provider_id in POSTerminal.allowed_payment_methods.through.objects.filter(
+        posterminal_id__in=terminal_ids, paymentmethod__linked_terminal_device__isnull=False
+    ).values_list("posterminal_id", "paymentmethod__linked_terminal_device__provider_id"):
+        providers_of[terminal_id].add(provider_id)
+    return {t: frozenset(p) for t, p in providers_of.items()}
+
+
+def expected_tuu_amount(group: FiscalMatch) -> Decimal | None:
+    """Suma de los cobros del documento que deben tener venta TUU; ``None`` si ninguno la espera.
+
+    No es el total del documento: en un pago mixto, la parte en transferencia no pasa por TUU.
+    Mismo criterio que ``_tuu_state``. Para la ficha de un grupo (dos consultas), no para listas.
+    """
+    invoice = group.invoice
+    if invoice is None or group.direction != FiscalMatch.Direction.SALE:
+        return None
+    movements = _inbound_movements([invoice.id])
+    providers = _terminal_providers(movements)
+    cash_expected = invoice.sii_code in BOLETA_SII_CODES
+    return _sum(
+        m.amount for m in movements if _payment_providers(m, providers, cash_expected=cash_expected)
+    )
+
+
 def build_context(
     groups: list[FiscalMatch],
     *,
@@ -128,31 +167,19 @@ def build_context(
     group_ids = [g.id for g in groups]
     invoice_ids = [g.invoice_id for g in groups if g.invoice_id is not None]
 
-    invoices = {i.id: i for i in Invoice.objects.filter(id__in=invoice_ids).select_related("contact")}
+    invoices = {
+        i.id: i for i in Invoice.objects.filter(id__in=invoice_ids).select_related("contact")
+    }
     sales = _group_by(
         TerminalSale.objects.filter(fiscal_match_id__in=group_ids).order_by("id"), "fiscal_match_id"
     )
-    movement_rows = list(
-        TreasuryMovement.objects.filter(
-            invoice_id__in=invoice_ids, movement_type=TreasuryMovement.Type.INBOUND
-        )
-        .select_related("payment_method_new__linked_terminal_device", "pos_session")
-        .order_by("id")
-    )
+    movement_rows = _inbound_movements(invoice_ids)
     movements = _group_by(movement_rows, "invoice_id")
     rcv_docs = _group_by(
         RCVDocument.objects.filter(fiscal_match_id__in=group_ids).order_by("id"), "fiscal_match_id"
     )
 
-    terminal_ids = {
-        m.pos_session.terminal_id for m in movement_rows if m.pos_session_id is not None
-    }
-    providers_of: dict[int, set[int]] = defaultdict(set)
-    for terminal_id, provider_id in POSTerminal.allowed_payment_methods.through.objects.filter(
-        posterminal_id__in=terminal_ids, paymentmethod__linked_terminal_device__isnull=False
-    ).values_list("posterminal_id", "paymentmethod__linked_terminal_device__provider_id"):
-        providers_of[terminal_id].add(provider_id)
-    terminal_providers = {t: frozenset(p) for t, p in providers_of.items()}
+    terminal_providers = _terminal_providers(movement_rows)
 
     backed = {s.matched_movement_id for rows in sales.values() for s in _live(rows)}
     unbacked = [m for m in movement_rows if m.id not in backed]

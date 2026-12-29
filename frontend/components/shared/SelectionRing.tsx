@@ -17,6 +17,8 @@ interface SelectionRingProps {
   ariaLabel?: string
   /** Accessible label alternative */
   "aria-label"?: string
+  /** `radio` when the list admits one choice at most. */
+  role?: "checkbox" | "radio"
   /** Disables interaction */
   disabled?: boolean
   /** Visual size — maps to CmykRing sizes */
@@ -41,6 +43,7 @@ export function SelectionRing({
   onCheckedChange,
   ariaLabel,
   "aria-label": ariaLabelProp,
+  role = "checkbox",
   disabled = false,
   size = "sm",
   className,
@@ -87,7 +90,7 @@ export function SelectionRing({
     <Button variant="unstyled"
       ref={ref}
       type="button"
-      role="checkbox"
+      role={role}
       aria-checked={isChecked ? "true" : isIndeterminate ? "mixed" : "false"}
       aria-label={label}
       aria-disabled={disabled}

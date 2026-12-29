@@ -241,4 +241,10 @@ describe("parseDrawerBody", () => {
         expect(dyn.archetype).toBeNull()
         expect(dyn.archetypeDynamic).toBe(true)
     })
+
+    it("reconoce los paneles de mesa en la raíz de un componente hijo", () => {
+        const body = wrap(`<EntityDrawer archetype="catalog"><div><Pane /></div></EntityDrawer>`, `import { Pane } from "./Pane"`)
+        expect(parseDrawerBody(body, () => `export function Pane() { return <WorkbenchPane title="A" count={1} /> }`).usesWorkbenchPanes).toBe(true)
+        expect(parseDrawerBody(body, () => `export function Pane() { return <div /> }`).usesWorkbenchPanes).toBe(false)
+    })
 })

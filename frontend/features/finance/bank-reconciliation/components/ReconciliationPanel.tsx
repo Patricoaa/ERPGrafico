@@ -10,7 +10,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import { ActionConfirmModal, BaseModal, Banner, CancelButton, Chip, DrawerScope, type DrawerScopeValue, FormFooter, FormStack, LabeledInput, LabeledSelect, PeriodValidationDateInput, StaleDataBanner, SubmitButton } from "@/components/shared"
+import { ActionConfirmModal, BaseModal, Banner, CancelButton, Chip, DrawerScope, type DrawerScopeValue, FormFooter, FormStack, LabeledInput, LabeledSelect, PeriodValidationDateInput, StaleDataBanner, SubmitButton, WorkbenchPane, WorkbenchStat } from "@/components/shared"
 import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
 import { LazyDrawer } from "@/features/_shared"
 import { MovementWizard, type MovementData } from "@/features/treasury"
@@ -387,7 +387,7 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
                                         title="Tesorería"
                                         count={systemData?.count ?? 0}
                                         action={
-                                            <Button type="button" variant="ghost" size="sm" className="ml-auto gap-1.5" onClick={() => setIsCreateMovementOpen(true)}>
+                                            <Button type="button" variant="ghost" size="sm" className="gap-1.5" onClick={() => setIsCreateMovementOpen(true)}>
                                                 <Plus className="h-3.5 w-3.5" />
                                                 Nuevo movimiento
                                             </Button>
@@ -449,9 +449,9 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
             <div className="flex min-h-15 shrink-0 flex-wrap items-center gap-x-6 gap-y-2 border-t border-border px-5 py-2" aria-live="polite">
                 {view === "unreconciled" && hasSelection ? (
                     <>
-                        <FooterStat label={`Banco (${selectedLines.length})`} value={formatCurrency(lineTotal)} />
-                        <FooterStat label={`Tesorería (${paymentCount})`} value={formatCurrency(paymentTotal)} />
-                        <FooterStat label="Diferencia" value={formatCurrency(difference)} className={isZeroTolerance(difference) ? "text-success-text" : "text-warning-text"} />
+                        <WorkbenchStat label={`Banco (${selectedLines.length})`} value={formatCurrency(lineTotal)} />
+                        <WorkbenchStat label={`Tesorería (${paymentCount})`} value={formatCurrency(paymentTotal)} />
+                        <WorkbenchStat label="Diferencia" value={formatCurrency(difference)} className={isZeroTolerance(difference) ? "text-success-text" : "text-warning-text"} />
                         <div className="ml-auto flex flex-wrap items-center gap-2">
                             {excludedSelected.length > 0 && (
                                 <Button type="button" variant="ghost" size="sm" className="gap-1.5" disabled={restoringLines} onClick={() => { void restoreExcluded() }}>
@@ -658,29 +658,6 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
                     />
                 </DrawerScope>
             )}
-        </div>
-    )
-}
-
-/** One of the two lists: title, total and its action over the table. */
-function WorkbenchPane({ title, count, action, children }: { title: string; count: number; action?: React.ReactNode; children: React.ReactNode }) {
-    return (
-        <section aria-label={title} className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border">
-            <div className="flex h-10 shrink-0 items-center gap-2 border-b pr-2 pl-3">
-                <h3 className="text-xs font-bold">{title}</h3>
-                <span className="font-mono text-xs tabular-nums text-muted-foreground">{count}</span>
-                {action}
-            </div>
-            {children}
-        </section>
-    )
-}
-
-function FooterStat({ label, value, className }: { label: string; value: string; className?: string }) {
-    return (
-        <div className="flex flex-col">
-            <span className="text-3xs text-muted-foreground">{label}</span>
-            <span className={`font-mono text-sm font-bold tabular-nums ${className ?? ""}`}>{value}</span>
         </div>
     )
 }

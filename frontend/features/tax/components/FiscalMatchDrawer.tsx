@@ -1,23 +1,22 @@
 "use client"
 
-import { createContext, Fragment, useCallback, useId, useContext, useEffect, useRef, useState, type ReactNode } from "react"
-import { ChevronRight } from "lucide-react"
+import { createContext, useCallback, useId, useContext, useEffect, useRef, useState, type ReactNode } from "react"
+import { Undo2 } from "lucide-react"
 import { toast } from "sonner"
 import { Can } from "@/components/auth"
 import {
     Banner,
     EmptyState,
-    FormStack,
-    Section,
     RouteLoading,
-    StatusBadge,
+    type DocumentActionItem,
 } from "@/components/shared"
-import { formatDate } from "@/components/entity-view"
+import { formatDate, formatTimeOfDay } from "@/components/entity-view"
 import { Button } from "@/components/ui/button"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useOptionalGlobalModalActions } from "@/components/providers/GlobalModalProvider"
 import { useAuth } from "@/contexts/AuthContext"
 import { EntityDrawer } from "@/features/_shared"
+import type { BadgeIntent } from "@/lib/badge-resolvers"
 import { fiscalMatchStatusValue } from "@/lib/fiscal-match"
 import { useDraftDirtyGuard } from "@/hooks/useDirtyGuard"
 import { cn } from "@/lib/utils"
@@ -33,6 +32,7 @@ import {
 } from "../hooks/useFiscalMatches"
 import type { FiscalMatchDetail, FiscalMatchPart } from "../types/fiscalMatch"
 import { FiscalMatchColumnPanel } from "./FiscalMatchColumnPanel"
+import { FiscalMatchTotalsSummary } from "./FiscalMatchTotalsSummary"
 import { FiscalMatchRegisterSection } from "./FiscalMatchRegisterSection"
 import { FiscalMatchRegisterSaleSection } from "./FiscalMatchRegisterSaleSection"
 
@@ -50,20 +50,19 @@ const CHANGE_PERMISSION = "tax.change_taxperiod"
 interface ColumnDef {
     part: FiscalMatchPart
     title: string
-    subtitle: string
 }
 
 const DIRECTION_LABELS: Record<FiscalMatchDetail["direction"], string> = { sale: "Venta", purchase: "Compra" }
 
 /** Ventas: ERP → TUU → RCV. Compras: ERP → RCV. */
 const SALE_COLUMNS: ColumnDef[] = [
-    { part: "erp", title: "Documento ERP", subtitle: "Documento de origen" },
-    { part: "tuu", title: "Pagos TUU", subtitle: "Pagos del terminal" },
-    { part: "rcv", title: "RCV (SII)", subtitle: "Registro del SII" },
+    { part: "erp", title: "Documento ERP" },
+    { part: "tuu", title: "Pagos TUU" },
+    { part: "rcv", title: "RCV (SII)" },
 ]
 const PURCHASE_COLUMNS: ColumnDef[] = [
-    { part: "erp", title: "Documento ERP", subtitle: "Documento de origen" },
-    { part: "rcv", title: "RCV (SII)", subtitle: "Registro del SII" },
+    { part: "erp", title: "Documento ERP" },
+    { part: "rcv", title: "RCV (SII)" },
 ]
 
 /** Devolver y reintentar cambian el grupo de inmediato: con cambios en espera se bloquean. */
@@ -87,8 +86,8 @@ function useRunAction() {
 const pendingText = (n: number) => (n === 1 ? "1 cambio sin guardar" : `${n} cambios sin guardar`)
 
 /**
- * Ficha de un grupo de cuadre (`tax.fiscalmatch`) en columnas (spec §5.1): documento ERP, pagos TUU
- * y RCV del SII, con candidatas por coincidencia. Las uniones y salidas quedan en un borrador y se
+ * Ficha de un grupo de cuadre (`tax.fiscalmatch`) en paneles (ADR-0264): documento ERP, pagos TUU
+ * y RCV del SII, cada uno con sus candidatas por coincidencia. Las uniones y salidas quedan en un borrador y se
  * guardan juntas con «Guardar cambios» (`apply`); devolver y reintentar siguen siendo inmediatas.
  */
 export function FiscalMatchDrawer({ id, open, onOpenChange, onGroupChange }: FiscalMatchDrawerProps) {
@@ -178,6 +177,18 @@ export function FiscalMatchDrawer({ id, open, onOpenChange, onGroupChange }: Fis
         })
     }, [id, shownId, groupId, runGuarded, onGroupChange])
 
+    const release = useReleaseFiscalMatch()
+    const manualMark = group !== undefined && (group.rcv_linked_manually || group.terminal_sales.some((sale) => sale.linked_manually))
+    const releaseAction: DocumentActionItem | null = group && !readOnly && group.invoice === null && manualMark ? {
+        id: "release",
+        label: "Devolver al cruce automático",
+        icon: Undo2,
+        // Si falla, el hook ya mostró el error.
+        onClick: () => void release.mutateAsync({ id: group.id }).then(follow).catch(() => undefined),
+        disabled: draft.isDirty || release.isPending,
+        disabledReason: draft.isDirty ? LOCKED_HINT : undefined,
+    } : null
+
     const detail = notFound ? (
         <EmptyState context="generic" title="Este cuadre ya no existe" description="Sus registros pasaron a otro grupo." variant="compact" />
     ) : isError ? (
@@ -201,11 +212,14 @@ export function FiscalMatchDrawer({ id, open, onOpenChange, onGroupChange }: Fis
         <>
             <EntityDrawer
                 archetype="catalog"
+                size="master"
                 label="tax.fiscalmatch"
                 record={group ?? (id ? { id } : null)}
                 recordPending={isLoading}
                 open={open}
                 onOpenChange={onOpenChange}
+                status={group ? headerStatus(group, draft) : undefined}
+                actions={releaseAction ? [releaseAction] : undefined}
                 // Saved as a batch (draft), not field by field: the footer submits the hidden form below.
                 form={group ? {
                     id: formId,
@@ -213,7 +227,8 @@ export function FiscalMatchDrawer({ id, open, onOpenChange, onGroupChange }: Fis
                     disabled: !draft.isDirty || draft.needsPayment,
                     submitLabel: "Guardar cambios",
                     footerStart: (
-                        <div className="flex items-center gap-3">
+                        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+                            {draft.outcome && <FiscalMatchTotalsSummary group={group} outcome={draft.outcome} />}
                             <DraftSummary draft={draft} />
                             <Button type="button" variant="ghost" size="sm" onClick={discard} disabled={!draft.isDirty || apply.isPending}>Descartar</Button>
                         </div>
@@ -222,7 +237,7 @@ export function FiscalMatchDrawer({ id, open, onOpenChange, onGroupChange }: Fis
                 // A match group is named by its documents, not by the registry template.
                 identityOptions={{
                     overrideTitle: group ? groupTitle(group) : "Cuadre",
-                    overrideSubtitle: group ? `${DIRECTION_LABELS[group.direction]} · ${group.status_display}` : undefined,
+                    overrideSubtitle: group ? groupSubtitle(group) : undefined,
                 }}
             >
                 {detail}
@@ -260,57 +275,65 @@ function groupTitle(group: FiscalMatchDetail): string {
     return `Cuadre ${dteShortLabel(group.dte_type) ?? ""} (sin documento)`.replace(/\s+/g, " ")
 }
 
+/** Estado del grupo; con cambios en espera, el que tendría al guardar (o que se evalúa entonces). */
+function headerStatus(group: FiscalMatchDetail, draft: FiscalMatchDraft): { value: string; label: string; intent: BadgeIntent } {
+    const next = draft.outcome?.status ?? null
+    if (!draft.isDirty) {
+        const { status, label, intent } = fiscalMatchStatusValue(group.status, group.status_display)
+        return { value: status, label, intent }
+    }
+    if (next === null) return { value: "unevaluated", label: "Se evalúa al guardar", intent: "neutral" }
+    const { status, label, intent } = fiscalMatchStatusValue(next)
+    return { value: status, label: `${label} al guardar`, intent }
+}
+
+/** «Venta · 03-11-2026 · Revisado hoy a las 13:02». */
+function groupSubtitle(group: FiscalMatchDetail): string {
+    const at = group.evaluated_at
+    const isToday = at !== null && new Date(at).toDateString() === new Date().toDateString()
+    return [
+        DIRECTION_LABELS[group.direction],
+        group.issue_date && formatDate(group.issue_date),
+        at ? `Revisado ${isToday ? "hoy" : `el ${formatDate(at)}`} a las ${formatTimeOfDay(at)}` : "Sin revisar",
+    ].filter(Boolean).join(" · ")
+}
+
+/** El documento ERP ya elegido solo se consulta: su panel cede ancho a los que tienen candidatas. */
+const GRID = {
+    sale: {
+        document: "@4xl:grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)_minmax(0,1fr)]",
+        orphan: "@4xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]",
+    },
+    purchase: {
+        document: "@4xl:grid-cols-[minmax(0,0.62fr)_minmax(0,1.4fr)]",
+        orphan: "@4xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]",
+    },
+} as const
+
 function FiscalMatchBody({ group, draft, readOnly, saving }: { group: FiscalMatchDetail; draft: FiscalMatchDraft; readOnly: boolean; saving: boolean }) {
     const follow = useContext(FollowGroupContext)
-    const status = fiscalMatchStatusValue(group.status, group.status_display)
     const isOrphan = group.invoice === null
-    const manualMark = group.rcv_linked_manually || group.terminal_sales.some((s) => s.linked_manually)
     const feedingDoc = group.direction === "purchase" && isOrphan && group.rcv_documents.length === 1 ? group.rcv_documents[0] : null
     const feedingSaleDoc = group.direction === "sale" && isOrphan && group.rcv_documents.length === 1 && [33, 34].includes(group.rcv_documents[0].dte_type) ? group.rcv_documents[0] : null
     const columns = group.direction === "sale" ? SALE_COLUMNS : PURCHASE_COLUMNS
 
     return (
-        <FormStack level="sections">
+        // Los paneles llenan el alto y cada uno se desplaza solo; apilados, se desplaza la ficha.
+        <div className="@container flex min-h-0 flex-1 flex-col">
             <FiscalMatchBanners group={group} locked={draft.isDirty} />
-
-            <Section
-                title="Grupo"
-                actions={isOrphan && manualMark ? <ReleaseAction groupId={group.id} locked={draft.isDirty} /> : undefined}
-            >
-                <Stat title="Estado" value={<StatusBadge status={status.status} label={status.label} intent={status.intent} size="sm" />} />
-                <Stat title="Dirección" value={DIRECTION_LABELS[group.direction]} plain />
-                <Stat title="Fecha" value={group.issue_date ? formatDate(group.issue_date) : null} plain />
-                <Stat title="Última revisión" value={group.evaluated_at ? formatDate(group.evaluated_at, true) : null} plain />
-            </Section>
-
-            <div className="@container">
-                <div className={cn("grid gap-3", columns.length === 3 ? "@4xl:grid-cols-[1fr_auto_1fr_auto_1fr]" : "@2xl:grid-cols-[1fr_auto_1fr]")}>
-                    {columns.map((col, i) => (
-                        <Fragment key={col.part}>
-                            {i > 0 && <ColumnArrow wide={columns.length === 3} />}
-                            <FiscalMatchColumnPanel index={i + 1} part={col.part} title={col.title} subtitle={col.subtitle} group={group} draft={draft} readOnly={readOnly} disabled={saving}>
-                                {col.part === "rcv" && feedingDoc && !readOnly && (
-                                    <FiscalMatchRegisterSection groupId={group.id} doc={feedingDoc} onGroupChange={follow} />
-                                )}
-                                {col.part === "erp" && feedingSaleDoc && !readOnly && (
-                                    <FiscalMatchRegisterSaleSection groupId={group.id} doc={feedingSaleDoc} onGroupChange={follow} />
-                                )}
-                            </FiscalMatchColumnPanel>
-                        </Fragment>
-                    ))}
-                </div>
+            <div className={cn("grid shrink-0 gap-3 pb-6 @4xl:min-h-80 @4xl:flex-1 @4xl:shrink @4xl:grid-rows-[minmax(0,1fr)] @4xl:pb-0", GRID[group.direction][isOrphan ? "orphan" : "document"])}>
+                {columns.map((col) => (
+                    <FiscalMatchColumnPanel key={col.part} part={col.part} title={col.title} group={group} draft={draft} readOnly={readOnly} disabled={saving}>
+                        {col.part === "rcv" && feedingDoc && !readOnly ? (
+                            <FiscalMatchRegisterSection groupId={group.id} doc={feedingDoc} onGroupChange={follow} />
+                        ) : col.part === "erp" && feedingSaleDoc && !readOnly ? (
+                            <FiscalMatchRegisterSaleSection groupId={group.id} doc={feedingSaleDoc} onGroupChange={follow} />
+                        ) : null}
+                    </FiscalMatchColumnPanel>
+                ))}
             </div>
-        </FormStack>
-    )
-}
-
-/** Flecha entre columnas (solo cuando caben en fila; apiladas sobra). */
-function ColumnArrow({ wide }: { wide: boolean }) {
-    return (
-        <div aria-hidden className={cn("hidden items-start justify-center pt-4", wide ? "@4xl:flex" : "@2xl:flex")}>
-            <span className="flex size-6 items-center justify-center rounded-full border border-border bg-background text-muted-foreground">
-                <ChevronRight className="h-3.5 w-3.5" />
-            </span>
+            {/* Sin permiso de cambio no hay pie: los totales van aquí. */}
+            {readOnly && draft.outcome && <div className="shrink-0 pt-3"><FiscalMatchTotalsSummary group={group} outcome={draft.outcome} /></div>}
         </div>
     )
 }
@@ -336,8 +359,9 @@ function ImmediateAction({ locked, pending, onClick, children }: { locked: boole
 function FiscalMatchBanners({ group, locked }: { group: FiscalMatchDetail; locked: boolean }) {
     const retry = useRetryFiscalIssue()
     const run = useRunAction()
+    if (!group.issue_error && !group.closed_period_alert && !group.notice) return null
     return (
-        <>
+        <div className="mb-3 shrink-0">
             {group.issue_error && (
                 <Banner
                     tone="destructive"
@@ -362,26 +386,8 @@ function FiscalMatchBanners({ group, locked }: { group: FiscalMatchDetail; locke
                 </Banner>
             )}
             {group.notice && <Banner tone="info" bleed="lg" live="none">{group.notice}</Banner>}
-        </>
+        </div>
     )
-}
-
-function ReleaseAction({ groupId, locked }: { groupId: number; locked: boolean }) {
-    const release = useReleaseFiscalMatch()
-    const run = useRunAction()
-    return (
-        <Can permission={CHANGE_PERMISSION}>
-            <ImmediateAction locked={locked} pending={release.isPending} onClick={() => run(() => release.mutateAsync({ id: groupId }))}>
-                Devolver al cruce automático
-            </ImmediateAction>
-        </Can>
-    )
-}
-
-/** Key–value row; empty values show a dash so every field stays visible. */
-function Stat({ title, value, plain }: { title: string; value: ReactNode; plain?: boolean }) {
-    const empty = value === null || value === undefined || value === "" || value === false
-    return <Section.Row variant="stat" title={title} value={empty ? "—" : value} plain={plain} />
 }
 
 export default FiscalMatchDrawer

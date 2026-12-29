@@ -20,7 +20,7 @@ interface FormFooterProps {
  */
 export function FormFooter({ actions, leftActions, className }: FormFooterProps) {
     return (
-        <div className={cn("flex items-center justify-between w-full gap-4", className)}>
+        <div className={cn("flex items-center justify-between w-full gap-4 max-sm:flex-wrap max-sm:gap-y-2", className)}>
             <div className="flex items-center gap-2">
                 {leftActions}
             </div>

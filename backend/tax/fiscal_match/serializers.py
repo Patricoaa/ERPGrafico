@@ -184,11 +184,16 @@ class FiscalMatchDetailSerializer(FiscalMatchListSerializer):
     invoice = _InvoiceDetailSerializer(read_only=True)
     terminal_sales = _SaleDetailSerializer(many=True, read_only=True)
     rcv_documents = _RcvDetailSerializer(many=True, read_only=True)
+    # Lo calcula la vista (``expected_tuu_amount``): el serializador no consulta la BD.
+    tuu_expected_amount = serializers.DecimalField(
+        max_digits=14, decimal_places=2, read_only=True, allow_null=True
+    )
 
     class Meta:
         model = FiscalMatch
         fields = [
             *_LIST_FIELDS,
+            "tuu_expected_amount",
             "counterparty_rut",
             "fiscal_period",
             "rcv_linked_manually",
@@ -304,4 +309,3 @@ class InvoiceSearchItemSerializer(SearchItemSerializer):
     """Tarjeta candidata de grupo FiscalMatch con referencia a su ID de grupo."""
 
     fiscal_match_id = serializers.IntegerField(read_only=True)
-
