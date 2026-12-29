@@ -346,11 +346,6 @@ class PurchasingService:
                     f"No se encontró línea de compra válida para el item en la orden {order.reference} (ID Línea: {line_id}, ID Prod: {product_id})"
                 )
 
-            if quantity > purchase_line.quantity_pending:
-                raise ValidationError(
-                    f"Cantidad a recibir ({quantity}) excede la pendiente ({purchase_line.quantity_pending}) para {purchase_line.product.name}"
-                )
-
             # Resolve UoM if provided as ID
             uom = item.get("uom")
             if uom and not isinstance(uom, models.Model):
@@ -358,11 +353,21 @@ class PurchasingService:
 
                 uom = UoM.objects.filter(id=uom).first()
 
+            from inventory.services import UoMService
+
+            # The order's pending quantity and cost are per its own unit (#974).
+            factor = UoMService.unit_factor(uom or None, purchase_line.uom)
+            if (quantity * factor).quantize(Decimal("0.01")) > purchase_line.quantity_pending:
+                raise ValidationError(
+                    f"Cantidad a recibir ({quantity}) excede la pendiente "
+                    f"({purchase_line.quantity_pending}) para {purchase_line.product.name}"
+                )
+
             PurchasingService._create_receipt_line(
                 receipt=receipt,
                 purchase_line=purchase_line,
                 quantity=quantity,
-                unit_cost=unit_cost if unit_cost > 0 else purchase_line.unit_cost,
+                unit_cost=unit_cost if unit_cost > 0 else purchase_line.unit_cost * factor,
                 uom=uom or purchase_line.uom,
             )
 
@@ -510,7 +515,7 @@ class PurchasingService:
             line.save(update_fields=["stock_move"])
 
             # Update Purchase Line
-            line.purchase_line.quantity_received += line.quantity_received
+            line.purchase_line.quantity_received += line.quantity_in_order_unit
             line.purchase_line.save()
 
         for line in receipt.lines.all():
@@ -624,7 +629,7 @@ class PurchasingService:
             # Uses both the strategy flag and the field to catch stale data.
             if not tracks_stock(line.product):
                 # Update Purchase Line (mark as received even though no physical stock)
-                line.purchase_line.quantity_received += line.quantity_received
+                line.purchase_line.quantity_received += line.quantity_in_order_unit
                 line.purchase_line.save()
 
                 # ADR-0215: en una OC manual, la línea de un servicio con fecha de inicio en
@@ -694,7 +699,7 @@ class PurchasingService:
             line.save(update_fields=["stock_move"])
 
             # Update Purchase Line
-            line.purchase_line.quantity_received += line.quantity_received
+            line.purchase_line.quantity_received += line.quantity_in_order_unit
             line.purchase_line.save()
 
         # 3. Final Accounting Entry via Mapper (includes Consumable logic)
@@ -1113,7 +1118,7 @@ class PurchasingService:
             if line.stock_move:
                 line.stock_move.delete()
 
-            line.purchase_line.quantity_received -= line.quantity_received
+            line.purchase_line.quantity_received -= line.quantity_in_order_unit
             line.purchase_line.save()
 
         # 2. Mark as CANCELLED
@@ -1178,7 +1183,7 @@ class PurchasingService:
 
         for line in receipt.lines.all():
             # Revert received quantity
-            line.purchase_line.quantity_received -= line.quantity_received
+            line.purchase_line.quantity_received -= line.quantity_in_order_unit
             line.purchase_line.save()
 
         # 3. Update Receipt Status

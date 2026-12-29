@@ -275,9 +275,11 @@ class SaleOrder(TransactionalDocument, DocumentNotesMixin, TotalsCalculationMixi
         from treasury.selectors import PaymentSelector
 
         return PaymentSelector.paid_amount(
-            self.payments.all(), sale_side=True,
+            self.payments.all(),
+            sale_side=True,
             allocations=self.payment_allocations.all(),
-            fk_field="sale_order", document=self,
+            fk_field="sale_order",
+            document=self,
         )
 
     @property
@@ -295,6 +297,7 @@ class SaleOrder(TransactionalDocument, DocumentNotesMixin, TotalsCalculationMixi
     @property
     def display_id(self):
         from core.prefix_registry import EntityPrefix, fmt_seq_num
+
         return f"{EntityPrefix.SALE_ORDER}-{fmt_seq_num(self.number)}"
 
     def save(self, *args, **kwargs):
@@ -676,6 +679,7 @@ class SaleDelivery(TransactionalDocument, DocumentNotesMixin, TotalsCalculationM
     @property
     def display_id(self):
         from core.prefix_registry import EntityPrefix, fmt_seq_num
+
         return f"{EntityPrefix.SALE_DELIVERY}-{fmt_seq_num(self.number)}"
 
     def save(self, *args, **kwargs):
@@ -770,7 +774,26 @@ class SaleDeliveryLine(models.Model):
             self.subtotal = self.quantity * self.unit_price_gross
         else:
             self.subtotal = self.quantity * self.unit_price
-        self.total_cost = self.quantity * self.unit_cost
+        # `unit_cost` is per product base unit, like the stock move's (#974).
+        self.total_cost = self.base_quantity * self.unit_cost
+
+    @property
+    def base_quantity(self):
+        """Dispatched quantity in the product's base unit, the one its stock move uses."""
+        from inventory.services import UoMService
+
+        uom = self.uom or self.sale_line.uom or self.product.uom
+        return UoMService.convert_quantity(
+            Decimal(str(self.quantity)), uom, self.product.uom or uom
+        )
+
+    @property
+    def quantity_in_order_unit(self):
+        """Dispatched quantity in the unit of the order line, the one its counter uses."""
+        from inventory.services import UoMService
+
+        factor = UoMService.unit_factor(self.uom, self.sale_line.uom)
+        return (self.quantity * factor).quantize(Decimal("0.01"))
 
     def save(self, *args, **kwargs):
         self.calculate_subtotal()
@@ -839,6 +862,7 @@ class SaleReturn(TransactionalDocument, DocumentNotesMixin, TotalsCalculationMix
     @property
     def display_id(self):
         from core.prefix_registry import EntityPrefix, fmt_seq_num
+
         return f"{EntityPrefix.SALE_RETURN}-{fmt_seq_num(self.number)}"
 
     def save(self, *args, **kwargs):
@@ -903,7 +927,13 @@ class SaleReturnLine(models.Model):
             self.subtotal = self.quantity * self.unit_price_gross
         else:
             self.subtotal = self.quantity * self.unit_price
-        self.total_cost = self.quantity * self.unit_cost
+        # `unit_cost` is per product base unit, like the stock move's (#974).
+        from inventory.services import UoMService
+
+        uom = self.uom or self.product.uom
+        self.total_cost = self.unit_cost * UoMService.convert_quantity(
+            Decimal(str(self.quantity)), uom, self.product.uom or uom
+        )
 
     def save(self, *args, **kwargs):
         self.calculate_subtotal()
@@ -1062,7 +1092,9 @@ class SaleTrackingEvent(models.Model):
         DOCUMENT_EDIT = "DOCUMENT_EDIT", _("Edición de documento")
         PARTNER_WITHDRAWAL = "PARTNER_WITHDRAWAL", _("Retiro de socio")
 
-    draft_ref = models.PositiveIntegerField(_("Borrador (id)"), null=True, blank=True, db_index=True)
+    draft_ref = models.PositiveIntegerField(
+        _("Borrador (id)"), null=True, blank=True, db_index=True
+    )
     sale_order = models.ForeignKey(
         SaleOrder, on_delete=models.CASCADE, null=True, blank=True, related_name="tracking_events"
     )
@@ -1073,7 +1105,11 @@ class SaleTrackingEvent(models.Model):
     operator = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
     device_user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
     operator_pass = models.ForeignKey(
-        "treasury.POSOperatorPass", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+        "treasury.POSOperatorPass",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
     )
     entity_type = models.CharField(max_length=100, blank=True, default="")
     entity_id = models.PositiveIntegerField(null=True, blank=True)

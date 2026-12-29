@@ -958,35 +958,20 @@ class Product(models.Model):
         if not exclude_draft_id and hasattr(self, "annotated_qty_reserved"):
             return self.annotated_qty_reserved
 
-        from sales.models import DraftCart, SaleLine, SaleOrder
+        from .reservations import (
+            as_id,
+            draft_cart_reservations,
+            open_ot_reservations,
+            pending_sale_reservations,
+        )
 
-        from .reservations import open_ot_reservations
-
-        total_reserved = Decimal("0.0")
-
+        ids = [self.id]
         # 1. Confirmed Sales (excluding fully delivered)
-        pending_sales = SaleLine.objects.filter(
-            product=self, order__status=SaleOrder.Status.CONFIRMED
-        ).exclude(order__delivery_status=SaleOrder.DeliveryStatus.DELIVERED)
-        for line in pending_sales:
-            total_reserved += line.quantity_pending
+        total_reserved = pending_sale_reservations(ids).get(self.id, Decimal("0.0"))
 
         # 2. POS Drafts (only for OPEN sessions)
-        draft_filters = models.Q(pos_session__status="OPEN")
-        if exclude_draft_id:
-            try:
-                exclude_id = int(exclude_draft_id)
-                draft_filters &= ~models.Q(id=exclude_id)
-            except (ValueError, TypeError):
-                pass
-
-        active_drafts = DraftCart.objects.filter(draft_filters)
-        for draft in active_drafts:
-            if draft.items and isinstance(draft.items, list):
-                for item in draft.items:
-                    item_p_id = item.get("id") or item.get("product_id")
-                    if item_p_id and int(item_p_id) == self.id:
-                        total_reserved += Decimal(str(item.get("quantity", 0)))
+        drafts = draft_cart_reservations(ids, as_id(exclude_draft_id))
+        total_reserved += drafts.get(self.id, Decimal("0.0"))
 
         # 3. Work Orders (converted to this product's base unit)
         total_reserved += open_ot_reservations([self.id]).get(self.id, Decimal("0.0"))

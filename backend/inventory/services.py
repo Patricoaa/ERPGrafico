@@ -1001,6 +1001,18 @@ class UoMService:
         return converted_qty.quantize(rounding)
 
     @staticmethod
+    def unit_factor(from_uom: UoM | None, to_uom: UoM | None) -> Decimal:
+        """Cuántas `to_uom` hay en una `from_uom`; 1 si falta alguna."""
+        if not from_uom or not to_uom or from_uom.pk == to_uom.pk:
+            return Decimal("1")
+        if not UoMService.validate_uom_compatibility(from_uom, to_uom):
+            raise ValidationError(
+                f"No se puede convertir de '{from_uom.name}' a '{to_uom.name}': "
+                "las unidades deben pertenecer a la misma categoría."
+            )
+        return Decimal(str(from_uom.ratio)) / Decimal(str(to_uom.ratio))
+
+    @staticmethod
     def validate_uom_compatibility(uom1: UoM, uom2: UoM) -> bool:
         """
         Valida que dos UoMs pertenezcan a la misma categoría.
@@ -1398,9 +1410,11 @@ class ProductService:
 
         from decimal import Decimal
 
-        from sales.models import DraftCart, SaleLine, SaleOrder
-
-        from .reservations import open_ot_reservations
+        from .reservations import (
+            draft_cart_reservations,
+            open_ot_reservations,
+            pending_sale_reservations,
+        )
 
         # The components of each product's prefetched BOMs are annotated too: the manufacturable
         # quantity subtracts what they have reserved (ADR-0237), with no query per component.
@@ -1423,27 +1437,9 @@ class ProductService:
         product_ids = list({p.id for p in products})
         reserved_map = {pid: Decimal("0.0") for pid in product_ids}
 
-        # 1. Confirmed Sales (excluding fully delivered)
-        pending_sales = SaleLine.objects.filter(
-            product_id__in=product_ids, order__status=SaleOrder.Status.CONFIRMED
-        ).exclude(order__delivery_status=SaleOrder.DeliveryStatus.DELIVERED)
-
-        for line in pending_sales:
-            # We calculate quantity_pending in Python, but only for lines matching the criteria
-            reserved_map[line.product_id] += line.quantity_pending
-
-        # 2. POS Drafts (only OPEN sessions)
-        active_drafts = DraftCart.objects.filter(pos_session__status="OPEN")
-        for draft in active_drafts:
-            if draft.items and isinstance(draft.items, list):
-                for item in draft.items:
-                    item_p_id = item.get("id") or item.get("product_id")
-                    if item_p_id and int(item_p_id) in reserved_map:
-                        reserved_map[int(item_p_id)] += Decimal(str(item.get("quantity", 0)))
-
-        # 3. Work Orders
-        for component_id, remaining in open_ot_reservations(product_ids).items():
-            reserved_map[component_id] += remaining
+        for source in (pending_sale_reservations, draft_cart_reservations, open_ot_reservations):
+            for product_id, quantity in source(product_ids).items():
+                reserved_map[product_id] += quantity
 
         # Inject into products
         for p in products:
