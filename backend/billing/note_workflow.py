@@ -6,7 +6,7 @@ from django.utils.translation import gettext_lazy as _
 class NoteWorkflow(models.Model):
     """
     Workflow tracker for Credit/Debit Notes created from HUB with multi-stage checkout.
-    Replaces the atomic create_note approach with a staged process similar to sales/purchase checkouts.
+    It is the only way to create notes (ADR-0267).
     """
 
     class Stage(models.TextChoices):

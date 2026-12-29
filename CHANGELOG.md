@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.426](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.425...v0.4.426) (2026-12-29)
+
+
+### ⚙️ Refactors
+
+* **notas:** retirar la ruta antigua de notas de crédito y débito ([#992](https://github.com/Patricoaa/ERPGrafico/issues/992)) ([afd2029](https://github.com/Patricoaa/ERPGrafico/commit/afd20296d0a10ec42cb99e76124cb9f6d1715758))
+
 ### [0.4.425](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.424...v0.4.425) (2026-12-29)
 
 

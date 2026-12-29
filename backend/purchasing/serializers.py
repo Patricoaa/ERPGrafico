@@ -387,22 +387,3 @@ class PurchaseReturnSerializer(serializers.ModelSerializer):
 
         user = getattr(self.context.get("request"), "user", None)
         return build_ref(obj.purchase_order, user, "purchasing.purchaseorder", navigational=True)
-
-
-class NoteCreationSerializer(serializers.Serializer):
-    note_type = serializers.ChoiceField(
-        choices=[("NOTA_CREDITO", "Nota de Crédito"), ("NOTA_DEBITO", "Nota de Débito")]
-    )
-    amount_net = serializers.DecimalField(max_digits=14, decimal_places=2)
-    amount_tax = serializers.DecimalField(max_digits=14, decimal_places=2)
-    document_number = serializers.CharField(max_length=50)
-    document_date = serializers.DateField(required=False, allow_null=True)
-    original_invoice_id = serializers.IntegerField(required=False, allow_null=True)
-    return_items = serializers.ListField(
-        child=serializers.DictField(), required=False, allow_empty=True
-    )
-
-    def validate(self, data):
-        if data["amount_net"] < 0 or data["amount_tax"] < 0:
-            raise serializers.ValidationError("Los montos no pueden ser negativos.")
-        return data
