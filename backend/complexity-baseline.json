@@ -6,7 +6,7 @@
   "billing/note_checkout_service.py::NoteCheckoutService._process_full_checkout_internal": [34],
   "billing/note_checkout_service.py::NoteCheckoutService.process_logistics": [20],
   "billing/services.py::BillingService._parse_pos_checkout_params": [20],
-  "billing/services.py::BillingService._pos_checkout_internal": [77],
+  "billing/services.py::BillingService._pos_checkout_internal": [65],
   "billing/services.py::BillingService.annul_invoice": [16],
   "billing/services.py::BillingService.confirm_invoice": [18],
   "billing/services.py::BillingService.create_sale_invoice": [18],

@@ -10,6 +10,7 @@ from typing import Literal
 from django.db.models import Case, CharField, F, IntegerField, Q, Value, When
 
 from accounting.integrations.rcv_normalizer import normalize_rut
+from billing.dte_types import DTE_TYPES
 from billing.models import Invoice
 
 Direction = Literal["purchase", "sale"]
@@ -63,12 +64,10 @@ def fiscal_direction_expression() -> Case:
 
 
 def sii_code_expression() -> Case:
-    """Misma regla que ``Invoice.sii_code`` como expresión ORM (código explícito o el de la estrategia)."""
-    from billing.strategies.dte import DTE_STRATEGY_REGISTRY
-
+    """Misma regla que ``Invoice.sii_code`` como expresión ORM (código explícito o el del tipo)."""
     return Case(
         When(sii_document_code__gt=0, then=F("sii_document_code")),
-        *(When(dte_type=t, then=Value(cls.sii_document_code)) for t, cls in DTE_STRATEGY_REGISTRY.items()),
+        *(When(dte_type=t, then=Value(info.sii_code)) for t, info in DTE_TYPES.items()),
         default=Value(0),
         output_field=IntegerField(),
     )

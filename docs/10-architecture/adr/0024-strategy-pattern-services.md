@@ -8,6 +8,8 @@ author: architecture-team
 
 # 0024 — Adopción del Patrón Strategy y Service Layer (Refactor Fase 3)
 
+> **Reemplazado en parte:** `DTEStrategy` se retiró en [ADR-0271](0271-una-sola-fuente-de-asientos.md). El resto sigue vigente.
+
 ## Contexto y Problema
 
 A medida que el ERP creció, la lógica de negocio comenzó a acumularse dentro de los métodos de modelo (`save()`, propiedades calculadas) y en funciones utilitarias dispersas, generando los siguientes anti-patrones:
