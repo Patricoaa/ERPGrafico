@@ -95,6 +95,8 @@ export function useNotifications(onNotification?: (notification: NotificationPay
         
         // Show toast based on type
         const toastOptions = {
+            // The hook is mounted in several places at once: same id, a single toast.
+            id: `notification-${notification.id}`,
             description: notification.message,
             action: notification.link ? {
                 label: 'Ver',

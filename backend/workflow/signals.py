@@ -1,38 +1,46 @@
+import logging
+
 from asgiref.sync import async_to_sync
 from channels.layers import get_channel_layer
+from django.db import transaction
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 from workflow.models import Notification
 from workflow.selectors import attach_targets
 
+logger = logging.getLogger(__name__)
+
 
 @receiver(post_save, sender=Notification)
 def push_notification_to_channels(sender, instance, created, **kwargs):
     """
-    Automatically sends a WebSocket message when a new notification is created.
+    Pushes a new notification over WebSocket, once its transaction commits: a rolled back
+    operation announces nothing, and a push failure never breaks the operation.
     """
     if created:
-        channel_layer = get_channel_layer()
-        group_name = f"notifications_user_{instance.user.id}"
+        transaction.on_commit(lambda: _push(instance))
 
-        attach_targets([instance], instance.user)
 
-        # Prepare payload
+def _push(notification):
+    try:
+        attach_targets([notification], notification.user)
         payload = {
-            "id": instance.id,
-            "title": instance.title,
-            "message": instance.message,
-            "type": instance.type,
-            "notification_type": instance.notification_type,
-            "link": instance.link,
-            "target": instance.resolved_target or instance.target,
-            "data": instance.data,
-            "created_at": instance.created_at.isoformat(),
-            "read": instance.read,
+            "id": notification.id,
+            "title": notification.title,
+            "message": notification.message,
+            "type": notification.type,
+            "notification_type": notification.notification_type,
+            "link": notification.link,
+            "target": notification.resolved_target or notification.target,
+            "data": notification.data,
+            "created_at": notification.created_at.isoformat(),
+            "read": notification.read,
         }
-
-        # Send to Channels
-        async_to_sync(channel_layer.group_send)(
-            group_name, {"type": "send_notification", "notification": payload}
+        async_to_sync(get_channel_layer().group_send)(
+            f"notifications_user_{notification.user_id}",
+            {"type": "send_notification", "notification": payload},
         )
+    except Exception:
+        # It stays in the inbox; only the live push is lost.
+        logger.exception("No se pudo enviar en vivo la notificación %s", notification.pk)

@@ -6,7 +6,8 @@ class WorkflowConfig(AppConfig):
     name = "workflow"
 
     def ready(self):
-        # Register signals
+        # Conecta los signals de workflow al importarlos.
+        import workflow.signals  # noqa: F401
 
         try:
             from core.permissions import PermissionRegistry
