@@ -1,7 +1,7 @@
 ---
 id: 0268
 title: Retirar rutas de API, componentes y hooks de contrato que nadie usa
-status: Proposed
+status: Accepted
 date: 2026-12-29
 author: core-team
 ---
