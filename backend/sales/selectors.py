@@ -16,12 +16,12 @@ class SaleOrderSelector:
 
     @staticmethod
     def get_base_queryset():
-        from .models import SaleOrder
+        from .models import SaleLine, SaleOrder
 
         return (
             SaleOrder.objects.select_related("customer", "credit_approval_task", "pos_session")
             .prefetch_related(
-                "lines",
+                Prefetch("lines", queryset=SaleLine.objects.order_by("id")),
                 "lines__product",
                 "lines__work_orders",
                 "invoices",
@@ -55,6 +55,7 @@ class SaleOrderSelector:
                     "work_orders", queryset=WorkOrder.objects.select_related("related_contact")
                 ),
             )
+            .order_by("id")
         )
         work_orders = WorkOrder.objects.select_related(
             "sale_line__product",
