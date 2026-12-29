@@ -16,7 +16,7 @@ from inventory.product_traits import q_service
 from purchasing.models import PurchaseOrder
 from sales.models import SaleOrder
 from tax.services import TaxPeriodService
-from treasury.models import TreasuryAccount, TreasuryMovement
+from treasury.models import TreasuryMovement
 
 from .invoicing import InvoicingService
 from .line_split import LineShare
@@ -933,7 +933,6 @@ class BillingService:
         from inventory.models import Warehouse
         from sales.serializers import CreateSaleOrderSerializer
         from tax.fiscal_match.services import link_picked_group, picked_document_date
-        from treasury.services import TreasuryService
 
         sii_date = picked_document_date(fiscal_match_id)
         document_date = sii_date or document_date
@@ -1334,6 +1333,7 @@ class BillingService:
         # ADR-0138 D3: `dte_type` es la clase de documento. La parte de una boleta
         # cobrada con terminal integrado es un 48 (lo emite TUU) y el resto un 39.
         from . import pos_checkout_documents as checkout_docs
+        from .pos_payments import SalePayment, register_sale_payments, sale_payments
         from .sale_documents import plan_sale_documents
 
         allocations = payments if use_multi_payment else None
@@ -1379,225 +1379,33 @@ class BillingService:
                 invoice.date if invoice is not None else (document_date or timezone.localdate())
             )
 
-        # Determine which payment allocations to process
-        use_multi_payment = payments and isinstance(payments, list) and len(payments) > 0
+        single_payment = SalePayment(
+            method=payment_method,
+            amount=(
+                Decimal(str(amount)) if amount is not None and str(amount) != "" else order.total
+            ),
+            payment_method_id=payment_method_id,
+            treasury_account_id=treasury_account_id,
+            transaction_number=transaction_number,
+            is_pending=payment_is_pending,
+            check_number=check_number,
+            check_bank_id=check_bank_id,
+            check_issue_date=check_issue_date,
+            check_due_date=check_due_date,
+            checkbook_id=checkbook_id,
+        )
+        register_sale_payments(
+            order,
+            sale_payments(allocations, single_payment),
+            methods=methods,
+            invoice=invoice,
+            invoice_by_payment=invoice_by_payment,
+            movement_type=payment_type,
+            date=movement_date,
+            pos_session_id=pos_session_id,
+            user=user,
+        )
 
-        if use_multi_payment:
-            # Multi-payment flow: iterate each allocation
-            total_received = sum(Decimal(str(p.get("amount", 0))) for p in payments)
-            payment_amount = min(total_received, order.total)
-
-            for alloc_index, alloc in enumerate(payments):
-                # Una asignación sin plan (p. ej. sobrepago) va al documento principal.
-                alloc_invoice = invoice_by_payment.get(alloc_index, invoice)
-                p_method = alloc.get("method", payment_method)
-                p_amount = Decimal(str(alloc.get("amount", 0)))
-                p_amount = min(p_amount, order.total)
-                p_payment_method_id = alloc.get("payment_method_id")
-                p_check_number = alloc.get("check_number") or check_number
-                p_check_bank_id = alloc.get("check_bank_id") or check_bank_id
-                p_check_issue_date = alloc.get("check_issue_date") or check_issue_date
-                p_check_due_date = alloc.get("check_due_date") or check_due_date
-                p_checkbook_id = alloc.get("checkbook_id") or checkbook_id
-                p_transaction_number = alloc.get("transaction_number") or transaction_number
-                p_is_pending = alloc.get("is_pending", payment_is_pending)
-                p_treasury_account_id = alloc.get("treasury_account_id") or treasury_account_id
-
-                if p_method == "CREDIT_BALANCE":
-                    contact = order.customer
-                    if contact.credit_balance < p_amount:
-                        raise ValidationError(
-                            f"Saldo a favor insuficiente. Disponible: ${contact.credit_balance:,.0f}, Requerido: ${p_amount:,.0f}"
-                        )
-                    TreasuryService.create_movement(
-                        amount=p_amount,
-                        movement_type="INBOUND",
-                        payment_method="CREDIT_BALANCE",
-                        reference=f"Consumo Saldo {order.display_id}",
-                        partner=contact,
-                        invoice=alloc_invoice,
-                        date=movement_date,
-                        sale_order=order,
-                        from_account=None,
-                        to_account=None,
-                        transaction_number=p_transaction_number,
-                        is_pending_registration=p_is_pending,
-                        pos_session_id=pos_session_id,
-                        created_by=user,
-                    )
-                elif p_method in ("CREDIT",):
-                    continue
-                else:
-                    p_inst = methods.get(checkout_docs.payment_method_key(p_payment_method_id))
-
-                    if p_inst is not None:
-                        if (
-                            p_inst.method_type == "CREDIT_CARD"
-                            and payment_type == TreasuryMovement.Type.INBOUND
-                        ):
-                            raise ValidationError(
-                                "La tarjeta de crédito propia no es un medio de cobro de "
-                                "ventas. Para cobros con tarjeta use un medio de tipo "
-                                "Tarjeta o terminal."
-                            )
-                        from treasury.orchestrator import PaymentOrchestrator
-
-                        PaymentOrchestrator.create_movement(
-                            payment_method_obj=p_inst,
-                            amount=p_amount,
-                            movement_type=payment_type,
-                            reference=order.display_id,
-                            partner=order.customer,
-                            invoice=alloc_invoice,
-                            date=movement_date,
-                            sale_order=order,
-                            pos_session_id=pos_session_id,
-                            transaction_number=p_transaction_number or None,
-                            is_pending_registration=p_is_pending,
-                            created_by=user,
-                            check_number=p_check_number,
-                            check_bank_id=p_check_bank_id,
-                            check_issue_date=p_check_issue_date,
-                            check_due_date=p_check_due_date,
-                            checkbook_id=p_checkbook_id,
-                        )
-                    else:
-                        treasury_account = (
-                            TreasuryAccount.objects.filter(id=p_treasury_account_id).first()
-                            if p_treasury_account_id
-                            else None
-                        )
-                        from_acc = (
-                            treasury_account
-                            if payment_type != TreasuryMovement.Type.INBOUND
-                            else None
-                        )
-                        to_acc = (
-                            treasury_account
-                            if payment_type == TreasuryMovement.Type.INBOUND
-                            else None
-                        )
-                        TreasuryService.create_movement(
-                            amount=p_amount,
-                            movement_type=payment_type,
-                            payment_method=p_method,
-                            reference=order.display_id,
-                            partner=order.customer,
-                            invoice=alloc_invoice,
-                            date=movement_date,
-                            sale_order=order,
-                            from_account=from_acc,
-                            to_account=to_acc,
-                            transaction_number=p_transaction_number,
-                            is_pending_registration=p_is_pending,
-                            pos_session_id=pos_session_id,
-                            created_by=user,
-                        )
-        else:
-            # Legacy single-payment flow: el pago (índice None) va al documento de su plan
-            # (el 48 si fue con terminal integrado y el resto quedó a crédito).
-            single_invoice = invoice_by_payment.get(None, invoice)
-            if payment_method not in ("CREDIT", "CREDIT_BALANCE"):
-                received_amount = (
-                    Decimal(str(amount))
-                    if amount is not None and str(amount) != ""
-                    else order.total
-                )
-                payment_amount = min(received_amount, order.total)
-
-                payment_method_inst = methods.get(
-                    checkout_docs.payment_method_key(payment_method_id)
-                )
-
-                if payment_method_inst is not None:
-                    if (
-                        payment_method_inst.method_type == "CREDIT_CARD"
-                        and payment_type == TreasuryMovement.Type.INBOUND
-                    ):
-                        raise ValidationError(
-                            "La tarjeta de crédito propia no es un medio de cobro de "
-                            "ventas. Para cobros con tarjeta use un medio de tipo "
-                            "Tarjeta o terminal."
-                        )
-                    from treasury.orchestrator import PaymentOrchestrator
-
-                    PaymentOrchestrator.create_movement(
-                        payment_method_obj=payment_method_inst,
-                        amount=payment_amount,
-                        movement_type=payment_type,
-                        reference=order.display_id,
-                        partner=order.customer,
-                        invoice=single_invoice,
-                        date=movement_date,
-                        sale_order=order,
-                        pos_session_id=pos_session_id,
-                        transaction_number=transaction_number or None,
-                        is_pending_registration=payment_is_pending,
-                        created_by=user,
-                        check_number=check_number,
-                        check_bank_id=check_bank_id,
-                        check_issue_date=check_issue_date,
-                        check_due_date=check_due_date,
-                        checkbook_id=checkbook_id,
-                    )
-                else:
-                    treasury_account = (
-                        TreasuryAccount.objects.filter(id=treasury_account_id).first()
-                        if treasury_account_id
-                        else None
-                    )
-                    from_acc = (
-                        treasury_account if payment_type != TreasuryMovement.Type.INBOUND else None
-                    )
-                    to_acc = (
-                        treasury_account if payment_type == TreasuryMovement.Type.INBOUND else None
-                    )
-                    TreasuryService.create_movement(
-                        amount=payment_amount,
-                        movement_type=payment_type,
-                        payment_method=payment_method,
-                        reference=order.display_id,
-                        partner=order.customer,
-                        invoice=single_invoice,
-                        date=movement_date,
-                        sale_order=order,
-                        from_account=from_acc,
-                        to_account=to_acc,
-                        transaction_number=transaction_number,
-                        is_pending_registration=payment_is_pending,
-                        pos_session_id=pos_session_id,
-                        created_by=user,
-                    )
-            elif payment_method == "CREDIT_BALANCE":
-                contact = order.customer
-                received_amount = (
-                    Decimal(str(amount))
-                    if amount is not None and str(amount) != ""
-                    else order.total
-                )
-                payment_amount = min(received_amount, order.total)
-
-                if contact.credit_balance < payment_amount:
-                    raise ValidationError(
-                        f"Saldo a favor insuficiente. Disponible: ${contact.credit_balance:,.0f}, Requerido: ${payment_amount:,.0f}"
-                    )
-
-                TreasuryService.create_movement(
-                    amount=payment_amount,
-                    movement_type="INBOUND",
-                    payment_method="CREDIT_BALANCE",
-                    reference=f"Consumo Saldo {order.display_id}",
-                    partner=contact,
-                    invoice=single_invoice,
-                    date=movement_date,
-                    sale_order=order,
-                    from_account=None,
-                    to_account=None,
-                    transaction_number=transaction_number,
-                    is_pending_registration=payment_is_pending,
-                    pos_session_id=pos_session_id,
-                    created_by=user,
-                )
         # 6. Mark credit approval task as consumed (anti-replay)
         if resolved_approval_task:
             task_data = resolved_approval_task.data or {}
@@ -1763,7 +1571,6 @@ class BillingService:
         if invoice.status != Invoice.Status.DRAFT:
             raise ValidationError("Solo se pueden cancelar facturas en estado Borrador.")
 
-        from treasury.models import TreasuryMovement
         from treasury.services import TreasuryService
 
         # 1. Cancel associated payments
