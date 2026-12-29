@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.428](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.427...v0.4.428) (2026-12-29)
+
+
+### 🧪 Testing
+
+* **pos:** fijar cómo se registra el cobro del checkout ([#994](https://github.com/Patricoaa/ERPGrafico/issues/994)) ([da2d69b](https://github.com/Patricoaa/ERPGrafico/commit/da2d69bf4f5b191aacad30d106985925699dd609))
+
+
+### ⚙️ Refactors
+
+* **pos:** registrar el pago único y la lista de pagos con el mismo código ([#994](https://github.com/Patricoaa/ERPGrafico/issues/994)) ([fd9cb0a](https://github.com/Patricoaa/ERPGrafico/commit/fd9cb0aeb6888fef8f605364f3e6e8f7b74f3c49))
+
 ### [0.4.427](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.426...v0.4.427) (2026-12-29)
 
 
