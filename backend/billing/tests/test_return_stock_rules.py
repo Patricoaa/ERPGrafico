@@ -2,6 +2,7 @@
 
 from datetime import date
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -24,6 +25,7 @@ from inventory.models import (
     UoMCategory,
     Warehouse,
 )
+from inventory.services import StockService
 from production.models import BillOfMaterials, BillOfMaterialsLine
 from sales.models import SaleLine, SaleOrder, SaleReturn
 from sales.return_services import ReturnService
@@ -454,3 +456,179 @@ def test_invoice_selector_includes_track_inventory_on_standalone_lines(env):
     lines = InvoiceSelectorExt.get_lines(invoice)
     assert lines[0]["track_inventory"] is False
     assert lines[0]["product_type"] == Product.Type.MANUFACTURABLE
+
+
+# ── El mismo producto en dos líneas (#968) ───────────────────────────────────
+
+
+@pytest.fixture
+def repeated(env):
+    """Factura con el mismo producto en dos líneas: 3 a $1.000 y 10 a $700, todo entregado."""
+    product = env["storable"]
+    order, invoice = _make_posted_invoice(env, [(product, 3), (product, 10)], number="F-968")
+    first, second = order.lines.order_by("pk")
+    SaleLine.objects.filter(pk=first.pk).update(quantity_delivered=3)
+    SaleLine.objects.filter(pk=second.pk).update(quantity_delivered=10, unit_price=700)
+    vendor, _ = Location.objects.get_or_create(
+        location_type="VENDOR", defaults={"name": "Proveedores"}
+    )
+    StockService.create_move(
+        product=product,
+        quantity=Decimal("50"),
+        source_location=vendor,
+        destination_location=Location.objects.get(location_type="INTERNAL", warehouse=env["wh"]),
+        unit_cost=Decimal("500"),
+        description="Stock inicial",
+    )
+    return {
+        "product": product,
+        "invoice": invoice,
+        "first": first,
+        "second": second,
+        "wh": env["wh"],
+    }
+
+
+def _repeated_note(repeated, note_type, items, moved, delivery_type="PARTIAL", folio="N-968"):
+    def row(line, quantity, **extra):
+        return {
+            "product_id": repeated["product"].id,
+            "line_id": line.id,
+            "quantity": quantity,
+            **extra,
+        }
+
+    prices = {repeated["first"].id: 1000, repeated["second"].id: 700}
+    return NoteCheckoutService._process_full_checkout_internal(
+        original_invoice_id=repeated["invoice"].id,
+        note_type=note_type,
+        selected_items=[row(line, qty, unit_price=prices[line.id]) for line, qty in items],
+        logistics_data={
+            "warehouse_id": repeated["wh"].id,
+            "date": "2026-12-01",
+            "delivery_type": delivery_type,
+            "line_data": [row(line, qty) for line, qty in moved],
+            "notes": "",
+        },
+        registration_data={"document_number": folio, "is_pending": True},
+        reason="Producto repetido",
+    )
+
+
+@pytest.mark.django_db
+def test_partial_return_keeps_each_line_price(repeated):
+    first, second = repeated["first"], repeated["second"]
+
+    workflow = _repeated_note(
+        repeated, Invoice.DTEType.NOTA_CREDITO, [(first, 2), (second, 2)], [(first, 1), (second, 2)]
+    )
+
+    lines = SaleReturn.objects.get(credit_note=workflow.invoice).lines.order_by("pk")
+    assert [(line.quantity, line.unit_price) for line in lines] == [(1, 1000), (2, 700)]
+
+
+@pytest.mark.django_db
+def test_partial_debit_delivery_ships_each_supplemental_line(repeated):
+    first, second = repeated["first"], repeated["second"]
+
+    workflow = _repeated_note(
+        repeated, Invoice.DTEType.NOTA_DEBITO, [(first, 2), (second, 5)], [(first, 1), (second, 4)]
+    )
+
+    lines = SaleLine.objects.filter(related_note=workflow.invoice).order_by("pk")
+    assert [(line.unit_price, line.quantity_delivered) for line in lines] == [(1000, 1), (700, 4)]
+
+
+@pytest.mark.django_db
+def test_partial_move_without_line_id_only_when_the_product_is_unique(repeated):
+    first, second = repeated["first"], repeated["second"]
+    without_id = SimpleNamespace(id=None)
+
+    workflow = _repeated_note(
+        repeated, Invoice.DTEType.NOTA_CREDITO, [(second, 2)], [(without_id, 1)]
+    )
+    line = SaleReturn.objects.get(credit_note=workflow.invoice).lines.get()
+    assert (line.quantity, line.unit_price) == (1, 700)
+
+    with pytest.raises(ValidationError, match="más de una línea"):
+        _repeated_note(
+            repeated,
+            Invoice.DTEType.NOTA_CREDITO,
+            [(first, 1), (second, 1)],
+            [(without_id, 1)],
+            folio="N-968-2",
+        )
+
+
+@pytest.mark.django_db
+def test_partial_move_cannot_exceed_its_own_line(repeated):
+    first, second = repeated["first"], repeated["second"]
+
+    with pytest.raises(ValidationError, match="supera"):
+        _repeated_note(
+            repeated, Invoice.DTEType.NOTA_CREDITO, [(first, 1), (second, 5)], [(first, 2)]
+        )
+
+
+@pytest.mark.django_db
+def test_delivered_limit_reads_the_credited_line(repeated):
+    first, second = repeated["first"], repeated["second"]
+
+    _repeated_note(
+        repeated, Invoice.DTEType.NOTA_CREDITO, [(second, 8)], [], delivery_type="IMMEDIATE"
+    )
+    with pytest.raises(ValidationError, match="excede lo entregado"):
+        _repeated_note(
+            repeated,
+            Invoice.DTEType.NOTA_CREDITO,
+            [(first, 4)],
+            [],
+            delivery_type="IMMEDIATE",
+            folio="N-968-2",
+        )
+
+
+def _move_from_hub(repeated, note, moves):
+    return NoteCheckoutService.process_logistics_from_invoice(
+        invoice_id=note.id,
+        warehouse_id=repeated["wh"].id,
+        date="2026-12-02",
+        line_data=[
+            {"product_id": repeated["product"].id, "line_id": line_id, "quantity": quantity}
+            for line_id, quantity in moves
+        ],
+    )
+
+
+@pytest.mark.django_db
+def test_hub_dispatch_of_a_debit_note_ships_the_chosen_line(repeated):
+    first, second = repeated["first"], repeated["second"]
+    note = _repeated_note(
+        repeated, Invoice.DTEType.NOTA_DEBITO, [(first, 2), (second, 5)], [], "SCHEDULED"
+    ).invoice
+    own_first, own_second = SaleLine.objects.filter(related_note=note).order_by("pk")
+    rows = InvoiceSelectorExt.get_lines(note)
+    assert [row["id"] for row in rows] == [own_first.pk, own_second.pk]
+
+    _move_from_hub(repeated, note, [(own_first.pk, 1), (own_second.pk, 4)])
+
+    own_first.refresh_from_db()
+    own_second.refresh_from_db()
+    assert (own_first.quantity_delivered, own_second.quantity_delivered) == (1, 4)
+    with pytest.raises(ValidationError, match="más de una línea"):
+        _move_from_hub(repeated, note, [(None, 1)])
+
+
+@pytest.mark.django_db
+def test_hub_return_of_a_credit_note_uses_the_note_price_and_splits_the_returned(repeated):
+    first, second = repeated["first"], repeated["second"]
+    note = _repeated_note(
+        repeated, Invoice.DTEType.NOTA_CREDITO, [(first, 2), (second, 5)], [], "SCHEDULED"
+    ).invoice
+
+    doc = _move_from_hub(repeated, note, [(first.pk, 1), (second.pk, 3)])
+
+    lines = doc.lines.order_by("pk")
+    assert [(line.quantity, line.unit_price) for line in lines] == [(1, 1000), (3, 700)]
+    rows = InvoiceSelectorExt.get_lines(note)
+    assert [row["quantity_delivered"] for row in rows] == [2, 2], "4 devueltas en total, no 4 y 4"

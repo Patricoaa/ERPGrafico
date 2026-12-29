@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { NoteLogisticsModal } from "../NoteLogisticsModal"
 import type { Order } from "../../types"
 
@@ -8,8 +8,8 @@ const toastError = vi.fn<(message: string) => void>()
 const defaultFresh = () => ({
     id: 5,
     lines: [
-        { product_id: 10, product_name: "Papel", quantity: 6, quantity_delivered: 2, uom_name: "Unidad" },
-        { product_id: 11, product_name: "Tinta", quantity: 1, quantity_delivered: 1 },
+        { id: 100, product_id: 10, product_name: "Papel", quantity: 6, quantity_delivered: 2, uom_name: "Unidad" },
+        { id: 101, product_id: 11, product_name: "Tinta", quantity: 1, quantity_delivered: 1 },
     ],
 })
 let mockFreshInvoice: Record<string, unknown> = defaultFresh()
@@ -29,6 +29,7 @@ const invoice = { id: 5, sale_order: 3, dte_type: "NOTA_DEBITO", display_id: "ND
 describe("NoteLogisticsModal on EditableCollection", () => {
     beforeEach(() => {
         mockFreshInvoice = defaultFresh()
+        processLogistics.mockReset()
     })
 
     it("starts with the pending quantity, marks lines without pending and blocks a quantity over the cap", () => {
@@ -51,8 +52,8 @@ describe("NoteLogisticsModal on EditableCollection", () => {
         mockFreshInvoice = {
             id: 6,
             lines: [
-                { product_id: 10, product_name: "Agenda Stock", product_type: "MANUFACTURABLE", track_inventory: true, quantity: 4, quantity_delivered: 1, uom_name: "Unidad" },
-                { product_id: 11, product_name: "Volante Express", product_type: "MANUFACTURABLE", track_inventory: false, quantity: 2, quantity_delivered: 0, uom_name: "Unidad" },
+                { id: 100, product_id: 10, product_name: "Agenda Stock", product_type: "MANUFACTURABLE", track_inventory: true, quantity: 4, quantity_delivered: 1, uom_name: "Unidad" },
+                { id: 101, product_id: 11, product_name: "Volante Express", product_type: "MANUFACTURABLE", track_inventory: false, quantity: 2, quantity_delivered: 0, uom_name: "Unidad" },
             ],
         }
 
@@ -62,5 +63,32 @@ describe("NoteLogisticsModal on EditableCollection", () => {
         expect(screen.getByRole("spinbutton", { name: "Cantidad a procesar — Agenda Stock" })).toHaveValue(3)
         expect(screen.getByRole("spinbutton", { name: "Cantidad a procesar — Volante Express" })).toBeDisabled()
         expect(screen.getByRole("spinbutton", { name: "Cantidad a procesar — Volante Express" })).toHaveValue(0)
+    })
+
+    it("keeps two lines of the same product apart", async () => {
+        mockFreshInvoice = {
+            id: 5,
+            lines: [
+                { id: 100, product_id: 10, product_name: "Papel", quantity: 2, quantity_delivered: 0 },
+                { id: 101, product_id: 10, product_name: "Papel", quantity: 5, quantity_delivered: 1 },
+            ],
+        }
+        render(<NoteLogisticsModal open onOpenChange={vi.fn()} invoice={invoice} />)
+
+        const [first, second] = screen.getAllByRole("spinbutton", { name: "Cantidad a procesar — Papel" })
+        expect(first).toHaveValue(2)
+        expect(second).toHaveValue(4)
+
+        fireEvent.change(first, { target: { value: "1" } })
+        fireEvent.click(screen.getByRole("button", { name: /Confirmar movimiento/i }))
+        await waitFor(() => expect(processLogistics).toHaveBeenCalledTimes(1))
+        expect(processLogistics.mock.calls[0]?.[0]).toMatchObject({
+            data: {
+                line_data: [
+                    { line_id: 100, product_id: 10, quantity: 1 },
+                    { line_id: 101, product_id: 10, quantity: 4 },
+                ],
+            },
+        })
     })
 })

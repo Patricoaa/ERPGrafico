@@ -283,9 +283,14 @@ class InvoiceSelectorExt:
             .values_list("product_id")
             .annotate(t=Sum("quantity"))
         )
-        for item in data:
-            product_id = item.get("product_id") or item.get("product")
-            item[field] = returned.get(product_id, 0)
+        # La devolución no guarda qué línea de la nota devuelve: con el producto repetido, lo
+        # devuelto llena las líneas en orden y la última se queda con el sobrante (#968).
+        products = [item.get("product_id") or item.get("product") for item in data]
+        for index, (item, product_id) in enumerate(zip(data, products, strict=True)):
+            left = returned.get(product_id, 0)
+            is_last = product_id not in products[index + 1 :]
+            item[field] = left if is_last else min(left, item["quantity"])
+            returned[product_id] = left - item[field]
 
     @staticmethod
     def check_folio_uniqueness(

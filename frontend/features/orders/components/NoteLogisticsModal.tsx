@@ -27,7 +27,7 @@ export function NoteLogisticsModal({ open, onOpenChange, invoice, onSuccess }: N
     const { processLogistics } = useProcessLogistics()
     const { warehouses, invoice: freshInvoice, isLoading } = useNoteLogisticsData(invoice?.id ?? null, open && !!invoice)
     const [selectedWarehouse, setSelectedWarehouse] = useState<number | null>(null)
-    const [processQuantities, setProcessQuantities] = useState<{ [pId: number]: number }>({})
+    const [processQuantities, setProcessQuantities] = useState<{ [lineId: number]: number }>({})
     const [displayLines, setDisplayLines] = useState<NoteInvoiceLine[]>((invoice?.lines as unknown as NoteInvoiceLine[]) || [])
     const [date, setDate] = useState("")
     const [notes, setNotes] = useState("")
@@ -53,7 +53,7 @@ export function NoteLogisticsModal({ open, onOpenChange, invoice, onSuccess }: N
         setDisplayLines(freshLines)
         setProcessQuantities(
             Object.fromEntries(
-                toNoteLogisticsLines(freshLines, isSale).map((l) => [l.product_id, eligibilityOf(definition, l).ok ? l.pending : 0]),
+                toNoteLogisticsLines(freshLines, isSale).map((l) => [l.id, eligibilityOf(definition, l).ok ? l.pending : 0]),
             ),
         )
 
@@ -63,7 +63,7 @@ export function NoteLogisticsModal({ open, onOpenChange, invoice, onSuccess }: N
     }
 
     const lines = useMemo(() => toNoteLogisticsLines(displayLines, isSale), [displayLines, isSale])
-    const quantityValue: EditableRowValue[] = lines.map((l) => ({ key: String(l.product_id), values: { toProcess: processQuantities[l.product_id] ?? 0 } }))
+    const quantityValue: EditableRowValue[] = lines.map((l) => ({ key: String(l.id), values: { toProcess: processQuantities[l.id] ?? 0 } }))
     const parsedQuantities = editableSchema(definition, lines).safeParse(quantityValue)
     // "At least one" stays the submit toast below; the cell errors are the caps.
     const quantityErrors = parsedQuantities.success ? {} : toEditableErrors(parsedQuantities.error, quantityValue)
@@ -74,12 +74,9 @@ export function NoteLogisticsModal({ open, onOpenChange, invoice, onSuccess }: N
             return
         }
 
-        const lineData = Object.entries(processQuantities)
-            .filter(([, qty]) => qty > 0)
-            .map(([pId, qty]) => ({
-                product_id: parseInt(pId),
-                quantity: qty
-            }))
+        const lineData = lines
+            .map((l) => ({ line_id: l.id, product_id: l.product_id, quantity: processQuantities[l.id] ?? 0 }))
+            .filter((l) => l.quantity > 0)
 
         if (Object.keys(quantityErrors).length > 0) {
             toast.error("Hay cantidades que superan lo pendiente")
