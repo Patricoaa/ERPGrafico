@@ -25,6 +25,25 @@ def is_stock_returnable(product) -> bool:
     return bool(product and tracks_stock(product))
 
 
+def _cost_accounts(product) -> tuple:
+    """(inventario, costo de venta) del producto: las mismas que usa el asiento del despacho."""
+    from accounting.models import AccountingSettings
+
+    inventory_account = product.get_asset_account
+    if not inventory_account:
+        raise ValidationError(
+            f"Falta configuración de cuenta de inventario para el producto {product.internal_code}."
+        )
+    cogs_account = (
+        product.get_expense_account or AccountingSettings.get_solo().default_expense_account
+    )
+    if not cogs_account:
+        raise ValidationError(
+            f"Falta configuración de cuenta de costo/gasto para el producto {product.internal_code}."
+        )
+    return inventory_account, cogs_account
+
+
 def _engine_return_price(
     product, quantity: Decimal, item: dict, index: int, on_date
 ) -> tuple[Decimal, Decimal]:
@@ -223,13 +242,6 @@ class ReturnService:
         if return_doc.status != SaleReturn.Status.DRAFT:
             return return_doc
 
-        from accounting.models import AccountingSettings
-
-        settings = AccountingSettings.get_solo()
-
-        created_moves = []
-        total_cogs_reversal = Decimal("0")
-
         # 1. Stock Moves (ADR-0085): devolución de venta es una recepción a cliente (IN a inventario) → MOVIMIENTO IN (CUSTOMER→INTERNAL)
         from inventory.models import Location
 
@@ -243,6 +255,7 @@ class ReturnService:
         )
 
         created_moves = []
+        cost_by_accounts: dict[tuple, Decimal] = {}  # (inventario, costo de venta) -> monto
         for line in return_doc.lines.all():
             product = line.product
             if is_stock_returnable(product):
@@ -263,11 +276,15 @@ class ReturnService:
                 line.stock_move = move
                 line.save(update_fields=["stock_move"])
                 created_moves.append(move)
-                line_cogs = qty_base * line.unit_cost
-                total_cogs_reversal += line_cogs
+                line_cost = (qty_base * line.unit_cost).quantize(Decimal("0.01"))
+                if line_cost > 0:
+                    accounts = _cost_accounts(product)
+                    cost_by_accounts[accounts] = (
+                        cost_by_accounts.get(accounts, Decimal("0")) + line_cost
+                    )
 
         # 2. Accounting Entry (COGS Reversal)
-        if total_cogs_reversal > 0 and settings:
+        if cost_by_accounts:
             doc_id = return_doc.display_id
             customer_name = return_doc.sale_order.customer.name
 
@@ -277,7 +294,7 @@ class ReturnService:
                     GlosaBuilder.DEVOLUCION_FISICA,
                     doc_id,
                     customer_name,
-                    total_cogs_reversal,
+                    sum(cost_by_accounts.values()),
                 ),
                 reference=return_doc.display_id,
                 status=JournalEntry.State.DRAFT,
@@ -285,41 +302,32 @@ class ReturnService:
                 source_object_id=return_doc.id,
             )
 
-            inv_acc = (
-                settings.storable_inventory_account or settings.manufacturable_inventory_account
-            )
-            cogs_acc = (
-                settings.stock_input_account
-                or settings.merchandise_cogs_account
-                or settings.default_expense_account
-            )
-
-            if inv_acc and cogs_acc:
+            for (inventory_account, cogs_account), amount in cost_by_accounts.items():
                 # Debit Inventory (Asset increases)
                 JournalItem.objects.create(
                     entry=entry,
-                    account=inv_acc,
-                    debit=total_cogs_reversal,
+                    account=inventory_account,
+                    debit=amount,
                     credit=0,
                     label=GlosaBuilder.item(Roles.INVENTARIO, doc_ref=doc_id),
                 )
                 # Credit COGS (Expense decreases)
                 JournalItem.objects.create(
                     entry=entry,
-                    account=cogs_acc,
+                    account=cogs_account,
                     debit=0,
-                    credit=total_cogs_reversal,
+                    credit=amount,
                     label=GlosaBuilder.item(Roles.COSTO_VENTA, doc_ref=doc_id),
                 )
 
-                JournalEntryService.post_entry(entry)
-                return_doc.journal_entry = entry
+            JournalEntryService.post_entry(entry)
+            return_doc.journal_entry = entry
 
-                # Link moves to journal entry — requires internal flag since StockMoves are immutable post-creation
-                for m in created_moves:
-                    m.journal_entry = entry
-                    m._allow_update = True
-                    m.save(update_fields=["journal_entry"])
+            # Link moves to journal entry — requires internal flag since StockMoves are immutable post-creation
+            for m in created_moves:
+                m.journal_entry = entry
+                m._allow_update = True
+                m.save(update_fields=["journal_entry"])
 
         return_doc.status = SaleReturn.Status.CONFIRMED
         return_doc.save()
@@ -330,6 +338,7 @@ class SalesReturnService:
     """Alias/facade for merchandise return operations called from views."""
 
     @staticmethod
+    @transaction.atomic
     def register_merchandise_return(
         order: SaleOrder, return_items: list, warehouse, notes: str = ""
     ):
