@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.422](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.421...v0.4.422) (2026-12-29)
+
+
+### 🐛 Bug Fixes
+
+* **socios:** registrar aportes y retiros en bienes ([#985](https://github.com/Patricoaa/ERPGrafico/issues/985)) ([d115331](https://github.com/Patricoaa/ERPGrafico/commit/d115331b04da6bf794fdb4d55752b51b4c3b90ea))
+
 ### [0.4.421](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.420...v0.4.421) (2026-12-29)
 
 
