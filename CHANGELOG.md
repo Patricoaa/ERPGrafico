@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.411](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.410...v0.4.411) (2026-12-29)
+
+
+### 🐛 Bug Fixes
+
+* **finanzas:** valor de inventario en BI y consultas de más ([e2611f6](https://github.com/Patricoaa/ERPGrafico/commit/e2611f6f12b33cc4c1097ce1e0c698869457e0f5))
+
 ### [0.4.410](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.409...v0.4.410) (2026-12-29)
 
 
