@@ -44,3 +44,11 @@ next-env.d.ts
 
 *storybook.log
 storybook-static
+
+# salidas de herramientas
+.eslintcache*
+lint-results.json
+lint_final.log
+eslint-output.json
+scripts/audit-report.json
+scripts/type_check.log

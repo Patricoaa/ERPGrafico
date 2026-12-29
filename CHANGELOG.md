@@ -2,6 +2,32 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.423](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.422...v0.4.423) (2026-12-29)
+
+
+### 🐛 Bug Fixes
+
+* **billing:** facturar entregas hechas en otra unidad ([#989](https://github.com/Patricoaa/ERPGrafico/issues/989)) ([e0dc28d](https://github.com/Patricoaa/ERPGrafico/commit/e0dc28d8fb2ef082501a578f591eef18e34eca65))
+
+### [0.4.422](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.421...v0.4.422) (2026-12-29)
+
+
+### 🐛 Bug Fixes
+
+* **socios:** registrar aportes y retiros en bienes ([#985](https://github.com/Patricoaa/ERPGrafico/issues/985)) ([d115331](https://github.com/Patricoaa/ERPGrafico/commit/d115331b04da6bf794fdb4d55752b51b4c3b90ea))
+
+### [0.4.421](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.420...v0.4.421) (2026-12-29)
+
+
+### 🚀 Maintenance
+
+* **frontend:** borrar archivos, dependencias y salidas sin uso ([142417a](https://github.com/Patricoaa/ERPGrafico/commit/142417a283ba9bfc030a72c017f0b65fe2ec8f3d))
+
+
+### 📚 Documentation
+
+* **arquitectura:** quitar la cita a un barrel borrado ([0c8d7b5](https://github.com/Patricoaa/ERPGrafico/commit/0c8d7b50a1445a9d4cdeeeb554d576a1bb986886))
+
 ### [0.4.420](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.419...v0.4.420) (2026-12-29)
 
 

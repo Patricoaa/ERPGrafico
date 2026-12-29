@@ -682,7 +682,7 @@ class PurchasingService:
                 cost_per_base_unit = effective_unit_cost
 
             # Update Product Cost (Weighted Average)
-            PurchasingService._update_product_cost(line.product, base_qty, cost_per_base_unit)
+            StockService.update_average_cost(line.product, base_qty, cost_per_base_unit)
 
             # ADR-0085: el StockMove lo crea directamente la recepción (IN: PROVEEDOR → INTERNO).
             move = StockService.create_move(
@@ -728,40 +728,6 @@ class PurchasingService:
         receipt.journal_entry = entry
         receipt.status = PurchaseReceipt.Status.CONFIRMED
         receipt.save()
-
-    @staticmethod
-    def _update_product_cost(product, quantity, unit_cost):
-        """
-        Updates product cost price using Weighted Average Cost (PMP).
-        Quantity and unit_cost MUST be in base units.
-
-        Formula: PMP = (qty_on_hand * old_cost + new_qty * new_cost) / (qty_on_hand + new_qty)
-
-        IMPORTANT: This must be called BEFORE creating the new StockMove, so that
-        qty_on_hand reflects only existing stock.
-        """
-        from inventory.models import StockMove as SM
-
-        # Use net stock from moves (positive = in stock, negative = consumed)
-        result = SM.objects.filter(product=product).aggregate(total=models.Sum("quantity"))
-        current_stock = result["total"] or Decimal("0")
-
-        if current_stock <= 0:
-            # No existing stock: new cost becomes the reference
-            product.cost_price = unit_cost.quantize(Decimal("1"))
-        else:
-            # Weighted average: (existing value + new value) / total qty
-            current_value = current_stock * product.cost_price
-            new_value = quantity * unit_cost
-            total_qty = current_stock + quantity
-
-            if total_qty > 0:
-                product.cost_price = ((current_value + new_value) / total_qty).quantize(
-                    Decimal("1")
-                )
-
-        # Save only cost_price to minimize history entries
-        product.save(update_fields=["cost_price"])
 
     @staticmethod
     def _update_order_receiving_status(order):

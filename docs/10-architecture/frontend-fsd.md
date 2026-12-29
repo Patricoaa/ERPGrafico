@@ -103,7 +103,7 @@ features/treasury/
 └── index.ts              ← re-exports sub-folder barrels
 ```
 
-The parent feature barrel re-exports the sub-folder barrels. Consumers always import from the parent barrel — never directly from `features/treasury/card-statements/index.ts`.
+The parent feature barrel re-exports the sub-folder barrels. Consumers always import from the parent barrel — never directly from a sub-folder.
 
 ### What a sub-folder MUST NOT do
 

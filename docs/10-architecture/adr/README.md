@@ -324,6 +324,7 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0263](0263-selector-de-variantes-siempre-en-lista.md) | El selector de variantes es siempre una lista | Accepted |
 | [0264](0264-ficha-del-cuadre-en-paneles.md) | La ficha del cuadre son paneles con tablas de candidatas y muestra cómo quedaría al guardar | Accepted |
 | [0265](0265-cobro-de-cheques-propios.md) | Cobrar un cheque propio registra la salida del banco | Proposed |
+| [0266](0266-socios-en-bienes.md) | Aportes de socios en bienes al valor acordado, retiros al costo del producto | Proposed |
 | [0268](0268-retiro-de-api-y-componentes-sin-uso.md) | Retirar rutas de API, componentes y hooks de contrato que nadie usa | Proposed |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

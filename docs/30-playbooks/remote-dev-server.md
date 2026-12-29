@@ -243,7 +243,7 @@ Nota de red: `.env.dev` del servidor usa `ALLOWED_HOSTS=...,192.168.1.86` y
 |-------|--------|
 | `docker-compose.yml` (frontend) | `memory: 5G → 6G` (memswap 10G; host 6.8G + 4G swap absorben el pico puntual de compile) |
 | `docker-compose.yml` (celery-worker) | `--concurrency=2 → 1` (~150 MB más de colchón para el frontend) |
-| `frontend/next.config.ts` | `experimental.optimizePackageImports`: radix-ui, @tanstack/react-table, react-day-picker, framer-motion, @dnd-kit, @nivo/* — reduce el grafo por ruta (lucide-react y date-fns ya vienen en los defaults de Next) |
+| `frontend/next.config.ts` | `experimental.optimizePackageImports`: radix-ui, @tanstack/react-table, react-day-picker, @dnd-kit, @nivo/* — reduce el grafo por ruta (lucide-react y date-fns ya vienen en los defaults de Next) |
 | caché `next_cache` | limpieza manual (`rm -rf .next/*` + restart) si las compactaciones de Turbopack se vuelven costosas en los logs |
 
 **Si vuelve a pasar:**

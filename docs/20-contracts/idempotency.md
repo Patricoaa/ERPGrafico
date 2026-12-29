@@ -71,6 +71,7 @@ La tabla refleja los scopes reales decorados con `@idempotent_endpoint` en el c�
 | `contacts.partner.equity_subscription` | `POST /api/contacts/equity_subscription/` | Suscripción/reducción de capital — asiento y participación (ADR-0132) |
 | `contacts.partner.equity_transfer` | `POST /api/contacts/equity_transfer/` | Transferencia de participación entre socios (ADR-0132) |
 | `contacts.partner.transaction` | `POST /api/contacts/{id}/partner_transactions/` | Aporte o retiro de socio — mueve tesorería (ADR-0132) |
+| `contacts.partner.goods_movement` | `POST /api/contacts/{id}/partner_goods_movement/` | Aporte o retiro de socio en productos — mueve stock y capital (ADR-0266) |
 | `contacts.partner.dividend_payment` | `POST /api/contacts/{id}/individual_dividend_payment/` | Pago individual de dividendo — salida de dinero (ADR-0132) |
 | `contacts.partner.mobilize_earnings` | `POST /api/contacts/mass_mobilize_retained_earnings/` | Movilización masiva de utilidades retenidas (ADR-0132) |
 | `contacts.distribution.approve` | `POST /api/contacts/profit-distributions/{id}/approve/` | Aprobación de distribución (ADR-0132) |

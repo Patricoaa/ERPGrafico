@@ -14,7 +14,7 @@ import { Banner, FormGrid, FormStack, LabeledInput, LabeledSelect, LabeledContai
 import { usePartners, netEquityPercentages } from "@/features/contacts"
 import { type TreasuryAccount } from "@/features/treasury"
 import { useTreasuryAccounts } from "@/features/settings"
-import { usePartnerMutations, usePartnerWarehouses, usePartnerInventoryAdjustment, usePartnerAssetEntry, useOnOpen } from "../hooks"
+import { usePartnerMutations, usePartnerWarehouses, usePartnerAssetEntry, useOnOpen } from "../hooks"
 import { ProductSelector } from "@/components/selectors/ProductSelector"
 import { toast } from "sonner"
 import { showApiError } from "@/lib/errors"
@@ -46,8 +46,7 @@ export function PartnerContributionWizard({
     const { data: accountsData, isLoading: accountsLoading } = useTreasuryAccounts(open)
     const treasuryAccounts = (accountsData ?? []) as unknown as TreasuryAccount[]
     const loading = open && (partnersLoading || warehousesLoading || accountsLoading)
-    const { createTransaction } = usePartnerMutations()
-    const inventoryAdjustment = usePartnerInventoryAdjustment()
+    const { createTransaction, recordGoodsMovement } = usePartnerMutations()
 
     // Form State
     const [partnerId, setPartnerId] = useState(initialPartnerId || "")
@@ -62,7 +61,7 @@ export function PartnerContributionWizard({
     })
 
     // Assets specific (borrador, producto y UoM base)
-    const { assetData, setAssetData, productUoMs, reset: resetAssets } = usePartnerAssetEntry()
+    const { assetData, setAssetData, setUom, productUoMs, reset: resetAssets } = usePartnerAssetEntry()
 
     const resetForm = () => {
         setPartnerId(initialPartnerId || "")
@@ -113,15 +112,17 @@ export function PartnerContributionWizard({
                     }
                 })
             } else {
-                await inventoryAdjustment.mutateAsync({
-                    product_id: assetData.productId,
-                    warehouse_id: assetData.warehouseId,
-                    quantity: Number(assetData.quantity),
-                    uom_id: assetData.uomId || undefined,
-                    unit_cost: Number(assetData.unitCost),
-                    adjustment_reason: 'PARTNER_CONTRIBUTION',
-                    description: assetData.description || 'Aporte de capital en bienes',
-                    partner_contact_id: partnerId
+                await recordGoodsMovement.mutateAsync({
+                    contactId: parseInt(partnerId),
+                    data: {
+                        direction: 'CONTRIBUTION',
+                        product_id: Number(assetData.productId),
+                        warehouse_id: Number(assetData.warehouseId),
+                        quantity: Number(assetData.quantity),
+                        uom_id: assetData.uomId ? Number(assetData.uomId) : undefined,
+                        unit_cost: Number(assetData.unitCost),
+                        description: assetData.description,
+                    }
                 })
             }
 
@@ -317,7 +318,7 @@ export function PartnerContributionWizard({
                                 <LabeledSelect
                                     label="Unidad"
                                     value={assetData.uomId}
-                                    onChange={(v) => setAssetData(prev => ({ ...prev, uomId: v }))}
+                                    onChange={setUom}
                                     disabled={productUoMs.length === 0}
                                     options={productUoMs.map(u => ({ label: u.name, value: u.id.toString() }))}
                                     placeholder="UoM"
@@ -325,7 +326,7 @@ export function PartnerContributionWizard({
                             </FormGrid.Item>
                             <FormGrid.Item span="full">
                                 <LabeledInput
-                                    label="Costo Unitario"
+                                    label="Valor Unitario Acordado"
                                     type="number"
                                     value={assetData.unitCost}
                                     onChange={(e) => setAssetData(prev => ({ ...prev, unitCost: e.target.value }))}
