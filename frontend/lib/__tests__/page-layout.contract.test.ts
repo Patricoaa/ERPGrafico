@@ -57,7 +57,6 @@ describe("Layout y margen único de páginas (ADR-0183)", () => {
     it("ninguna vista hija ni feature anida <PageContainer>", () => {
         const allowed = new Set([
             "components/shared/PageContainer.tsx",
-            "app/(dashboard)/DashboardPageClient.tsx",
             "app/(dashboard)/loading.tsx",
             ...MODULE_LAYOUTS,
         ])

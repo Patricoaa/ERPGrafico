@@ -1,1 +1,0 @@
-export { posApi } from './posApi'
