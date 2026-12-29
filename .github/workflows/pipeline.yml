@@ -236,10 +236,8 @@ jobs:
       - name: Check Migrations
         run: python manage.py makemigrations --check --dry-run
       
-      - name: Invariants and query-count gate (blocking, ADR-0118)
-        run: pytest -m ci_gate -q
-
       - name: Full test suite (blocking, PR fast path)
+        # Includes the ci_gate tests (invariants and query counts, ADR-0118): no separate step.
         # Blocking since the known-failure list reached 0 (docs/40-quality/testing.md).
         # A red test is fixed or quarantined with a tracked reason, never silenced here.
         # PR fast path: excludes migration_test and coverage instrumentation for wall time.
@@ -254,10 +252,10 @@ jobs:
         if: github.event_name == 'pull_request'
         run: |
           changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
-          # Config/shared code can affect every migration: run them all.
-          if echo "$changed" | grep -qE '^backend/(pytest\.ini|conftest\.py|config/|core/)'; then
+          # Config/shared code can affect every migration, and this file decides how they run: run them all.
+          if echo "$changed" | grep -qE '^(backend/(pytest\.ini|conftest\.py|config/|core/)|\.github/workflows/pipeline\.yml$)'; then
             echo "Shared config changed; running every migration_test."
-            pytest -m migration_test -q
+            pytest -m migration_test -q -n auto
             exit 0
           fi
           # Otherwise only the apps whose migrations/models changed. Cross-app interactions are
@@ -271,7 +269,7 @@ jobs:
             echo "Migration/model changes in:$dirs; running their migration_test."
             # Exit 5 = no migration_test in those apps: nothing to run, not a failure.
             rc=0
-            pytest -m migration_test -q $dirs || rc=$?
+            pytest -m migration_test -q -n auto $dirs || rc=$?
             [ "$rc" -eq 5 ] && rc=0
             exit "$rc"
           else
@@ -349,10 +347,18 @@ jobs:
           pip install pytest pytest-django pytest-xdist==3.8.0 factory-boy
           pip install /tmp/wheels/*.whl
 
+      - name: Raise Postgres lock table (xdist workers each build the test schema)
+        # Same reason as in the Backend job.
+        run: |
+          PGPASSWORD=postgres psql -h localhost -U postgres -c "ALTER SYSTEM SET max_locks_per_transaction = 512"
+          docker restart "$(docker ps -q --filter 'ancestor=mirror.gcr.io/library/postgres:15')"
+          until pg_isready -h localhost -p 5432; do sleep 1; done
+          PGPASSWORD=postgres psql -h localhost -U postgres -tc "SHOW max_locks_per_transaction"
+
       - name: Migration tests (blocking)
-        # Serial (rewrites the schema of its database) and without --cov (tracing made these 18
-        # tests take ~22 min); they only exercise one-off data migrations.
-        run: pytest -m migration_test
+        # Each test rewrites the schema of its database; with -n auto every worker has its own.
+        # Without --cov: tracing made them slower and they only exercise one-off data migrations.
+        run: pytest -m migration_test -n auto --durations=0
 
   security:
     name: Security Scan

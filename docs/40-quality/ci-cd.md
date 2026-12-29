@@ -48,8 +48,7 @@ con éxito (#483). Cada uno hace su `npm ci --legacy-peer-deps`.
 - python -m unittest discover -s ../.github/scripts/tests        # self-test del gate
 - python manage.py check
 - python manage.py makemigrations --check --dry-run
-- pytest -m ci_gate        # hard gate: invariantes y conteo de queries (ADR-0118)
-- pytest -n auto           # hard gate: suite completa en paralelo; cobertura en master (ver testing.md)
+- pytest -n auto           # hard gate: suite completa en paralelo, incluye `ci_gate` (ADR-0118); cobertura en master (ver testing.md)
 ```
 
 ### Ruff

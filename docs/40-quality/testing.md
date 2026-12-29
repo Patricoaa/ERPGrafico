@@ -89,7 +89,7 @@ it('shows empty state when no orders', () => {
 
 ### Gate de CI (`ci_gate`) y cuarentena
 
-La marca `ci_gate` reúne los tests de invariantes y de conteo de queries (ADR-0118). Bloquean el CI y **no admiten tests en rojo**: `pytest -m ci_gate`.
+La marca `ci_gate` reúne los tests de invariantes y de conteo de queries (ADR-0118). Bloquean el CI y **no admiten tests en rojo**. En CI corren dentro de la suite completa, sin paso propio; en local, `pytest -m ci_gate` los ejecuta solos.
 
 Desde el 2026-11-24 la **suite completa también bloquea** el CI (Postgres, como producción). La lista de fallos conocidos llegó a 0.
 
@@ -97,7 +97,7 @@ Desde el 2026-11-24 la **suite completa también bloquea** el CI (Postgres, como
 
 **Frontend (2026-12-05, #483):** en PRs los tests corren sin cobertura; el mínimo se exige en el push a `master`, así que una baja se ve después de integrar.
 
-**En paralelo (2026-12-05, #483):** en CI la suite corre con `pytest-xdist` (`-n auto`): un proceso por núcleo, cada uno con su base de prueba. En `master` son dos pasos, el paralelo y después los `migration_test` en serie, que suman su cobertura. En local sigue en serie. Un test que solo falla en paralelo comparte estado con otro: se corrige o se saca a la corrida en serie, no se reintenta.
+**En paralelo (2026-12-05, #483):** en CI la suite corre con `pytest-xdist` (`-n auto`): un proceso por núcleo, cada uno con su base de prueba. En `master` los `migration_test` van en un job aparte, también con `-n auto` y sin cobertura: cada uno reescribe el esquema de su base, y cada proceso tiene la suya. En local sigue en serie. Un test que solo falla en paralelo comparte estado con otro: se corrige o se saca a la corrida en serie, no se reintenta.
 
 Causas históricas de la lista de fallos conocidos (llegó a 0):
 
