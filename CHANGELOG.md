@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.424](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.423...v0.4.424) (2026-12-29)
+
+
+### 🚀 Maintenance
+
+* retirar rutas de API, componentes y hooks sin uso ([#989](https://github.com/Patricoaa/ERPGrafico/issues/989)) ([5d235bf](https://github.com/Patricoaa/ERPGrafico/commit/5d235bfec5222898e53599070d24470755ea5bf4))
+
+
+### 📚 Documentation
+
+* **adr:** aceptar ADR-0266 y ADR-0268 ([0626a7d](https://github.com/Patricoaa/ERPGrafico/commit/0626a7d2bb9bdec4368e395a70ef8e716cef818f))
+
 ### [0.4.423](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.422...v0.4.423) (2026-12-29)
 
 
