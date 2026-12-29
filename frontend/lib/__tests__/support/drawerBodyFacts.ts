@@ -29,6 +29,8 @@ export interface DrawerBodyFacts {
     sectionCount: number
     /** <Section.Header>: un catálogo puede estructurarse solo con encabezados. */
     sectionHeaderCount: number
+    /** `<WorkbenchPane>` en el archivo o como raíz de un componente hijo (ADR-0264). */
+    usesWorkbenchPanes: boolean
     hasStatRow: boolean
     hasContextProp: boolean
     hasSectionsProp: boolean
@@ -230,11 +232,12 @@ export function parseDrawerBody(source: string, resolve?: ImportResolver): Drawe
     const sf = parseTsx(source)
     const facts: DrawerBodyFacts = {
         archetype: null, frameTags: [], escapeProps: [], handMade: [], usesTabs: false, tabsUnresolved: false, frameCount: 0, archetypeDynamic: false, tabCount: null, formTabCount: null,
-        hasFormProp: false, sectionCount: 0, sectionHeaderCount: 0, formTabsWithoutForceMount: null, hasStatRow: false, hasContextProp: false, hasSectionsProp: false,
+        hasFormProp: false, sectionCount: 0, sectionHeaderCount: 0, usesWorkbenchPanes: false, formTabsWithoutForceMount: null, hasStatRow: false, hasContextProp: false, hasSectionsProp: false,
         hasStatusProp: false, usesDocumentSheet: false, usesCollection: false, usesMetricStrip: false,
         noPaddingUses: [], rootPadding: [],
     }
     const frameTags = new Set<string>()
+    const tags = new Set<string>()
     const roots: JsxOpening[] = []
     const tabCounts: number[] = []
     const formCounts: number[] = []
@@ -247,6 +250,7 @@ export function parseDrawerBody(source: string, resolve?: ImportResolver): Drawe
         const opening = openingOf(node)
         if (!opening) return
         const tag = tagText(opening)
+        tags.add(tag)
         if (FRAME_TAGS.has(tag)) frameTags.add(tag)
         if (HAND_MADE_TAGS.has(tag)) facts.handMade.push({ value: tag, line: lineOf(sf, opening) })
         if (attrOf(opening, "noPadding")) facts.noPaddingUses.push({ value: "noPadding", line: lineOf(sf, opening) })
@@ -306,6 +310,7 @@ export function parseDrawerBody(source: string, resolve?: ImportResolver): Drawe
     })
 
     facts.frameTags = [...frameTags]
+    facts.usesWorkbenchPanes = [...tags].some((tag) => tag === "WorkbenchPane" || childRoots(tag, sf, resolve, 1).some((r) => tagText(r) === "WorkbenchPane"))
     facts.tabCount = tabCounts.length ? Math.max(...tabCounts) : null
     facts.formTabCount = formCounts.length ? Math.max(...formCounts) : null
     facts.formTabsWithoutForceMount = noForceMount.length ? Math.max(...noForceMount) : null

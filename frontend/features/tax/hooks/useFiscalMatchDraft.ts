@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react'
 import type { CandidateMovement, FiscalMatchChange, FiscalMatchDetail, FiscalMatchPart, FiscalMatchSearchItem, FiscalMatchWarning } from '../types/fiscalMatch'
+import { outcomeOf } from './fiscalMatchOutcome'
 import {
     applyError,
     applyPayment,
@@ -113,9 +114,11 @@ export function useFiscalMatchDraft(group: FiscalMatchDetail | undefined) {
         [entries, group],
     )
     const summary = useMemo(() => summarize(entries, group), [entries, group])
+    /** Cómo quedaría el grupo al guardar (sin cambios, como está). */
+    const outcome = useMemo(() => (group ? outcomeOf(entries, group) : null), [entries, group])
 
     return {
-        pending, isDirty: entries.length > 0, needsPayment, consequences, summary,
+        pending, isDirty: entries.length > 0, needsPayment, consequences, summary, outcome,
         select, unselect, remove, setPayment, discard, stateOf, errorOf, paymentOf, paymentOptionsOf, isMissingPayment, warningsOf,
         pendingLinks, markError, clearErrors, drop, reconcile,
     }

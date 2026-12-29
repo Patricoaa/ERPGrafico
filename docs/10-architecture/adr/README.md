@@ -322,5 +322,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0261](0261-descuentos-visibles-en-fichas-y-pdf.md) | Las fichas y los PDF de venta muestran los descuentos | Proposed |
 | [0262](0262-bandeja-tarjeta-unica-y-codigo-del-registro.md) | La bandeja solo abre registros y muestra su código; la decisión se toma en lo que abre | Proposed |
 | [0263](0263-selector-de-variantes-siempre-en-lista.md) | El selector de variantes es siempre una lista | Accepted |
+| [0264](0264-ficha-del-cuadre-en-paneles.md) | La ficha del cuadre son paneles con tablas de candidatas y muestra cómo quedaría al guardar | Accepted |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

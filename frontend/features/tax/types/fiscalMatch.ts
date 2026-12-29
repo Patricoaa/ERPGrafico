@@ -90,6 +90,8 @@ export interface FiscalMatchDetail extends Omit<FiscalMatchListItem, 'invoice' |
     invoice: FiscalMatchInvoiceDetail | null
     terminal_sales: FiscalMatchSaleDetail[]
     rcv_documents: FiscalMatchRcvDetail[]
+    /** Suma de los cobros que deben pasar por TUU (no el total: excluye transferencias); null = ninguno. */
+    tuu_expected_amount: string | null
     counterparty_rut: string
     fiscal_period: string
     rcv_linked_manually: boolean

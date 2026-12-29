@@ -8,6 +8,8 @@ author: backend-team
 
 # 0141 — Cuadre unificado por grupo
 
+**Enmendado por:** [ADR-0264](0264-ficha-del-cuadre-en-paneles.md) (presentación de D7 y D13, e «Invariante 13»).
+
 **Relacionado:** ADR-0138 (enmienda D4–D6), ADR-0139 (enmienda D1–D3), ADR-0140 (enmienda D4–D5), ADR-0091, ADR-0116, ADR-0118. Specs: `docs/superpowers/specs/2026-11-17-cuadre-unificado-design.md` y `docs/superpowers/specs/2026-11-18-ficha-cuadre-columnas-design.md` (D7, D8 y D13).
 
 ## Contexto
@@ -99,7 +101,7 @@ La búsqueda además marca bloqueante `NO_FREE_PAYMENT` («Sin pago libre compat
 
 **Guardado `POST apply/`.** Cuerpo `{changes: [{op: "link"|"unlink", part, id, movement?, payments?}]}` (1 a 50). Es atómico: primero los `unlink`, luego `link erp`, `link tuu` y `link rcv`; el primer cambio que rompe una regla revierte todo. Un registro que ahora está en otro grupo del que vio la ficha responde `MOVED`. Se re-deriva una sola vez al final y la respuesta es el grupo resultante (puede ser otro id). Los errores usan el sobre estándar del repo (`ERPGraficoError`): `error.code` y `error.details.change_index` (índice del cambio en la lista enviada), con que la UI marca el cambio culpable. Un cambio repetido responde `DUPLICATE_CHANGE`; editar un cuadre excluido, o unir desde o hacia un grupo cuadrado o excluido, `NOT_ALLOWED`. Un cuerpo mal formado (validación del serializer) no es regla del cuadre: sale por la vía DRF del manejador común (`code: "API_ERROR"`, con `status_code`, sin `change_index`).
 
-**Invariante 13.** Las listas de candidatos son una lista de tarjetas propia de la feature (`FiscalMatchCandidateCard`), por especificación: no son una colección de entidad ni una tabla, así que no usan `defineEntity` ni son un escape de entity-view (invariante 13 de `CLAUDE.md`).
+**Invariante 13** (reemplazada por ADR-0264: las candidatas son una tabla de entity-view). Las listas de candidatos son una lista de tarjetas propia de la feature (`FiscalMatchCandidateCard`), por especificación: no son una colección de entidad ni una tabla, así que no usan `defineEntity` ni son un escape de entity-view (invariante 13 de `CLAUDE.md`).
 
 ## Alternativas descartadas
 

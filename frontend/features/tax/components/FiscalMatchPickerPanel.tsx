@@ -148,7 +148,7 @@ export function FiscalMatchPickerPanel({
                                             score: item.score,
                                             warnings: item.warnings,
                                         }}
-                                        state={isSelected ? "selected" : "idle"}
+                                        selected={isSelected}
                                         onToggle={() => handleAssignClick(item)}
                                         readOnly={apply.isPending || !!blockingWarning}
                                     />

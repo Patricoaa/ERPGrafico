@@ -982,7 +982,7 @@ function TableSurface<T extends CollectionRow, Id extends string>({ layout, ...s
     const originals = (isTree ? rows.filter((r) => r.depth === 0) : rows).map((r) => r.original)
     const treeColumn = cols[0]?.id
     const colSpan = cols.length + (isBulk ? 1 : 0) + (hasActions ? 1 : 0)
-    const { rowTone, openable, dnd } = ctx.collection
+    const { rowTone, openable, dnd, picker } = ctx.collection
     // A highlight only means something when it marks exceptions: if every row of a table asks for
     // attention, none stands out and the whole table turns yellow (P2-8), so the tone is dropped.
     const allAttention = !!rowTone && rows.length > 1 && rows.every((r) => rowTone(r.original) === "attention")
@@ -991,7 +991,9 @@ function TableSurface<T extends CollectionRow, Id extends string>({ layout, ...s
         const isFlashing = ctx.flashId === row.id
         const rawTone = rowTone?.(row.original) ?? null
         const tone = allAttention && rawTone === "attention" ? null : rawTone
-        const opens = ctx.canOpen && (openable?.(row.original) ?? true)
+        const picks = isBulk && !!picker
+        const canPick = picks && row.getCanSelect()
+        const opens = !picks && ctx.canOpen && (openable?.(row.original) ?? true)
         const trProps: React.ComponentPropsWithoutRef<"tr"> & DataAttributes = {
             // Grouped and tree rows are not a flat sequence of the total: no row index.
             "aria-rowindex": groups || isTree ? undefined : table.state.pagination.pageIndex * table.state.pagination.pageSize + index + 2,
@@ -1001,13 +1003,17 @@ function TableSurface<T extends CollectionRow, Id extends string>({ layout, ...s
             // The highlight fades out through `transition-colors` when the flash ends.
             className: cn(
                 "group border-b border-border/40 table-row-hover transition-colors duration-700",
-                opens && "cursor-pointer",
+                (opens || canPick) && "cursor-pointer",
+                picks && !canPick && "cursor-not-allowed",
                 isSelected && "bg-primary/5",
                 isFlashing && "bg-primary/10",
                 tone && ROW_TONE[tone],
             ),
             // Mouse enhancement only: the keyboard path is the primary cell button (AX-3).
-            onClick: () => opens && ctx.open(row.original),
+            onClick: () => {
+                if (canPick) row.toggleSelected(!row.getIsSelected())
+                else if (opens) ctx.open(row.original)
+            },
         }
         const drag = dnd?.drag?.(row.original) ?? null
         const drop = dnd?.drop?.(row.original) ?? null
@@ -1017,7 +1023,9 @@ function TableSurface<T extends CollectionRow, Id extends string>({ layout, ...s
                 {isBulk && (
                     <td className={CELL} onClick={(e) => e.stopPropagation()}>
                         <SelectionRing
-                            ariaLabel="Seleccionar fila"
+                            ariaLabel={picker?.label(row.original) ?? "Seleccionar fila"}
+                            role={picker?.single ? "radio" : "checkbox"}
+                            disabled={!row.getCanSelect()}
                             checked={row.getIsSelected()}
                             onCheckedChange={(v: boolean) => row.toggleSelected(v)}
                             size="sm"
@@ -1070,12 +1078,14 @@ function TableSurface<T extends CollectionRow, Id extends string>({ layout, ...s
                         <tr className="border-b">
                             {isBulk && (
                                 <th scope="col" className="w-8 px-(--table-header-px) py-(--table-header-py)">
-                                    <SelectionRing
-                                        ariaLabel="Seleccionar todas las filas visibles"
-                                        checked={table.getIsAllPageRowsSelected() ? true : table.getIsSomePageRowsSelected() ? "indeterminate" : false}
-                                        onCheckedChange={(v: boolean) => table.toggleAllPageRowsSelected(v)}
-                                        size="sm"
-                                    />
+                                    {picker ? <span className="sr-only">Elegir</span> : (
+                                        <SelectionRing
+                                            ariaLabel="Seleccionar todas las filas visibles"
+                                            checked={table.getIsAllPageRowsSelected() ? true : table.getIsSomePageRowsSelected() ? "indeterminate" : false}
+                                            onCheckedChange={(v: boolean) => table.toggleAllPageRowsSelected(v)}
+                                            size="sm"
+                                        />
+                                    )}
                                 </th>
                             )}
                             {cols.map(({ id, def, align, shrink }) => {

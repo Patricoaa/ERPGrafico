@@ -83,7 +83,7 @@ export interface CollectionOptions<Id extends string, T = never> {
      * Controlled row selection (ADR-0159), keyed by row id. The screen owns it: a server page change
      * does not clear it. Without it the selection is internal and cleared on every server page.
      */
-    selection?: CollectionSelection
+    selection?: CollectionSelection<T>
     /**
      * Semantic tint of a row (ADR-0159): `attention` (a suggestion), `muted` (out of the flow),
      * `section` (a heading row that totals its children) and `total` (a closing total row) for reports.
@@ -101,9 +101,23 @@ export interface CollectionOptions<Id extends string, T = never> {
 /** Selected rows keyed by row id. A `false` entry means unselected (TanStack v9 itself only stores `true`). */
 export type CollectionSelectionState = Readonly<Record<string, boolean>>
 
-export interface CollectionSelection {
+export interface CollectionSelection<T = never> {
     state: CollectionSelectionState
     onChange: (next: RowSelectionState) => void
+    /** The rows are candidates to pick, not records to act on in bulk (ADR-0264). Table surface only. */
+    picker?: CollectionPicker<T>
+}
+
+/**
+ * A list to pick from: no select-all, the whole row toggles, and each control is named after its row.
+ * It replaces opening the row, so the `Root` takes no `onOpen`.
+ */
+export interface CollectionPicker<T> {
+    /** Accessible name of the row's control; say here why a disabled row cannot be picked. */
+    label(row: T): string
+    /** One choice at most: radio semantics, picking a row releases the previous one. */
+    single?: boolean
+    disabled?(row: T): boolean
 }
 
 /**
@@ -202,6 +216,7 @@ export interface EntityCollection<T extends CollectionRow, F extends FieldMap<T>
     rowTone: ((row: T) => RowTone | null) | null
     openable: ((row: T) => boolean) | null
     dnd: CollectionDnd<T> | null
+    picker: CollectionPicker<T> | null
 }
 
 function toSpec<Id extends string>(state: SortingState): SortSpec<Id> | null {
@@ -307,6 +322,7 @@ export function useEntityCollection<T extends CollectionRow, F extends FieldMap<
         [rows, internalSelection],
     )
     const controlledSelection = options.selection
+    const picker = controlledSelection?.picker ?? null
     const controlledState = controlledSelection?.state
     const controlledRowSelection = React.useMemo(() => (controlledState ? toRowSelection(controlledState) : null), [controlledState])
     const rowSelection = controlledRowSelection ?? internalSelection
@@ -380,7 +396,8 @@ export function useEntityCollection<T extends CollectionRow, F extends FieldMap<
         manualExpanding: !tree,
         autoResetPageIndex: false,
         rowCount: isServer ? source.rowCount : undefined,
-        enableRowSelection: true,
+        enableRowSelection: picker?.disabled ? (row) => !picker.disabled?.(row.original) : true,
+        enableMultiRowSelection: !picker?.single,
         // Ticking a parent selects that row only, never its whole subtree.
         enableSubRowSelection: false,
     })
@@ -444,5 +461,6 @@ export function useEntityCollection<T extends CollectionRow, F extends FieldMap<
         rowTone: options.rowTone ?? null,
         openable: options.openable ?? null,
         dnd: options.dnd ?? null,
+        picker,
     }
 }

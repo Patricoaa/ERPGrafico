@@ -3,6 +3,7 @@
 import { Search } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import type { FiscalMatchSearchOrdering } from "../types/fiscalMatch"
 
 export interface FiscalMatchSearchToolbarProps {
@@ -14,6 +15,8 @@ export interface FiscalMatchSearchToolbarProps {
     className?: string
     disabled?: boolean
     ariaLabel?: string
+    /** Una fila para un panel angosto: el orden pasa a un selector. */
+    compact?: boolean
 }
 
 export function FiscalMatchSearchToolbar({
@@ -25,7 +28,30 @@ export function FiscalMatchSearchToolbar({
     className,
     disabled = false,
     ariaLabel,
+    compact = false,
 }: FiscalMatchSearchToolbarProps) {
+    if (compact) {
+        return (
+            <div data-density="compact" className={`flex items-center gap-2 ${className ?? ""}`}>
+                <Input
+                    type="search"
+                    aria-label={ariaLabel || placeholder}
+                    placeholder={placeholder}
+                    value={search}
+                    onChange={(e) => onSearchChange(e.target.value)}
+                    disabled={disabled}
+                    className="h-control-sm min-w-0 flex-1 text-xs"
+                />
+                <Select value={ordering} onValueChange={(v) => onOrderingChange(v === "recent" ? "recent" : "score")} disabled={disabled}>
+                    <SelectTrigger size="sm" aria-label="Ordenar candidatos" className="shrink-0 text-xs"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="score">Coincidencia</SelectItem>
+                        <SelectItem value="recent">Más recientes</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+        )
+    }
     return (
         <div className={`flex flex-col sm:flex-row gap-2 items-center justify-between ${className ?? ""}`}>
             <div className="relative w-full sm:w-72">

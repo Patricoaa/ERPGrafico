@@ -1236,7 +1236,7 @@ Lectura exige `tax.view_taxperiod`; toda acción, `tax.change_taxperiod`. Cada g
 ```
 GET    /api/tax/fiscal-matches/                          lista paginada (filtros: direction, status repetible o con comas, incluye `ATTENTION`)
 GET    /api/tax/fiscal-matches/counts/                   conteos por estado con los mismos filtros, más `last_run_at` y `start_date` (`fiscal_match_start_date` o null)
-GET    /api/tax/fiscal-matches/{id}/                     ficha del grupo
+GET    /api/tax/fiscal-matches/{id}/                     ficha del grupo; incluye `tuu_expected_amount` (cobros del documento que deben pasar por TUU; null = ninguno)
 GET    /api/tax/fiscal-matches/{id}/search/              candidatos con puntaje para una columna de la ficha (`part`, `q`, `ordering`)
 POST   /api/tax/fiscal-matches/{id}/apply/               guarda de una vez los cambios de la ficha, todo o nada (Idempotency-Key)
 POST   /api/tax/fiscal-matches/{id}/release/             devuelve un huérfano al cruce automático (Idempotency-Key)

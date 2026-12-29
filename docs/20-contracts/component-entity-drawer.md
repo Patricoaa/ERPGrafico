@@ -43,7 +43,7 @@ Fuera de alcance: wizards ([ADR-0143](../10-architecture/adr/0143-wizard-de-nota
 
 | Arquetipo | Lado · ancho | Cuerpo | Riel | Pie | Editable |
 |---|---|---|---|---|---|
-| `catalog` | izquierda · `formDrawerWidth(size ?? "simple")` | `Section` + campos | sí | sí | según política |
+| `catalog` | izquierda · `formDrawerWidth(size ?? "simple")` | `Section` + campos, o paneles `WorkbenchPane` (ADR-0264) | sí | sí | según política |
 | `master` | izquierda · `master` | `EntityDrawer.Tabs`: `summaryTab` · temas · `relationsTab` | sí | sí | según política |
 | `document` | izquierda · `master` | `DocumentSheet` | sí | barra de acciones | sin cambios (ADR-0083) |
 | `record` | izquierda · `size ?? "complex"` | `Section.Row variant="stat"` + `relationsTab` | sí | no | nunca |
@@ -93,7 +93,7 @@ El marco siempre pide el detalle. En `entity-drawers.tsx`, `RecordDrawer refetch
   recordPending={pending}
   open={open} onOpenChange={onOpenChange}
   size="simple"                       // FormComplexity; catalog/record
-  status={{ value: "ACTIVE" }}
+  status={{ value: "ACTIVE" }}        // + label? e intent? si StatusBadge no conoce el valor
   actions={actions} primaryAction={next} output={output}
   form={{ id: "warehouse-form", pending, fields: ["name", "code", "address"] }}
 >
@@ -149,6 +149,7 @@ Estado de la migración: ADR-0170 §Consecuencias.
 ## Formularios de operación y ledgers (ADR-0170, cierre)
 
 - **Formulario de operación** (traspaso, pago, desembolso, registro de crédito, nueva liquidación): `archetype="catalog"` **sin `record`** (creación), con el `label` del registro al que pertenece la operación y `identityOptions` para el nombre de la operación («Traspaso entre Cuentas», «Desembolsar Crédito»). El pie lo pone el marco (`form={{ id, pending, submitLabel, disabled }}`) y no hay modo vista ni aviso de bloqueo, porque no hay registro. El resumen o cálculo en vivo va dentro del cuerpo.
+- **Mesa** (ficha del cuadre, ADR-0264): `archetype="catalog"` `size="master"`; el cuerpo es una rejilla de `WorkbenchPane` que llena el alto y cada panel se desplaza solo. Los cambios quedan en un borrador que guarda el pie, con los totales en `form.footerStart`.
 - **Ledger** (cuenta corriente de crédito, pagos de remuneraciones): `archetype="ledger"` con `record={{ id }}` del registro consultado; las acciones (PDF, imprimir, registrar pago) van en el ⋮ y se abre desde abajo (75vh). El libro mayor no usa este arquetipo: es una pestaña de la ficha de cuenta, que se abre ahí con la vista `ledger[:desde:hasta]` (ADR-0259).
 - **Fuera del marco** (lista cerrada y justificada en `lib/__tests__/drawer-frame.ratchet.test.ts`): wizards, subformularios del checkout y auxiliares que no son registros. Un archivo nuevo que monte `<Drawer>` a mano falla esa prueba.
 - La prueba `entity-drawers.frame.contract.test.ts` exige que cada entrada clasificada **renderice** el marco (no basta con nombrarlo).
@@ -162,7 +163,7 @@ Estado de la migración: ADR-0170 §Consecuencias.
 | `escape-prop` | `EntityDrawer` no recibe `className`, `headerActions`, `footer` ni `contentClassName`, y las pestañas no llevan `className` |
 | `hand-made-layout` | el cuerpo no monta `DrawerLayout` ni `fieldset` propios |
 | `body-padding` / `no-padding-prop` | la raíz del cuerpo no añade padding; no existe `noPadding` |
-| `catalog-*` | sin pestañas, con `Section` o `Section.Header`, y `form` |
+| `catalog-*` | sin pestañas, con `Section`, `Section.Header` o paneles `WorkbenchPane`, y `form` |
 | `master-*` | `EntityDrawer.Tabs` con al menos 2 pestañas; con `form`, al menos una pestaña `form: true` y `forceMount: true` |
 | `record-*` | al menos 2 `Section` con una fila `variant="stat"`; sin `form` |
 | `document-*` | `DocumentSheet` con `context`, sección o colección y `status`; sin `form`; si el registro lo genera el sistema (`origin: "system"` en `drawerClassification.ts`) debe ser `record` |
