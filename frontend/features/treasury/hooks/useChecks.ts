@@ -6,6 +6,7 @@ import type { CheckCreatePayload, CheckDepositPayload } from '../checks/types'
 import { invalidateCrossFeature } from '@/lib/invalidation'
 import { useRealtime } from '@/features/realtime'
 import { staleTime } from '@/lib/query-config'
+import { BANKS_KEYS, MOVEMENTS_KEYS, TREASURY_ACCOUNTS_KEYS } from './queryKeys'
 
 const CHECKS_KEYS = {
     all: ['checks'] as const,
@@ -61,7 +62,10 @@ export function useCheckMutations() {
     const { markLocalMutation } = useRealtime()
 
     const invalidate = () => {
-        invalidateCrossFeature(queryClient, [CHECKS_KEYS.all])
+        // Las transiciones de un cheque mueven dinero: cambian movimientos y saldos.
+        invalidateCrossFeature(queryClient, [
+            CHECKS_KEYS.all, MOVEMENTS_KEYS.all, TREASURY_ACCOUNTS_KEYS.all, BANKS_KEYS.all,
+        ])
     }
 
     const create = useMutation({

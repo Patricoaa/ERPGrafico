@@ -1364,7 +1364,7 @@ class CheckViewSet(EditPolicyMixin, viewsets.ModelViewSet, AuditHistoryMixin):
 
         check = self.get_object()
         try:
-            check = CheckService.clear(check)
+            check = CheckService.clear(check, created_by=request.user)
         except ValidationError as e:
             return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
         return Response(self.get_serializer(check).data)
