@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.440](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.439...v0.4.440) (2026-12-30)
+
+
+### 🚀 Maintenance
+
+* bajar la complejidad registrada del asistente de cobro ([#995](https://github.com/Patricoaa/ERPGrafico/issues/995)) ([d0019f5](https://github.com/Patricoaa/ERPGrafico/commit/d0019f52464b3890483b8dc56349aba613b7f5ba))
+
+
+### ⚙️ Refactors
+
+* **compras:** reunir el estado del asistente de compra y respetar la bodega de la orden ([#995](https://github.com/Patricoaa/ERPGrafico/issues/995)) ([1096f94](https://github.com/Patricoaa/ERPGrafico/commit/1096f944e0bd3dea35d9e988e25ad2565ebae576))
+* **ventas:** reunir el estado del asistente de cobro ([#995](https://github.com/Patricoaa/ERPGrafico/issues/995)) ([105f54b](https://github.com/Patricoaa/ERPGrafico/commit/105f54b25a82736a9350fa828e06751b152989b6))
+
 ### [0.4.439](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.438...v0.4.439) (2026-12-30)
 
 
