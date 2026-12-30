@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.443](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.442...v0.4.443) (2026-12-30)
+
+
+### ⚡ Performance
+
+* **contactos,caja:** fichas sin consultas por fila y barrido del CI ampliado ([ec0ae4e](https://github.com/Patricoaa/ERPGrafico/commit/ec0ae4ef292be76c0bbb5e1bc4f69a02a71581e4))
+
+
+### 💅 Styling
+
+* **contactos:** líneas nuevas dentro de 100 caracteres ([0fb7854](https://github.com/Patricoaa/ERPGrafico/commit/0fb78540e11b98e8bfbb47ea2686d3b42fe0fea3))
+
 ### [0.4.442](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.441...v0.4.442) (2026-12-30)
 
 
