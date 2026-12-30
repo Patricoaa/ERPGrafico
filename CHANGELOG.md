@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.433](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.432...v0.4.433) (2026-12-30)
+
+
+### ⚙️ Refactors
+
+* **frontend:** quitar tipos del POS y pantallas de error repetidos ([#996](https://github.com/Patricoaa/ERPGrafico/issues/996)) ([5e3d24c](https://github.com/Patricoaa/ERPGrafico/commit/5e3d24c62513027b49988a0d7a259dd114f23ae5))
+
 ### [0.4.432](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.431...v0.4.432) (2026-12-30)
 
 ### [0.4.431](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.430...v0.4.431) (2026-12-29)
