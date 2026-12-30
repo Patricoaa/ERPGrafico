@@ -14,8 +14,9 @@ from dataclasses import dataclass, field
 from typing import Any, ClassVar
 
 from django.db import connection as _db_connection
-from django.db import models, transaction
+from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 logger = logging.getLogger(__name__)
 
@@ -334,41 +335,49 @@ class UniversalRegistry:
 
         from core.models import GlobalSearchIndex
 
-        with transaction.atomic():
-            # 1. Get or create index entry
-            ct = ContentType.objects.get_for_model(instance.__class__)
-            idx, _ = GlobalSearchIndex.objects.get_or_create(
-                content_type=ct, object_id=str(instance.pk), defaults={"entity_label": entity.label}
+        ct = ContentType.objects.get_for_model(instance.__class__)
+        entry = {"content_type": ct, "object_id": str(instance.pk)}
+        display = {
+            "title": cls._render(entity.display_template, instance),
+            "subtitle": cls._render(entity.subtitle_template, instance),
+            "extra_info": cls._render(entity.extra_info_template, instance),
+            "icon": entity.icon,
+            "entity_label": entity.label,
+        }
+        # One statement for a row already indexed, the common case: a sale saves its order six
+        # times. The vector is computed in the same UPDATE from the original model fields,
+        # related ones (`__`) included.
+        values = {
+            **display,
+            "last_updated": timezone.now(),
+            **cls._search_vector(entity, instance),
+        }
+        if GlobalSearchIndex.objects.filter(**entry).update(**values):
+            return
+        # An INSERT cannot read the model's columns: the vector goes in a second statement.
+        row = GlobalSearchIndex.objects.create(**entry, **display)
+        if "search_vector" in values:
+            GlobalSearchIndex.objects.filter(pk=row.pk).update(**values)
+
+    @staticmethod
+    def _search_vector(entity: SearchableEntity, instance: models.Model) -> dict:
+        """``{"search_vector": <subquery>}``, or nothing: the title still serves `icontains`."""
+        from django.db import connection as db_conn
+
+        if not entity.search_fields or db_conn.vendor != "postgresql":
+            return {}
+        from django.contrib.postgres.search import SearchVector
+
+        try:
+            computed = (
+                instance.__class__.objects.filter(pk=instance.pk)
+                .annotate(computed_vector=SearchVector(*entity.search_fields, config="spanish"))
+                .values("computed_vector")[:1]
             )
-
-            # 2. Update display fields
-            idx.title = cls._render(entity.display_template, instance)
-            idx.subtitle = cls._render(entity.subtitle_template, instance)
-            idx.extra_info = cls._render(entity.extra_info_template, instance)
-            idx.icon = entity.icon
-            idx.entity_label = entity.label
-            idx.save()
-
-            # 3. Update search vector (calculated from original model fields)
-            # We now include ALL search fields, including related ones (__)
-            from django.db import connection as db_conn
-
-            fts_fields = entity.search_fields
-            if fts_fields and db_conn.vendor == "postgresql":
-                from django.contrib.postgres.search import SearchVector
-
-                try:
-                    instance_with_vector = instance.__class__.objects.annotate(
-                        computed_vector=SearchVector(*fts_fields, config="spanish")
-                    ).get(pk=instance.pk)
-
-                    idx.search_vector = instance_with_vector.computed_vector
-                    idx.save()
-                except Exception:
-                    # Sin savepoint propio: sumaría 2 consultas por fila indexada (G43). Un error de
-                    # base aquí deja abortada la transacción que envuelva, como antes de #707.
-                    # title/subtitle siguen sirviendo para la búsqueda icontains
-                    logger.warning("Sin vector de búsqueda para %s", instance.pk, exc_info=True)
+        except Exception:
+            logger.warning("Sin vector de búsqueda para %s", instance.pk, exc_info=True)
+            return {}
+        return {"search_vector": models.Subquery(computed)}
 
     @classmethod
     def remove_from_index(cls, instance: models.Model) -> None:

@@ -128,9 +128,12 @@ export const posApi = {
         ),
 
     // ── Inventory ──
-    /** Stock del carrito completo: el servidor es la autoridad (ADR-0237, fase 2). */
-    validateCart: (items: CartValidationItem[]) =>
-        api.post<CartValidationResult>('/inventory/products/validate-cart/', { items }).then(r => r.data),
+    /**
+     * Stock del carrito completo y precio de las líneas con `with_price`: el servidor es la autoridad
+     * (ADR-0237, fase 2; ADR-0274). `draftId` es el borrador de este carrito: no se reserva contra sí mismo.
+     */
+    validateCart: (items: CartValidationItem[], draftId: number | null) =>
+        api.post<CartValidationResult>('/inventory/products/validate-cart/', { items, draft_id: draftId }).then(r => r.data),
     getProductName: (productId: number) =>
         api.get<PosProductDetail>(`/inventory/products/${productId}/`).then(r => r.data.name),
 }

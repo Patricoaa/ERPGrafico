@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Prefetch, prefetch_related_objects
 from django.utils import timezone
 
 from accounting.glosa_builder import GlosaBuilder, Roles
@@ -48,9 +49,12 @@ class SalesService:
 
         order = SaleOrder.objects.create(**validated_data, payment_method_ref=pm_ref)
 
+        pricing_inputs = SalesService._pricing_inputs(lines_data)
         for line_data in lines_data:
             SaleLine.objects.create(
-                order=order, **line_data, **SalesService._price_provenance(line_data)
+                order=order,
+                **line_data,
+                **SalesService._price_provenance(line_data, pricing_inputs),
             )
 
         order.recalculate_totals()
@@ -59,20 +63,34 @@ class SalesService:
         return order
 
     @staticmethod
-    def _price_provenance(line_data: dict) -> dict:
+    def _pricing_inputs(lines_data: list[dict]) -> dict | None:
+        """Prices of every line in one read; `None` if it fails: each line then reads its own."""
+        from inventory.pricing_inputs import load_pricing_inputs
+
+        products = [line["product"] for line in lines_data if line.get("product")]
+        if not products:
+            return None
+        try:
+            return load_pricing_inputs(products, timezone.localdate())
+        except Exception:
+            logger.exception("No se pudieron cargar los precios del pedido")
+            return None
+
+    @staticmethod
+    def _price_provenance(line_data: dict, pricing_inputs: dict | None = None) -> dict:
         """Provenance fields (rule, list price, source) for a line about to be created.
 
         Analytics metadata must never block a sale: any failure resolving it is logged and the
         line is created with null provenance.
         """
         try:
-            return SalesService._resolve_price_provenance(line_data)
+            return SalesService._resolve_price_provenance(line_data, pricing_inputs)
         except Exception:
             logger.exception("No se pudo resolver la procedencia del precio de la línea")
             return {}
 
     @staticmethod
-    def _resolve_price_provenance(line_data: dict) -> dict:
+    def _resolve_price_provenance(line_data: dict, pricing_inputs: dict | None = None) -> dict:
         """The price the client sent is compared with the one the backend resolves from the
         same pricing logic: a match records the rule/source, a mismatch is a MANUAL price
         ("different from what the backend resolves at creation", not necessarily user-edited).
@@ -86,7 +104,10 @@ class SalesService:
             return {}
 
         resolution = PricingService.resolve_product_price(
-            product, Decimal(str(line_data.get("quantity", 1))), uom=line_data.get("uom")
+            product,
+            Decimal(str(line_data.get("quantity", 1))),
+            uom=line_data.get("uom"),
+            inputs=pricing_inputs,
         )
         if resolution.source == SaleLine.PriceSource.OPEN:
             return {
@@ -341,7 +362,8 @@ class SalesService:
         # VALIDATION: Prevent dispatch of products based on stock/production status
         quantities = {}  # line id -> what goes out now
         short_lines = []
-        for sale_line in order.lines.all():
+        lines = SalesService._lines_to_dispatch(order)
+        for sale_line in lines:
             if sale_line.quantity_pending > 0:
                 product = sale_line.product
                 if not product:
@@ -385,7 +407,7 @@ class SalesService:
 
         pending = [
             (line, quantities.get(line.pk, line.quantity_pending))
-            for line in order.lines.all()
+            for line in lines
             if line.quantity_pending > 0
         ]
         if short_lines and not any(quantity > 0 for _, quantity in pending):
@@ -661,6 +683,36 @@ class SalesService:
         )
 
     @staticmethod
+    def _lines_to_dispatch(order: SaleOrder) -> list[SaleLine]:
+        """The order's lines with product, units and reserved stock read once for all of them."""
+        from inventory.services import ProductService
+
+        lines = list(order.lines.select_related("uom", "product__uom", "product__category"))
+        ProductService.bulk_annotate_reserved_qty(
+            [
+                line.product
+                for line in lines
+                if line.product_id and line.product.strategy.tracks_inventory
+            ]
+        )
+        return lines
+
+    @staticmethod
+    def _delivery_lines(delivery: SaleDelivery):
+        """The delivery's lines with what their conversions and costs read. Always a fresh read."""
+        return delivery.lines.select_related(
+            "uom", "product__uom", "product__category", "sale_line__uom"
+        )
+
+    @staticmethod
+    def _preload_delivery_lines(delivery: SaleDelivery) -> None:
+        """Leaves in ``delivery.lines`` a fresh read with units and accounts."""
+        accounts = ("product__category__asset_account", "product__category__expense_account")
+        getattr(delivery, "_prefetched_objects_cache", {}).pop("lines", None)
+        lines = SaleDeliveryLine.objects.select_related("uom", "product__uom", *accounts)
+        prefetch_related_objects([delivery], Prefetch("lines", queryset=lines))
+
+    @staticmethod
     def _create_delivery_line(delivery, sale_line, quantity, warehouse, uom=None):
         """Helper to create a delivery line"""
         product = sale_line.product
@@ -698,7 +750,7 @@ class SalesService:
     def _quantity_by_sale_line(delivery: SaleDelivery) -> dict[int, Decimal]:
         """Lo que sale en este despacho por línea del pedido, en la unidad de esa línea."""
         totals: dict[int, Decimal] = {}
-        for line in delivery.lines.all():
+        for line in SalesService._delivery_lines(delivery):
             totals[line.sale_line_id] = (
                 totals.get(line.sale_line_id, Decimal("0")) + line.quantity_in_order_unit
             )
@@ -748,7 +800,7 @@ class SalesService:
         # preventing duplicate stock movements.
         from production.services import WorkOrderService
 
-        for line in delivery.lines.all():
+        for line in SalesService._delivery_lines(delivery):
             product = line.product
 
             # Workshop lines got their OT at confirmation; quick lines get it now (ADR-0204).
@@ -780,7 +832,7 @@ class SalesService:
 
         move_description = f"Despacho {delivery.display_id}"
 
-        for line in delivery.lines.all():
+        for line in SalesService._delivery_lines(delivery):
             product = line.product
 
             # PATH A: Product tracks inventory directly.
@@ -793,7 +845,6 @@ class SalesService:
 
                 # Ensure unit_cost is the product's current cost
                 line.unit_cost = product.cost_price
-                line.save()
 
                 move = StockService.create_move(
                     product=product,
@@ -808,7 +859,7 @@ class SalesService:
                 created_moves.append(move)
                 # GAP-02: la línea de despacho queda ligada a su StockMove
                 line.stock_move = move
-                line.save(update_fields=["stock_move"])
+                line.save()
 
             # PATH B: Product DOES NOT track inventory (Service or Non-tracked Manufactured)
             else:
@@ -874,14 +925,19 @@ class SalesService:
 
         # GAP-01: registrar el cumplimiento de TODAS las líneas del despacho
         delivered_by_sale_line = SalesService._quantity_by_sale_line(delivery)
-        for sale_line in SaleLine.objects.filter(pk__in=delivered_by_sale_line):
+        for sale_line in SaleLine.objects.filter(pk__in=delivered_by_sale_line).select_related(
+            "uom", "product__uom"
+        ):
             sale_line.quantity_delivered += delivered_by_sale_line[sale_line.pk]
             sale_line.save()
 
         # 3. Accounting Entry via Mapper (using total_cost for COGS)
         # Recalculate totals after updating line costs
+        SalesService._preload_delivery_lines(delivery)
         delivery.total_cost = sum(line.total_cost for line in delivery.lines.all())
         delivery.recalculate_totals()
+        # Read again: the totals recalculate each line in memory, and the entry uses the saved cost.
+        SalesService._preload_delivery_lines(delivery)
 
         from accounting.models import AccountingSettings
 
@@ -913,6 +969,8 @@ class SalesService:
                     move.journal_entry = entry
                     move._allow_update = True
                     move.save()
+
+        delivery._prefetched_objects_cache.pop("lines", None)
 
         # 4. Confirm delivery
         delivery.status = SaleDelivery.Status.CONFIRMED

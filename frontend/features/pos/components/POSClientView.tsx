@@ -188,7 +188,7 @@ export function POSClientView() {
     const { forget: forgetOperatorPass, release: releaseOperatorPass, ensureOperator, isMultiUser, activePass } = useOperatorGate()
     // En caja multiusuario el menú refleja a quien opera ahora; sin operador, a la cuenta del dispositivo.
     const menuUsername = (isMultiUser && activePass?.operator.username) || user?.username || 'Usuario'
-    const { saveDraft, loadDraft, deleteDraft, isSaving, lastSaved, saveState, fetchDrafts, releaseCurrentLock } = useDrafts({
+    const { saveDraft, loadDraft, deleteDraft, isSaving, saveState, fetchDrafts, releaseCurrentLock } = useDrafts({
         browserSessionKey,
         acquireLock,
         releaseLock,
@@ -205,13 +205,11 @@ export function POSClientView() {
         contentRef: posContentRef,
         documentTitle: 'Ticket de Venta',
     })
-    const { filteredProducts, categories, searchTerm, setSearchTerm, selectedCategoryId, setSelectedCategoryId, refreshProducts, toggleFavorite } = useProducts()
+    const { filteredProducts, categories, searchTerm, setSearchTerm, selectedCategoryId, setSelectedCategoryId, loadMoreProducts, refreshProducts, toggleFavorite } = useProducts()
 
     const [completedSaleData, setCompletedSaleData] = useState<(TransactionData & Pick<CheckoutResponse, 'documents'>) | null>(null)
     /** Vuelto de la última venta en efectivo; se muestra en el mensaje final. */
     const [completedChange, setCompletedChange] = useState(0)
-
-    useEffect(() => { if (lastSaved) refreshProducts(true) }, [lastSaved, refreshProducts])
 
     const sessionControlRef = useRef<SessionControlHandle>(null)
     const scannerFeedbackRef = useRef<ScannerFeedbackHandle>(null)
@@ -317,6 +315,7 @@ export function POSClientView() {
         discount: totalDiscountAmount,
         wizardState,
         loading: loading || saleUnconfirmed,
+        updating: isUpdating,
         save: () => saveDraft(undefined, true),
     })
 
@@ -490,6 +489,7 @@ export function POSClientView() {
             setCurrentDraftId(null)
             setWizardState(null)
             clearCart()
+            void refreshProducts(true)
             await fetchDrafts()
             forceSync()
             setPosMode('SHOPPING')
@@ -516,6 +516,7 @@ export function POSClientView() {
         forgetOperatorPass() // el cobro ya consumió el pase en el backend
         await releaseCurrentLock()
         setCurrentDraftId(null); setWizardState(null); clearCart()
+        void refreshProducts(true) // la venta movió el stock
         await fetchDrafts(); invalidateCrossFeature(queryClient, [['sales']])
         forceSync()
         setPosMode('SHOPPING')
@@ -528,6 +529,7 @@ export function POSClientView() {
         if (currentDraftId) await deleteDraft(currentDraftId)
         else await releaseCurrentLock()
         setCurrentDraftId(null); setWizardState(null); clearCart()
+        void refreshProducts(true) // lo que reservaba el borrador vuelve a estar disponible
         await fetchDrafts()
         forceSync()
         setPosMode('SHOPPING')
@@ -543,6 +545,7 @@ export function POSClientView() {
         setCurrentDraftId(null)
         setWizardState(null)
         clearCart()
+        void refreshProducts(true) // el borrador liberado reserva stock para los demás carritos
         await fetchDrafts()
         forceSync()
         setPosMode('SHOPPING')
@@ -568,13 +571,13 @@ export function POSClientView() {
 
     const quickSaleEligibility = Validation.canQuickSale(items, selectedCustomerId, stockLimits)
 
-    if (loading) return <POSLayoutSkeleton />
-
-    // SessionControl sits outside both branches so it stays mounted across open ↔ closed:
-    // it resolves the current session and shows the Z report over the opening screen.
+    // SessionControl resolves the current session and shows the Z report over the opening screen. Its key
+    // keeps it mounted across the three branches: it asks for the session while the products load.
     const sessionControl = (
-        <SessionControl ref={sessionControlRef} onSessionChange={setCurrentSession} session={currentSession} hideSessionInfo />
+        <SessionControl key="session-control" ref={sessionControlRef} onSessionChange={setCurrentSession} session={currentSession} hideSessionInfo />
     )
+
+    if (loading) return <><POSLayoutSkeleton />{sessionControl}</>
 
     if (currentSession === null) {
         return (
@@ -704,7 +707,7 @@ export function POSClientView() {
                                         />
                                     )}
                                 </div>
-                                <div className="flex-1 min-h-0 overflow-hidden"><ProductGrid products={filteredProducts} categories={categories} limits={stockLimits} isProductDisabled={(p) => isPOSProductDisabled(p as unknown as Product)} onProductClick={(p) => handleProductClick(p as unknown as Product)} onToggleFavorite={toggleFavorite} /></div>
+                                <div className="flex-1 min-h-0 overflow-hidden"><ProductGrid products={filteredProducts} categories={categories} limits={stockLimits} isProductDisabled={(p) => isPOSProductDisabled(p as unknown as Product)} onProductClick={(p) => handleProductClick(p as unknown as Product)} onToggleFavorite={toggleFavorite} onEndReached={loadMoreProducts} /></div>
                             </div>
                         </div>
                     ) : (

@@ -3,9 +3,9 @@ import { act, renderHook } from "@testing-library/react"
 import { useCart } from "../useCart"
 import type { CartItem, CartValidationItem, CartValidationResult, Product } from "../../types"
 
-const { addItem, validateCart, toastError, showApiError } = vi.hoisted(() => ({
-    addItem: vi.fn(),
-    validateCart: vi.fn<(items: CartValidationItem[]) => Promise<CartValidationResult>>(),
+const { state, validateCart, toastError, showApiError } = vi.hoisted(() => ({
+    state: { items: [] as CartItem[] },
+    validateCart: vi.fn<(items: CartValidationItem[], draftId: number | null) => Promise<CartValidationResult>>(),
     toastError: vi.fn(),
     showApiError: vi.fn(),
 }))
@@ -13,8 +13,10 @@ const item = { id: 7, cartItemId: "a", qty: 2, uom: 1, name: "Tarjeta" } as unkn
 
 vi.mock("../../contexts/POSProvider", () => ({
     usePOS: () => ({
-        items: [item], getItems: () => [item], addItem, updateItem: vi.fn(), removeItem: vi.fn(), clearCart: vi.fn(), totals: {}, products: [],
+        items: state.items, getItems: () => state.items, updateItem: vi.fn(), clearCart: vi.fn(), totals: {}, products: [],
         uoms: [], bomCache: {}, componentCache: {}, updateBomCache: vi.fn(), updateComponentCache: vi.fn(), currentDraftId: 1,
+        addItem: (line: CartItem) => { state.items = [...state.items, line] },
+        removeItem: (id: string) => { state.items = state.items.filter(i => i.cartItemId !== id) },
     }),
 }))
 vi.mock("../../operator", () => ({ useOperatorGate: () => ({ ensureOperator: () => Promise.resolve(true) }) }))
@@ -28,13 +30,13 @@ const REASON = "«Tarjeta» no está disponible para venta."
 const OFF: CartValidationResult = { ...OK, valid: false, unsellable: [{ product_id: 7, reason: REASON }] }
 
 describe("useCart · productos que no se venden (#851)", () => {
-    beforeEach(() => { vi.clearAllMocks() })
+    beforeEach(() => { vi.clearAllMocks(); state.items = [item] })
 
-    it("no agrega un producto apagado y dice por qué", async () => {
+    it("quita un producto apagado y dice por qué", async () => {
         validateCart.mockResolvedValue(OFF)
         const { result } = renderHook(() => useCart())
         await act(async () => { await result.current.addProductToCart({ id: 8, name: "Otra", uom: 1 } as Product) })
-        expect(addItem).not.toHaveBeenCalled()
+        expect(state.items).toEqual([item])
         expect(toastError).toHaveBeenCalledWith(REASON)
     })
 

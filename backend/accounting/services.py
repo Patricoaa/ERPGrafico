@@ -1332,7 +1332,7 @@ class AccountingMapper:
 
         revenue_gross_grouping = {}  # Account -> Gross Amount
         # ADR-0081: la factura se contabiliza por sus propias líneas (legacy: líneas de la orden)
-        invoice_lines = list(invoice.lines.select_related("product"))
+        invoice_lines = list(invoice.lines.select_related("product__category__income_account"))
         for line in invoice_lines or order.lines.all():
             if line.product is None:
                 rev_acc = settings.default_revenue_account

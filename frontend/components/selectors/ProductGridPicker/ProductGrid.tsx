@@ -34,6 +34,8 @@ export interface ProductGridProps {
     priceLabel?: string
     /** IDs of selected products (in cart, calculator, etc). Shows the CMYK ribbon + check on each. */
     selectedProductIds?: Set<number>
+    /** The last loaded product came into view: load more, if there are more. */
+    onEndReached?: () => void
 }
 
 const NEVER_DISABLED = () => false
@@ -48,7 +50,8 @@ function ProductGridComponent({
     onToggleFavorite,
     priceRenderer,
     priceLabel,
-    selectedProductIds
+    selectedProductIds,
+    onEndReached
 }: ProductGridProps) {
     const { isTouchPOS, isSmallScreen } = useDeviceContext()
     const categoryIndex = useMemo(() => {
@@ -87,6 +90,7 @@ function ProductGridComponent({
             listClassName={cn("grid gap-3 pb-2", gridCols)}
             style={{ height: '100%' }}
             overscan={400}
+            endReached={onEndReached}
             itemContent={(index) => {
                 const product = products[index]
                 const categoryObject = typeof product.category === 'object' && product.category !== null ? product.category : undefined
@@ -132,6 +136,7 @@ export const ProductGrid = memo(ProductGridComponent, (prevProps, nextProps) => 
         prevProps.isProductDisabled === nextProps.isProductDisabled &&
         prevProps.priceRenderer === nextProps.priceRenderer &&
         prevProps.priceLabel === nextProps.priceLabel &&
-        prevProps.selectedProductIds === nextProps.selectedProductIds
+        prevProps.selectedProductIds === nextProps.selectedProductIds &&
+        prevProps.onEndReached === nextProps.onEndReached
     )
 })

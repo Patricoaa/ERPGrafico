@@ -58,6 +58,13 @@ describe("Cart", () => {
         expect(props.onItemQuantityChange).toHaveBeenCalledWith("b", 4)
     })
 
+    it("con cambios sin confirmar no se puede cobrar ni continuar en otro equipo", () => {
+        render(<Cart {...base()} updating />)
+        for (const name of [/Venta rápida/, /Configurar pedido/, /Continuar en otro equipo/]) {
+            expect((button(name) as HTMLButtonElement).disabled).toBe(true)
+        }
+    })
+
     it("una línea sin precio abierto pide el precio en la línea", () => {
         const props = { ...base(), items: [line({ price_mode: "OPEN", unit_price_net: 0, unit_price_gross: 0, total_gross: 0 })] }
         render(<Cart {...props} />)

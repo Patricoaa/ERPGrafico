@@ -14,7 +14,9 @@ el faltante se informe contra él. Los ítems se procesan en el orden del carrit
 from collections import defaultdict
 from decimal import Decimal
 
+from django.core.exceptions import ValidationError
 from django.db.models import Prefetch, Sum
+from django.utils import timezone
 
 from .sellable import unsellable_reason
 
@@ -49,7 +51,7 @@ def _parse_items(items):
     return parsed
 
 
-def _load(parsed):
+def _load(parsed, draft_id=None):
     """Productos del carrito con LdM vigente, componentes y equivalentes; stock neto anotado."""
     from inventory.models import Product, Stock, UoM
     from inventory.services import ProductService
@@ -90,7 +92,7 @@ def _load(parsed):
                 for sub in line.substitutes.all():
                     stocked[sub.component_id] = sub.component
     if stocked:
-        ProductService.bulk_annotate_reserved_qty(list(stocked.values()))
+        ProductService.bulk_annotate_reserved_qty(list(stocked.values()), exclude_draft_id=draft_id)
         totals = {
             row["product_id"]: row["total"]
             for row in Stock.objects.filter(product_id__in=stocked)
@@ -121,18 +123,56 @@ def _candidates(line, stock_of):
     return out
 
 
-def validate_cart(items):
+def _prices(items, products, uoms):
+    """Precio de las líneas que lo piden (`with_price`), con el motor de `effective-sale-price`.
+
+    ``line`` es la posición en ``items``: un fabricable puede repetirse en varias líneas.
+    """
+    from accounting.utils import get_vat_multiplier
+    from inventory.pricing_engine import NoBasePrice
+    from inventory.pricing_inputs import load_pricing_inputs
+    from inventory.services import PricingService
+
+    wanted = [(i, raw) for i, raw in enumerate(items) if raw.get("with_price")]
+    priced = [products[raw["product_id"]] for _, raw in wanted if raw["product_id"] in products]
+    if not priced:
+        return []
+    inputs = load_pricing_inputs(priced, timezone.localdate())
+    vat_multiplier = get_vat_multiplier()
+
+    rows = []
+    for index, raw in wanted:
+        product = products.get(raw["product_id"])
+        if product is None:
+            continue
+        try:
+            resolution = PricingService.resolve_product_price(
+                product, raw["quantity"], uom=uoms.get(raw.get("uom_id")), inputs=inputs
+            )
+        except NoBasePrice:
+            rows.append({"line": index, "error": PricingService.NO_BASE_PRICE_MESSAGE})
+        except ValidationError as error:
+            rows.append({"line": index, "error": " ".join(error.messages)})
+        else:
+            rows.append({"line": index, **PricingService.price_payload(resolution, vat_multiplier)})
+    return rows
+
+
+def validate_cart(items, draft_id=None):
     """Consumo total del carrito y faltantes.
 
     ``items``: ``[{"product_id", "quantity", "uom_id"}]`` en el orden del carrito. Devuelve
-    ``{"valid", "consumption": {product_id: qty}, "shortages": [...], "unsellable": [...]}``.
-    ``unsellable`` son los productos que la venta rechazaría (`inventory.sellable`).
+    ``{"valid", "consumption": {product_id: qty}, "shortages": [...], "unsellable": [...],
+    "prices": [...]}``.
+    ``unsellable`` son los productos que la venta rechazaría (`inventory.sellable`); ``prices``,
+    el precio de las líneas con ``with_price``. ``draft_id`` es el borrador de este mismo carrito:
+    no cuenta como reserva, o el carrito competiría consigo mismo.
     """
     parsed = _parse_items(items)
     if not parsed:
-        return {"valid": True, "consumption": {}, "shortages": [], "unsellable": []}
+        return {"valid": True, "consumption": {}, "shortages": [], "unsellable": [], "prices": []}
 
-    products, uoms, stocked = _load(parsed)
+    products, uoms, stocked = _load(parsed, draft_id)
     consumption = defaultdict(float)  # solo se escribe con consumo real; leer con .get
 
     def stock_of(component):
@@ -192,4 +232,5 @@ def validate_cart(items):
         "consumption": {pid: round(q, 6) for pid, q in consumption.items()},
         "shortages": shortages,
         "unsellable": unsellable,
+        "prices": _prices(items, products, uoms),
     }

@@ -5,8 +5,6 @@ from rest_framework.response import Response
 from core.api.permissions import require_perms
 from inventory.services import PricingService
 
-NO_BASE_PRICE_MESSAGE = "El producto no tiene precio base configurado. Defínelo en la ficha del producto."
-
 
 class PricingViewSet(viewsets.ViewSet):
     # El precio de venta es dato comercial: mismo permiso que leer el producto (lo que ya exige el POS).
@@ -27,6 +25,8 @@ class PricingViewSet(viewsets.ViewSet):
         except PricingService.ProductNotFound:
             return Response({"error": "Product not found"}, status=status.HTTP_404_NOT_FOUND)
         except PricingService.NoBasePrice:
-            return Response({"error": NO_BASE_PRICE_MESSAGE}, status=status.HTTP_409_CONFLICT)
+            return Response(
+                {"error": PricingService.NO_BASE_PRICE_MESSAGE}, status=status.HTTP_409_CONFLICT
+            )
         except Exception as e:
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)

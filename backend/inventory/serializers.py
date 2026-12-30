@@ -779,6 +779,12 @@ class ProductListSerializer(ListPriceFieldsMixin, serializers.ModelSerializer):
                 return None
         return None
 
+    def get_fields(self):
+        """`?fields=` del listado: solo lo pedido. Los nombres desconocidos se ignoran."""
+        fields = super().get_fields()
+        only = self.context.get("only_fields")
+        return fields if only is None else {k: v for k, v in fields.items() if k in only}
+
     class Meta:
         model = Product
         fields = [
@@ -1244,7 +1250,9 @@ class CartValidationItemSerializer(serializers.Serializer):
     product_id = serializers.IntegerField()
     quantity = serializers.DecimalField(max_digits=16, decimal_places=4, min_value=0)
     uom_id = serializers.IntegerField(required=False, allow_null=True)
+    with_price = serializers.BooleanField(required=False, default=False)
 
 
 class CartValidationRequestSerializer(serializers.Serializer):
     items = CartValidationItemSerializer(many=True, allow_empty=True)
+    draft_id = serializers.IntegerField(required=False, allow_null=True)

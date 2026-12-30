@@ -332,5 +332,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0271](0271-una-sola-fuente-de-asientos.md) | Una sola fuente de asientos contables por tipo de documento | Accepted |
 | [0272](0272-fechas-civiles-e-instantes.md) | Fechas civiles e instantes, un solo criterio para el día de negocio | Accepted |
 | [0273](0273-avisos-del-carrito-en-la-linea.md) | Los problemas del carrito se explican y se resuelven en la línea | Proposed |
+| [0274](0274-pos-responde-al-instante.md) | El POS responde al instante y confirma en segundo plano | Proposed |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

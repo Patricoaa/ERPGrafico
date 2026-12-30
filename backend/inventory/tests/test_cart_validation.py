@@ -16,8 +16,11 @@ from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
 from inventory.models import Product, ProductCategory, Stock, UoM, UoMCategory, Warehouse
-from inventory.services import ProductService
+from inventory.services import PricingService, ProductService
+from inventory.testing import set_base_price
 from production.models import BillOfMaterials, BillOfMaterialsLine, BillOfMaterialsLineSubstitute
+from sales.models import DraftCart
+from treasury.tests.helpers import make_pos_session
 
 FIXTURE = json.loads(
     (Path(__file__).parent / "fixtures" / "cart_validation_parity.json").read_text()
@@ -120,3 +123,67 @@ def test_query_count_does_not_grow_with_cart_rows(django_assert_max_num_queries)
     with CaptureQueriesContext(connection) as large:
         ProductService.validate_cart(one * 20)
     assert len(large) == len(small)
+
+
+def _priced_storable(name="Afiche", stock=10, gross=1190):
+    cat, _ = UoMCategory.objects.get_or_create(name="Cat")
+    uom, _ = UoM.objects.get_or_create(name="u", defaults={"ratio": 1, "category": cat})
+    pcat, _ = ProductCategory.objects.get_or_create(name="Test", defaults={"prefix": "TST"})
+    warehouse, _ = Warehouse.objects.get_or_create(code="WH-P", defaults={"name": "Bodega"})
+    product = Product.objects.create(
+        name=name, uom=uom, category=pcat, product_type=Product.Type.STORABLE
+    )
+    Stock.objects.create(product=product, warehouse=warehouse, quantity=Decimal(stock))
+    if gross:
+        set_base_price(product, gross)
+    return product
+
+
+def _item(product, quantity, **extra):
+    return {"product_id": product.id, "quantity": quantity, "uom_id": product.uom_id, **extra}
+
+
+@pytest.mark.django_db
+def test_prices_only_the_requested_lines_like_the_pricing_endpoint():
+    first, second = _priced_storable("A"), _priced_storable("B", gross=2380)
+    result = ProductService.validate_cart(
+        [_item(first, Decimal(1)), _item(second, Decimal(2), with_price=True)]
+    )
+    expected = PricingService.get_effective_sale_price(second.id, 2, second.uom_id)
+    assert result["prices"] == [{"line": 1, **expected}]
+
+
+@pytest.mark.django_db
+def test_a_line_without_base_price_reports_its_error():
+    product = _priced_storable(gross=None)
+    result = ProductService.validate_cart([_item(product, Decimal(1), with_price=True)])
+    assert result["prices"] == [{"line": 0, "error": PricingService.NO_BASE_PRICE_MESSAGE}]
+
+
+@pytest.mark.ci_gate
+@pytest.mark.django_db
+def test_prices_do_not_add_queries_per_line():
+    products = [_priced_storable(f"P{i}") for i in range(12)]
+    items = [_item(p, Decimal(1), with_price=True) for p in products]
+    ProductService.validate_cart(items)  # contenidos y ajustes en caché
+    with CaptureQueriesContext(connection) as small:
+        ProductService.validate_cart(items[:1])
+    with CaptureQueriesContext(connection) as large:
+        ProductService.validate_cart(items)
+    assert len(large) == len(small)
+
+
+@pytest.mark.django_db
+def test_the_carts_own_draft_does_not_reserve_against_itself():
+    product = _priced_storable(stock=10)
+    user = get_user_model().objects.create_user(username="caja", password="x")
+    session = make_pos_session(user)
+    line = {"id": product.id, "quantity": 6, "uom_id": product.uom_id}
+    own = DraftCart.objects.create(pos_session=session, items=[line])
+
+    # 6 guardados y la séptima unidad: caben en 10.
+    assert ProductService.validate_cart([_item(product, Decimal(7))], own.id)["valid"]
+    # Sin decir cuál es el borrador, o para otra caja, siguen reservados.
+    assert not ProductService.validate_cart([_item(product, Decimal(7))])["valid"]
+    DraftCart.objects.create(pos_session=session, session_local_id=99, items=[line])
+    assert not ProductService.validate_cart([_item(product, Decimal(7))], own.id)["valid"]

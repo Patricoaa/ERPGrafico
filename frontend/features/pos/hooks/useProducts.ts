@@ -10,7 +10,7 @@ import type { Product, StockLimits, Category } from '../types'
 import { toast } from 'sonner'
 import { useRealtime, useEntitySubscription } from '@/features/realtime'
 
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { invalidateCrossFeature } from '@/lib/invalidation'
 import { inventoryApi } from '@/features/inventory'
 import { useDebounce } from '@/hooks/useDebounce'
@@ -18,6 +18,18 @@ import { POS_KEYS } from './queryKeys'
 import { staleTime } from '@/lib/query-config'
 
 const EMPTY_ARRAY: Product[] = []
+
+const PAGE_SIZE = 100
+
+/** Lo que leen la tarjeta, el carrito, el cálculo de stock y el cobro; el resto no viaja (ADR-0274). */
+const POS_PRODUCT_FIELDS = [
+    'id', 'code', 'internal_code', 'barcodes', 'name', 'variant_display_name', 'category', 'category_name',
+    'product_type', 'image_thumbnail', 'is_active', 'is_favorite', 'uom', 'uom_name', 'sale_uom', 'sale_uom_name',
+    'effective_price', 'list_price_gross', 'min_variant_price_gross', 'price_mode',
+    'current_stock', 'qty_available', 'track_inventory', 'can_be_sold',
+    'has_variants', 'parent_template', 'variants_count', 'variant_axis_label', 'attribute_values_data', 'variants_qty_available',
+    'has_bom', 'has_active_bom', 'allows_immediate_delivery', 'manufacturable_quantity',
+]
 
 export function useProducts() {
     const queryClient = useQueryClient()
@@ -46,21 +58,35 @@ export function useProducts() {
     const debouncedSearchTerm = useDebounce(searchTerm, 300)
 
     // 1. Fetch Products with React Query (Shared Cache)
-    const { data: products = EMPTY_ARRAY, isLoading: loadingProducts } = useQuery({
-        queryKey: POS_KEYS.products.list({ is_active: true, can_be_sold: true, search: debouncedSearchTerm, category: selectedCategoryId ?? undefined }),
-        queryFn: async () => {
-            const page = await inventoryApi.getProducts({
-                is_active: true,
-                can_be_sold: true,
-                search: debouncedSearchTerm || undefined,
-                category: selectedCategoryId ?? undefined,
-                page_size: 200,
-                fields: 'id,name,list_price_gross,price_mode,effective_price,min_variant_price_gross,image,uom_name,internal_code,barcodes,product_type,track_inventory,category,uom,available_uoms,is_favorite,has_bom,allows_immediate_delivery,mfg_enable_prepress,mfg_enable_press,mfg_enable_postpress,qty_available,manufacturable_quantity'
-            })
-            return (page.results ?? []) as unknown as Product[]
-        },
+    const { data, isLoading: loadingProducts, hasNextPage, isFetchingNextPage, fetchNextPage } = useInfiniteQuery({
+        queryKey: POS_KEYS.products.catalog({ search: debouncedSearchTerm, category: selectedCategoryId ?? undefined }),
+        queryFn: ({ pageParam }) => inventoryApi.getProducts({
+            is_active: true,
+            can_be_sold: true,
+            search: debouncedSearchTerm || undefined,
+            category: selectedCategoryId ?? undefined,
+            page: pageParam,
+            page_size: PAGE_SIZE,
+            fields: POS_PRODUCT_FIELDS.join(','),
+        }),
+        initialPageParam: 1,
+        getNextPageParam: (last) => (last.hasNextPage ? last.pageIndex + 1 : undefined),
         staleTime: staleTime.stable,
     })
+    const products = useMemo(() => {
+        if (!data) return EMPTY_ARRAY
+        // Un producto nuevo corre las páginas y puede repetir una fila en la siguiente.
+        const byId = new Map<number, Product>()
+        for (const page of data.pages) {
+            for (const product of page.results as unknown as Product[]) if (!byId.has(product.id)) byId.set(product.id, product)
+        }
+        return [...byId.values()]
+    }, [data])
+
+    /** La grilla llegó al final de lo cargado: trae la página siguiente, si la hay. */
+    const loadMoreProducts = useCallback(() => {
+        if (hasNextPage && !isFetchingNextPage) void fetchNextPage()
+    }, [hasNextPage, isFetchingNextPage, fetchNextPage])
 
     // Sync global state if needed (though we should ideally use React Query data directly)
     useEffect(() => {
@@ -89,11 +115,7 @@ export function useProducts() {
 
     // Coordinate global loading state
     useEffect(() => {
-        if (!loadingProducts && !loadingCategories && !loadingUoms) {
-            // Add a small delay to ensure smooth transition transition and wait for caches
-            const timer = setTimeout(() => setLoading(false), 300)
-            return () => clearTimeout(timer)
-        }
+        if (!loadingProducts && !loadingCategories && !loadingUoms) setLoading(false)
     }, [loadingProducts, loadingCategories, loadingUoms, setLoading])
 
     const filteredProducts = useMemo(() => {
@@ -155,6 +177,7 @@ export function useProducts() {
         setSelectedCategoryId,
         limits,
         setLimits,
+        loadMoreProducts,
         refreshProducts,
         toggleFavorite
     }
