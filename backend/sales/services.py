@@ -695,6 +695,35 @@ class SalesService:
         return delivery_line
 
     @staticmethod
+    def _quantity_by_sale_line(delivery: SaleDelivery) -> dict[int, Decimal]:
+        """Lo que sale en este despacho por línea del pedido, en la unidad de esa línea."""
+        totals: dict[int, Decimal] = {}
+        for line in delivery.lines.all():
+            totals[line.sale_line_id] = (
+                totals.get(line.sale_line_id, Decimal("0")) + line.quantity_in_order_unit
+            )
+        return totals
+
+    @staticmethod
+    def _check_not_over_delivered(delivery: SaleDelivery) -> None:
+        """No se entrega más de lo pedido (#1016).
+
+        El despacho de una nota de débito queda fuera: el extra lo cobra la propia nota.
+        Bloquea las líneas para que dos despachos a la vez no sumen de más.
+        """
+        if delivery.related_note_id:
+            return
+        going_out = SalesService._quantity_by_sale_line(delivery)
+        for sale_line in SaleLine.objects.select_for_update().filter(pk__in=going_out):
+            quantity, pending = going_out[sale_line.pk], sale_line.quantity_pending
+            if quantity > pending:
+                raise ValidationError(
+                    f"No se puede despachar más de lo pedido de '{sale_line.description}': "
+                    f"quedan {float(max(pending, 0)):g} por despachar y se indicaron "
+                    f"{float(quantity):g}."
+                )
+
+    @staticmethod
     @transaction.atomic
     def confirm_delivery(delivery: SaleDelivery):
         """
@@ -705,6 +734,8 @@ class SalesService:
         """
         if delivery.status != SaleDelivery.Status.DRAFT:
             return delivery
+
+        SalesService._check_not_over_delivered(delivery)
 
         from inventory.services import UoMService
         from production.models import BillOfMaterials
@@ -842,12 +873,7 @@ class SalesService:
                     line.save()
 
         # GAP-01: registrar el cumplimiento de TODAS las líneas del despacho
-        delivered_by_sale_line = {}
-        for line in delivery.lines.all():
-            delivered_by_sale_line[line.sale_line_id] = (
-                delivered_by_sale_line.get(line.sale_line_id, Decimal("0"))
-                + line.quantity_in_order_unit
-            )
+        delivered_by_sale_line = SalesService._quantity_by_sale_line(delivery)
         for sale_line in SaleLine.objects.filter(pk__in=delivered_by_sale_line):
             sale_line.quantity_delivered += delivered_by_sale_line[sale_line.pk]
             sale_line.save()

@@ -37,7 +37,7 @@
   "production/services.py::WorkOrderService.rectify_production": [26],
   "production/services.py::WorkOrderService.transition_to": [41],
   "purchasing/analytics.py::PurchaseOrderAnalyticsService.compute": [18],
-  "sales/services.py::SalesService.confirm_delivery": [19],
+  "sales/services.py::SalesService.confirm_delivery": [18],
   "tax/fiscal_match/rcv.py::pair_orphan_tuu_rcv_facturas": [16],
   "tax/services.py::F29CalculationService.calculate_f29_for_period": [20],
   "tax/services.py::F29CalculationService.register_declaration": [32],
