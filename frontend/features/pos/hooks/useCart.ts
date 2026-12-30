@@ -24,6 +24,7 @@ export function useCart() {
         addItem,
         updateItem,
         removeItem,
+        setItems,
         clearCart,
         totals,
         products,
@@ -50,6 +51,8 @@ export function useCart() {
     }, [])
     /** Último pedido de cantidad por línea: los que esperan turno y ya fueron superados se omiten. */
     const quantityRequestRef = useRef(new Map<string, number>())
+
+    const [lastRemoved, setLastRemoved] = useState<{ item: CartItem, index: number, rest: CartItem[] } | null>(null)
 
     // Fetch BOM wrapper
     const fetchBOM = useCallback(async (productId: number) => {
@@ -234,8 +237,9 @@ export function useCart() {
                 i.cartItemId === cartItemId ? { ...i, qty: newQty } : i
             )
 
-            // Validate stock
-            const check = await validateStock(projectedItems)
+            // Validate stock. Bajar la cantidad siempre se acepta: con dos líneas excedidas, comprobar el
+            // carrito entero impediría corregir cualquiera de las dos.
+            const check = newQty > item.qty ? await validateStock(projectedItems) : { valid: true }
             if (!check.valid) {
                 toast.error(check.error)
                 return
@@ -336,12 +340,19 @@ export function useCart() {
 
     // Remove from cart
     const removeFromCart = useCallback((cartItemId: string) => {
-        const item = items.find(i => i.cartItemId === cartItemId)
+        const cart = getItems()
+        const index = cart.findIndex(i => i.cartItemId === cartItemId)
+        if (index < 0) return
         removeItem(cartItemId)
-        if (item) {
-            toast.success(`Eliminado: ${item.name}`)
-        }
-    }, [items, removeItem])
+        setLastRemoved({ item: cart[index], index, rest: getItems() })
+    }, [getItems, removeItem])
+
+    /** Se puede deshacer mientras el carrito siga como quedó al quitar la línea. */
+    const removed = lastRemoved?.rest === items ? lastRemoved : null
+    const undoRemove = useCallback(() => {
+        if (!removed || removed.rest !== getItems()) return
+        setItems([...removed.rest.slice(0, removed.index), removed.item, ...removed.rest.slice(removed.index)])
+    }, [removed, getItems, setItems])
 
     // Validate checkout ready
     /** Antes de cobrar: el servidor confirma que todo se puede vender. Sin respuesta, no se cobra. */
@@ -372,6 +383,9 @@ export function useCart() {
         changeUom,
         changeVariant,
         removeFromCart,
+        /** Producto recién quitado, mientras se pueda devolver con `undoRemove`. */
+        removedName: removed?.item.name,
+        undoRemove,
         clearCart,
         canCheckout,
         validateStock,

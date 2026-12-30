@@ -1,31 +1,90 @@
 "use client"
 
+import { memo } from 'react'
+import { ChevronDown, CircleAlert, Layers, Percent, Tag, Trash2 } from 'lucide-react'
 import { Button } from "@/components/ui/button"
-import { memo, useState, useRef, useEffect, useCallback } from 'react'
-import { Input } from '@/components/ui/input'
-import { BaseModal, SummaryLine, IconButton } from "@/components/shared"
+import {
+    DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
+import { IconButton, QuantityStepper, SummaryLine, SummaryMenu, type SummaryMenuItem } from "@/components/shared"
 import { cn } from '@/lib/utils'
 import { formatCurrency } from "@/lib/money"
 import { useTouchMode } from '@/hooks/useTouchMode'
-import { Trash2, Minus, Plus, Percent, ChevronDown, Layers } from 'lucide-react'
 import type { CartItem as CartItemType, Product, UoM } from '../types'
 import { isOpenPriceItem } from '../utils/effectivePrice'
-import type { UoM as EntityUoM } from '@/types/entities'
+import { lineIssue, type LineIssue } from '../utils/line-issue'
+import { cartLineIds } from '../utils/cart-line-ids'
 
 interface CartItemProps {
     item: CartItemType
     originalProduct?: Product
     uoms: UoM[]
     maxQty?: number
-    onQuantityChange: (cartItemId: string, qty: number | string) => void
+    onQuantityChange: (cartItemId: string, qty: number) => void | Promise<void>
     onUomChange: (cartItemId: string, uomId: number, uomName: string) => void
-    onPriceChange: (cartItemId: string, priceGross: number) => void
     onRemove: (cartItemId: string) => void
     /** Solo en líneas que son una variante. */
     onChangeVariant?: (cartItemId: string) => void
     onOpenNumpad: (cartItemId: string, field: 'qty' | 'price' | 'discount', currentValue: number) => void
     showLineDiscount?: boolean
-    posMode?: 'SHOPPING' | 'CHECKOUT'
+}
+
+/** Unidades en que se vende el producto: las suyas o, si no las trae, las de la misma categoría. */
+function saleUomsOf(item: CartItemType, product: Product | undefined, uoms: UoM[]): { id: number, name: string }[] {
+    const own = product?.available_uoms?.length ? product.available_uoms : item.available_uoms
+    if (own?.length) return own
+    const category = uoms.find(u => u.id === item.uom)?.category
+    return uoms.filter(u => u.category === category)
+}
+
+function LineUom({ item, options, onUomChange }: { item: CartItemType, options: { id: number, name: string }[], onUomChange: CartItemProps['onUomChange'] }) {
+    if (options.length < 2) return <span className="min-w-24 px-3 text-sm @max-[29rem]:min-w-0 @max-[29rem]:px-2">{item.uom_name}</span>
+    return (
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <Button
+                    variant="outline"
+                    type="button"
+                    className="h-control-lg min-w-24 justify-between gap-1 rounded-sm border-foreground/50 px-3 text-sm font-medium text-foreground @max-[29rem]:min-w-0 @max-[29rem]:px-2"
+                    aria-label={`Unidad de ${item.name}: ${item.uom_name}. Cambiar`}
+                >
+                    {item.uom_name}
+                    <ChevronDown className="size-4 text-muted-foreground @max-[22rem]:hidden" aria-hidden />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="min-w-48">
+                <DropdownMenuRadioGroup
+                    value={String(item.uom)}
+                    onValueChange={value => {
+                        const next = options.find(u => String(u.id) === value)
+                        if (next && next.id !== item.uom) onUomChange(item.cartItemId, next.id, next.name)
+                    }}
+                >
+                    {options.map(uom => (
+                        <DropdownMenuRadioItem key={uom.id} value={String(uom.id)} className="h-control-touch text-base">
+                            {uom.name}
+                        </DropdownMenuRadioItem>
+                    ))}
+                </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+        </DropdownMenu>
+    )
+}
+
+/** Aviso de la línea y, si tiene arreglo aquí mismo, el botón que lo aplica. */
+function LineNote({ issue, ids, fix }: { issue: LineIssue, ids: ReturnType<typeof cartLineIds>, fix: { label: string, run: () => void } | null }) {
+    const urgent = issue.blocksOrder
+    return (
+        <div className={cn("flex items-center gap-2 text-sm", urgent ? "text-foreground" : "text-muted-foreground")}>
+            {urgent && <CircleAlert className={cn("size-5 shrink-0", issue.kind === 'stock' ? "text-destructive-text" : "text-warning-text")} aria-hidden />}
+            <p id={ids.note} className="min-w-0 flex-1">{issue.message}</p>
+            {fix && (
+                <Button type="button" variant="outline" id={ids.fix} className="h-control-lg rounded-sm border-foreground/50 px-3 text-sm font-semibold" aria-describedby={ids.note} onClick={fix.run}>
+                    {fix.label}
+                </Button>
+            )}
+        </div>
+    )
 }
 
 function CartItemComponent({
@@ -39,290 +98,85 @@ function CartItemComponent({
     onChangeVariant,
     onOpenNumpad,
     showLineDiscount,
-    posMode = 'SHOPPING'
 }: CartItemProps) {
     const { isTouchMode } = useTouchMode()
+    const ids = cartLineIds(item.cartItemId)
+    const issue = lineIssue(item, maxQty)
+    const openPrice = isOpenPriceItem(item, originalProduct ? [originalProduct] : [])
+    const discount = item.discount_amount || 0
 
-    const itemUom = uoms.find(u => u.id === item.uom)
+    const editPrice = () => onOpenNumpad(item.cartItemId, 'price', item.unit_price_gross || 0)
+    const editDiscount = () => onOpenNumpad(item.cartItemId, 'discount', discount)
 
-    const saleUoms: EntityUoM[] = originalProduct?.available_uoms?.length
-        ? originalProduct.available_uoms.map(u => ({
-            id: u.id, name: u.name, category: u.category, ratio: Number(u.ratio)
-        }))
-        : uoms.filter(u => u.category === itemUom?.category).map(u => ({
-            id: u.id, name: u.name, category: u.category, ratio: Number(u.ratio)
-        }))
+    const menuItems: SummaryMenuItem[] = [
+        {
+            id: 'discount',
+            label: discount > 0 ? 'Editar descuento' : 'Agregar descuento',
+            icon: Percent,
+            hidden: !showLineDiscount,
+            detail: discount > 0 ? `-${formatCurrency(discount)}` : undefined,
+            onSelect: editDiscount,
+        },
+        { id: 'price', label: 'Cambiar precio', icon: Tag, hidden: !openPrice, onSelect: editPrice },
+        {
+            id: 'variant',
+            label: 'Cambiar variante',
+            icon: Layers,
+            hidden: !onChangeVariant || item.parent_template == null,
+            onSelect: () => onChangeVariant?.(item.cartItemId),
+        },
+    ]
 
-    const hasMultipleUoms = saleUoms.length > 1
-    const [uomDialogOpen, setUomDialogOpen] = useState(false)
-
-    const qtyRef = useRef(item.qty)
-    const maxQtyRef = useRef(maxQty)
-    const cartItemIdRef = useRef(item.cartItemId)
-    const onQuantityChangeRef = useRef(onQuantityChange)
-    const longPressRef = useRef<ReturnType<typeof setInterval> | null>(null)
-
-    useEffect(() => {
-        qtyRef.current = item.qty
-        maxQtyRef.current = maxQty
-        cartItemIdRef.current = item.cartItemId
-        onQuantityChangeRef.current = onQuantityChange
-    })
-
-    const startLongPress = useCallback((delta: number) => {
-        const currentQty = qtyRef.current
-        const currentMax = maxQtyRef.current
-        const newQty = Math.max(0.01, currentQty + delta)
-        if (currentMax !== undefined && currentMax !== Infinity && newQty > currentMax) return
-        onQuantityChangeRef.current(cartItemIdRef.current, newQty)
-
-        const interval = setInterval(() => {
-            const latestQty = qtyRef.current
-            const latestMax = maxQtyRef.current
-            const nextQty = Math.max(0.01, latestQty + delta)
-            if (latestMax !== undefined && latestMax !== Infinity && nextQty > latestMax) {
-                clearInterval(interval)
-                longPressRef.current = null
-                return
-            }
-            onQuantityChangeRef.current(cartItemIdRef.current, nextQty)
-        }, 120)
-        longPressRef.current = interval
-    }, [])
-
-    const clearLongPress = useCallback(() => {
-        if (longPressRef.current) {
-            clearInterval(longPressRef.current)
-            longPressRef.current = null
-        }
-    }, [])
-
-    useEffect(() => {
-        return () => {
-            if (longPressRef.current) {
-                clearInterval(longPressRef.current)
-            }
-        }
-    }, [])
-
-    const handleUomChange = async (newUomId: string) => {
-        const newUom = uoms.find(u => u.id.toString() === newUomId)
-        if (newUom) {
-            onUomChange(item.cartItemId, parseInt(newUomId), newUom.name)
+    let fix: { label: string, run: () => void } | null = null
+    if (issue?.kind === 'price' && openPrice) fix = { label: 'Poner precio', run: editPrice }
+    if (issue?.kind === 'stock' && maxQty) {
+        fix = {
+            label: `Dejar en ${maxQty}`,
+            run: () => {
+                document.getElementById(ids.quantity)?.focus() // este botón desaparece al corregir
+                void onQuantityChange(item.cartItemId, maxQty)
+            },
         }
     }
-
-    const handleQtyStep = (delta: number) => {
-        const newQty = Math.max(0.01, item.qty + delta)
-        if (maxQty !== undefined && maxQty !== Infinity && newQty > maxQty) return
-        onQuantityChange(item.cartItemId, newQty)
-    }
-
-    const isOverLimit = maxQty !== undefined && maxQty !== Infinity && item.qty > maxQty
-
-    const hasDiscount = (item.discount_amount || 0) > 0
-    const hasMax = maxQty !== undefined && maxQty !== Infinity
-    const stepBtn = "size-control-lg rounded-none border-none shadow-none hover:bg-accent disabled:opacity-30 disabled:pointer-events-none active:bg-overlay/10"
-
-    const stepper = (
-        <div className="flex h-control-lg items-center overflow-hidden rounded-sm border border-border bg-background">
-            <Button
-                variant="ghost"
-                className={stepBtn}
-                aria-label="Disminuir cantidad"
-                {...(isTouchMode ? {
-                    onPointerDown: (e: React.PointerEvent) => { e.preventDefault(); startLongPress(-1) },
-                    onPointerUp: clearLongPress,
-                    onPointerLeave: clearLongPress,
-                } : {
-                    onClick: () => handleQtyStep(-1),
-                })}
-                disabled={item.qty <= 0.01}
-                type="button"
-            >
-                <Minus className="size-4" aria-hidden />
-            </Button>
-
-            {isTouchMode ? (
-                <Button variant="unstyled"
-                    type="button"
-                    className={cn("h-full w-14 select-none border-x border-border text-center font-mono text-base font-bold tabular-nums", isOverLimit && "text-destructive")}
-                    onClick={() => onOpenNumpad(item.cartItemId, 'qty', item.qty)}
-                    aria-label={`Cantidad ${item.qty}. Tocar para editar`}
-                >
-                    {item.qty}
-                </Button>
-            ) : (
-                <Input
-                    type="number"
-                    inputMode="decimal"
-                    className={cn("h-full w-14 rounded-none border-x border-y-0 border-border bg-transparent p-0 text-center font-mono text-base font-bold shadow-none focus-visible:ring-0", isOverLimit && "text-destructive")}
-                    value={item.qty}
-                    onChange={(e) => onQuantityChange(item.cartItemId, e.target.value)}
-                    min="0.01"
-                    aria-label="Cantidad"
-                />
-            )}
-
-            <Button
-                variant="ghost"
-                className={stepBtn}
-                aria-label="Aumentar cantidad"
-                {...(isTouchMode ? {
-                    onPointerDown: (e: React.PointerEvent) => { e.preventDefault(); startLongPress(1) },
-                    onPointerUp: clearLongPress,
-                    onPointerLeave: clearLongPress,
-                } : {
-                    onClick: () => handleQtyStep(1),
-                })}
-                disabled={hasMax && item.qty >= (maxQty ?? 0)}
-                type="button"
-            >
-                <Plus className="size-4" aria-hidden />
-            </Button>
-        </div>
-    )
-
-    const uom = hasMultipleUoms ? (
-        <Button
-            variant="outline"
-            type="button"
-            className="h-control-lg gap-1 rounded-sm px-3 text-sm font-semibold text-foreground"
-            onClick={() => setUomDialogOpen(true)}
-        >
-            {item.uom_name}
-            <ChevronDown className="size-4 text-muted-foreground" aria-hidden />
-        </Button>
-    ) : (
-        <span className="text-sm">{item.uom_name}</span>
-    )
-
-    const badges = (
-        <>
-            {hasDiscount && (
-                <span className="rounded-sm bg-destructive/10 px-1.5 py-0.5 font-mono text-xs font-bold tabular-nums text-destructive">
-                    -{formatCurrency(item.discount_amount)}
-                </span>
-            )}
-            {hasMax && (
-                <span className={cn(
-                    "rounded-full border px-1.5 py-px text-3xs font-bold uppercase tracking-wider",
-                    isOverLimit ? "border-destructive bg-destructive text-destructive-foreground" : "border-border text-muted-foreground"
-                )}>
-                    Máx {maxQty}
-                </span>
-            )}
-            {isOpenPriceItem(item, originalProduct ? [originalProduct] : []) && (
-                <Button
-                    type="button"
-                    variant="ghost"
-                    className="h-control-sm px-2 text-xs font-medium text-primary underline underline-offset-2"
-                    onClick={() => onOpenNumpad(item.cartItemId, 'price', item.unit_price_gross || 0)}
-                >
-                    Editar precio
-                </Button>
-            )}
-        </>
-    )
-
-    const actions = (
-        <>
-            {posMode === 'SHOPPING' && onChangeVariant && item.parent_template != null && (
-                <IconButton
-                    type="button"
-                    variant="outline"
-                    className="size-control-lg rounded-sm text-muted-foreground hover:text-foreground transition-all hover:scale-100"
-                    onClick={() => onChangeVariant(item.cartItemId)}
-                    title="Cambiar variante"
-                    aria-label={`Cambiar variante de ${item.name}`}
-                >
-                    <Layers className="size-4" aria-hidden />
-                </IconButton>
-            )}
-            {showLineDiscount && (
-                <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className={cn("size-control-lg rounded-sm", hasDiscount ? "border-destructive/40 text-destructive" : "text-muted-foreground hover:text-foreground")}
-                    onClick={() => onOpenNumpad(item.cartItemId, 'discount', item.discount_amount || 0)}
-                    aria-label={hasDiscount ? "Editar descuento" : "Agregar descuento"}
-                >
-                    <Percent className="size-4" aria-hidden />
-                </Button>
-            )}
-            {posMode === 'SHOPPING' && (
-                <IconButton
-                    type="button"
-                    variant="outline"
-                    className="size-control-lg rounded-sm text-muted-foreground hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive transition-all hover:scale-100"
-                    onClick={() => onRemove(item.cartItemId)}
-                    aria-label={`Eliminar ${item.name}`}
-                >
-                    <Trash2 className="size-4" aria-hidden />
-                </IconButton>
-            )}
-        </>
-    )
 
     return (
-        <div style={isTouchMode ? { touchAction: 'manipulation' } : undefined}>
-            <SummaryLine
-                name={item.name}
-                total={formatCurrency(item.total_gross)}
-                unit={<>{formatCurrency(item.unit_price_gross)} ×</>}
-                stepper={stepper}
-                uom={uom}
-                badges={badges}
-                actions={actions}
-            />
-
-            <BaseModal
-                open={uomDialogOpen}
-                onOpenChange={setUomDialogOpen}
-                title="Seleccionar Unidad"
-                size="xs"
-                className="w-[260px]"
-                hideScrollArea
-                contentClassName="p-0"
-            >
-                <div className="flex flex-col gap-1 mt-2 px-4 pb-4">
-                    {saleUoms.map(uom => (
-                        <Button
-                            key={uom.id}
-                            variant="ghost"
-                            type="button"
-                            className={cn(
-                                "h-control-touch w-full rounded-lg border border-transparent px-4 text-center text-base shadow-none hover:bg-muted",
-                                item.uom === uom.id && "bg-primary/5 border-primary/20 text-primary font-medium"
-                            )}
-                            onClick={() => {
-                                handleUomChange(String(uom.id))
-                                setUomDialogOpen(false)
-                            }}
-                        >
-                            {uom.name}
-                        </Button>
-                    ))}
-                </div>
-            </BaseModal>
-        </div>
+        <SummaryLine
+            id={ids.line}
+            name={item.name}
+            total={issue?.kind === 'price' ? 'Sin precio' : formatCurrency(item.total_gross)}
+            unit={issue?.kind === 'price' ? undefined : formatCurrency(item.unit_price_gross)}
+            stepper={
+                <QuantityStepper
+                    id={ids.quantity}
+                    value={item.qty}
+                    label={item.name}
+                    max={maxQty !== undefined && Number.isFinite(maxQty) ? maxQty : undefined}
+                    invalid={issue?.kind === 'stock'}
+                    describedBy={issue ? ids.note : undefined}
+                    onChange={quantity => onQuantityChange(item.cartItemId, quantity)}
+                    onEdit={isTouchMode ? quantity => onOpenNumpad(item.cartItemId, 'qty', quantity) : undefined}
+                />
+            }
+            uom={<LineUom item={item} options={saleUomsOf(item, originalProduct, uoms)} onUomChange={onUomChange} />}
+            badges={discount > 0 && (
+                <span className="whitespace-nowrap">Desc. <span className="font-mono tabular-nums text-foreground">-{formatCurrency(discount)}</span></span>
+            )}
+            actions={
+                <>
+                    <SummaryMenu compact items={menuItems} label={`Opciones de ${item.name}`} />
+                    <IconButton
+                        id={ids.remove}
+                        className="size-control-lg text-muted-foreground hover:scale-100 hover:text-destructive-text"
+                        onClick={() => onRemove(item.cartItemId)}
+                        aria-label={`Quitar ${item.name} del carrito`}
+                    >
+                        <Trash2 className="size-5" aria-hidden />
+                    </IconButton>
+                </>
+            }
+            note={issue && <LineNote issue={issue} ids={ids} fix={fix} />}
+        />
     )
 }
 
-export const CartItem = memo(CartItemComponent, (prevProps, nextProps) => {
-    return (
-        prevProps.item === nextProps.item &&
-        prevProps.originalProduct === nextProps.originalProduct &&
-        prevProps.uoms === nextProps.uoms &&
-        prevProps.maxQty === nextProps.maxQty &&
-        prevProps.onQuantityChange === nextProps.onQuantityChange &&
-        prevProps.onUomChange === nextProps.onUomChange &&
-        prevProps.onPriceChange === nextProps.onPriceChange &&
-        prevProps.onRemove === nextProps.onRemove &&
-        prevProps.onChangeVariant === nextProps.onChangeVariant &&
-        prevProps.onOpenNumpad === nextProps.onOpenNumpad &&
-        prevProps.showLineDiscount === nextProps.showLineDiscount &&
-        prevProps.posMode === nextProps.posMode
-    )
-})
+export const CartItem = memo(CartItemComponent)

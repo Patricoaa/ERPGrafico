@@ -5,15 +5,19 @@
 
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { ShoppingCart, Zap, ChevronLeft, ChevronRight, Check, Share2, Percent, Users, Trash2, ChevronDown } from 'lucide-react'
+import { ShoppingCart, ChevronLeft, Percent, Users, Trash2, Undo2 } from 'lucide-react'
 import {
-    ActionConfirmModal, AutoSaveStatusBadge, SummaryActionRow, SummaryActions, SummaryLineList,
+    ActionConfirmModal, AutoSaveStatusBadge, SummaryLineList,
     SummaryMenu, SummaryPanel, SummaryPanelHeader, SummaryTotal,
     type SummaryMenuItem,
 } from '@/components/shared'
 import type { AutoSaveStatus } from '@/hooks/useAutoSaveForm'
-import { cn } from '@/lib/utils'
 import { CartItem } from './CartItem'
+import { CartCheckoutActions, CartSaleActions } from './CartActions'
+import { useCartFeedback } from '../hooks/useCartFeedback'
+import { cartLineIds } from '../utils/cart-line-ids'
+import { lineIssue } from '../utils/line-issue'
+import { quantityText } from '@/lib/quantity'
 import { formatCurrency } from "@/lib/money"
 import { useVatRate } from '@/hooks/useVatRate'
 import type { CartItem as CartItemType, Product, UoM, StockLimits } from '../types'
@@ -46,12 +50,12 @@ interface CartProps {
     /** Hay cambios del carrito esperando al servidor: no se puede cobrar aún. */
     updating?: boolean
     canQuickSale: { allowed: boolean, reason: string }
-    /** «Configurar pedido»: mismo criterio de precio que la venta rápida. */
-    canConfigureOrder: { allowed: boolean, reason: string }
-    onItemQuantityChange: (cartItemId: string, qty: number | string) => void
+    onItemQuantityChange: (cartItemId: string, qty: number) => void | Promise<void>
     onItemUomChange: (cartItemId: string, uomId: number, uomName: string) => void
-    onItemPriceChange: (cartItemId: string, priceGross: number) => void
     onItemRemove: (cartItemId: string) => void
+    /** Producto recién quitado que todavía se puede devolver. */
+    removedName?: string
+    onUndoRemove?: () => void
     onItemChangeVariant?: (cartItemId: string) => void
     onOpenNumpad: (cartItemId: string | 'cart', field: 'qty' | 'price' | 'discount', currentValue: number) => void
     onQuickSale: () => void
@@ -76,8 +80,70 @@ interface CartProps {
     payments?: PaymentDisplayItem[]
 }
 
-const ACTION_BUTTON = "h-auto min-h-(--control-h-touch) gap-2 whitespace-normal rounded-sm py-2 text-base font-bold"
-const PRIMARY_BUTTON = "h-16 gap-2 rounded-sm text-lg font-black"
+/** Barra para devolver el producto recién quitado. Dura hasta el siguiente cambio del carrito, no un tiempo fijo. */
+function UndoRemoveBar({ name, onUndo }: { name: string, onUndo: () => void }) {
+    return (
+        <div className="flex shrink-0 items-center gap-3 bg-foreground px-3 py-1 text-sm text-background">
+            <span className="min-w-0 flex-1 truncate">Quitaste {name}</span>
+            <Button type="button" variant="ghost" id="cart-undo-remove" className="h-control-lg gap-2 px-3 font-black hover:bg-background/20 hover:text-background focus-visible:ring-background" aria-label={`Deshacer: devolver ${name}`} onClick={onUndo}>
+                <Undo2 className="size-4" aria-hidden />
+                Deshacer
+            </Button>
+        </div>
+    )
+}
+
+/** Líneas en el cobro: solo lectura. */
+function CheckoutLines({ items }: { items: CartItemType[] }) {
+    return (
+        <div role="region" aria-label="Productos del carrito" tabIndex={0} className="min-h-0 flex-1 overflow-auto px-3 py-1 outline-none scrollbar-thin focus-visible:ring-[3px] focus-visible:ring-inset focus-visible:ring-ring/50">
+            <ul className="divide-y divide-border/60">
+                {items.map(item => (
+                    <li key={item.cartItemId} className="flex items-start justify-between gap-3 py-2">
+                        <span className="min-w-0 text-base">
+                            <span className="line-clamp-2">{item.name}</span>
+                            <span className="block text-sm text-muted-foreground">
+                                {quantityText(item.qty)} {item.uom_name} × <span className="font-mono tabular-nums">{formatCurrency(item.unit_price_gross)}</span>
+                            </span>
+                        </span>
+                        <span className="shrink-0 font-mono text-base tabular-nums">{formatCurrency(item.total_gross)}</span>
+                    </li>
+                ))}
+            </ul>
+        </div>
+    )
+}
+
+const EMPTY_CART = (
+    <>
+        <ShoppingCart className="size-12 text-muted-foreground/30" aria-hidden />
+        <div className="space-y-1">
+            <p className="text-lg font-bold tracking-tight text-muted-foreground">El carrito está vacío</p>
+            <p className="mx-auto max-w-[280px] text-sm">Escanea un código de barras o toca un producto del catálogo para comenzar.</p>
+        </div>
+    </>
+)
+
+/** Primera línea que impide cada acción. */
+function blockedLines(items: CartItemType[], limits: StockLimits): { quick: string | null, order: string | null } {
+    const issues = items.flatMap(item => {
+        const issue = lineIssue(item, limits[`cart_${item.cartItemId}`])
+        return issue ? [{ id: item.cartItemId, blocksOrder: issue.blocksOrder }] : []
+    })
+    const order = issues.find(i => i.blocksOrder)?.id ?? null
+    return { order, quick: order ?? issues[0]?.id ?? null }
+}
+
+type CartTotals = CartProps['totals']
+
+function breakdownOf(totals: CartTotals, rate: number, globalDiscount: number) {
+    const discounts = (totals.line_discount_total || 0) + (totals.global_discount_total ? globalDiscount || totals.global_discount_total : 0)
+    return [
+        { label: 'Neto', value: formatCurrency(totals.total_net) },
+        { label: `IVA ${rate}%`, value: formatCurrency(totals.total_tax) },
+        ...(discounts > 0 ? [{ label: 'Descuentos', value: `-${formatCurrency(discounts)}` }] : []),
+    ]
+}
 
 export function Cart({
     items,
@@ -89,11 +155,11 @@ export function Cart({
     saving,
     updating = false,
     canQuickSale,
-    canConfigureOrder,
     onItemQuantityChange,
     onItemUomChange,
-    onItemPriceChange,
     onItemRemove,
+    removedName,
+    onUndoRemove,
     onItemChangeVariant,
     onOpenNumpad,
     onQuickSale,
@@ -145,76 +211,42 @@ export function Cart({
         },
     ]
 
-    const breakdown = [
-        { label: 'Neto', value: formatCurrency(totals.total_net) },
-        { label: `IVA ${rate}%`, value: formatCurrency(totals.total_tax) },
-        ...((totals.line_discount_total || 0) > 0
-            ? [{ label: 'Descuentos por línea', value: `-${formatCurrency(totals.line_discount_total || 0)}`, tone: 'discount' as const }]
-            : []),
-        ...((totals.global_discount_total || 0) > 0
-            ? [{ label: 'Descuento global', value: `-${formatCurrency(totalDiscountAmount || totals.global_discount_total || 0)}`, tone: 'discount' as const }]
-            : []),
-    ]
+    const feedbackRef = useCartFeedback(items, totals.total_gross)
+    const blocked = blockedLines(items, limits)
+    const handoffDisabled = loading || isEmpty || checkoutLoading
 
-    const handoffButton = (
-        <Button
-            type="button"
-            variant="outline"
-            className={cn(ACTION_BUTTON, "border-foreground/60")}
-            disabled={loading || isEmpty || checkoutLoading || !onHandoff}
-            onClick={onHandoff}
-        >
-            <Share2 className="size-5" aria-hidden />
-            Continuar en otro equipo
-        </Button>
-    )
+    /** Al quitar una línea el foco pasa a la que ocupa su lugar; sin líneas, a «Deshacer». */
+    const handleRemove = (cartItemId: string) => {
+        const index = items.findIndex(i => i.cartItemId === cartItemId)
+        const next = items[index + 1] ?? items[index - 1]
+        onItemRemove(cartItemId)
+        requestAnimationFrame(() => document.getElementById(next ? cartLineIds(next.cartItemId).remove : 'cart-undo-remove')?.focus())
+    }
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">
-            <SummaryPanel>
+            <p ref={feedbackRef} role="status" className="sr-only" />
+            <SummaryPanel label="Carrito">
                 <SummaryPanelHeader
                     title="Carrito"
-                    count={isCheckout ? undefined : items.length}
+                    count={items.length}
                     leading={isCheckout ? (
-                        <Button type="button" variant="ghost" className="h-control-touch gap-1 px-2 text-sm font-semibold text-muted-foreground" onClick={onCancel} disabled={checkoutLoading}>
-                            <ChevronLeft className="size-5" aria-hidden />
-                            Editar carrito
-                        </Button>
+                        <>
+                            <h2 className="sr-only">Carrito</h2>
+                            <Button type="button" variant="ghost" className="h-control-touch gap-1 px-2 text-sm font-semibold text-muted-foreground" onClick={onCancel} disabled={checkoutLoading}>
+                                <ChevronLeft className="size-5" aria-hidden />
+                                Editar carrito
+                            </Button>
+                        </>
                     ) : undefined}
                     status={!isEmpty && (
                         <AutoSaveStatusBadge status={saving ? 'saving' : autoSaveStatus} />
                     )}
-                    menu={<SummaryMenu items={menuItems} />}
+                    menu={<SummaryMenu items={menuItems} label="Opciones del carrito" />}
                 />
 
-                {isCheckout ? (
-                    <details open className="group flex min-h-0 flex-1 flex-col border-b border-border">
-                        <summary className="flex h-control-touch shrink-0 cursor-pointer list-none items-center justify-between px-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
-                            <span className="flex items-center gap-2"><ShoppingCart className="size-4" aria-hidden />{items.length} {items.length === 1 ? 'ítem' : 'ítems'}</span>
-                            <ChevronDown className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
-                        </summary>
-                        <ul className="min-h-0 flex-1 space-y-1 overflow-auto px-3 pb-3 text-sm text-muted-foreground">
-                            {items.map(item => (
-                                <li key={item.cartItemId} className="flex justify-between gap-3">
-                                    <span className="truncate">{item.name} × {item.qty}</span>
-                                    <span className="font-mono tabular-nums">{formatCurrency(item.total_gross)}</span>
-                                </li>
-                            ))}
-                        </ul>
-                    </details>
-                ) : (
-                    <SummaryLineList
-                        isEmpty={isEmpty}
-                        empty={
-                            <>
-                                <ShoppingCart className="size-12 text-muted-foreground/30" aria-hidden />
-                                <div className="space-y-1">
-                                    <p className="text-lg font-bold tracking-tight text-muted-foreground">El carrito está vacío</p>
-                                    <p className="mx-auto max-w-[280px] text-sm">Escanea un código de barras o toca un producto del catálogo para comenzar.</p>
-                                </div>
-                            </>
-                        }
-                    >
+                {isCheckout ? <CheckoutLines items={items} /> : (
+                    <SummaryLineList isEmpty={isEmpty} empty={EMPTY_CART}>
                         {items.map((item) => (
                             <CartItem
                                 key={item.cartItemId}
@@ -224,69 +256,42 @@ export function Cart({
                                 maxQty={limits[`cart_${item.cartItemId}`]}
                                 onQuantityChange={onItemQuantityChange}
                                 onUomChange={onItemUomChange}
-                                onPriceChange={onItemPriceChange}
-                                onRemove={onItemRemove}
+                                onRemove={handleRemove}
                                 onChangeVariant={onItemChangeVariant}
                                 onOpenNumpad={onOpenNumpad}
                                 showLineDiscount={canApplyLineDiscount}
-                                posMode={posMode}
                             />
                         ))}
                     </SummaryLineList>
                 )}
 
-                <SummaryTotal total={formatCurrency(totals.total_gross)} breakdown={breakdown} />
+                {removedName && onUndoRemove && !isCheckout && <UndoRemoveBar name={removedName} onUndo={onUndoRemove} />}
 
-                <SummaryActions hint={isCheckout || isEmpty ? undefined : !canConfigureOrder.allowed ? canConfigureOrder.reason : !canQuickSale.allowed ? canQuickSale.reason : undefined}>
-                    {!isCheckout ? (
-                        <>
-                            <Button
-                                type="button"
-                                id="quick-sale-btn"
-                                className={cn(PRIMARY_BUTTON, "w-full justify-center bg-primary px-5 text-primary-foreground hover:bg-primary/90")}
-                                disabled={loading || saving || updating || isEmpty || !canQuickSale.allowed}
-                                onClick={onQuickSale}
-                            >
-                                <span className="flex items-center gap-2"><Zap className="size-6" aria-hidden />Venta rápida · Boleta</span>
-                            </Button>
-                            <SummaryActionRow>
-                                <Button
-                                    type="button"
-                                    id="confirm-sale-btn"
-                                    variant="outline"
-                                    className={ACTION_BUTTON}
-                                    disabled={loading || saving || updating || isEmpty || !canConfigureOrder.allowed}
-                                    onClick={onConfirmSale}
-                                >
-                                    <ShoppingCart className="size-5" aria-hidden />
-                                    {loading || saving ? 'Procesando…' : 'Configurar pedido'}
-                                </Button>
-                                {handoffButton}
-                            </SummaryActionRow>
-                        </>
-                    ) : (
-                        <>
-                            {handoffButton}
-                            <SummaryActionRow ratio="1:2">
-                                <Button type="button" variant="outline" className={PRIMARY_BUTTON} onClick={onCheckoutBack} disabled={checkoutLoading}>
-                                    <ChevronLeft className="size-6" aria-hidden />
-                                    Atrás
-                                </Button>
-                                {!isLastStep ? (
-                                    <Button type="button" className={cn(PRIMARY_BUTTON, "bg-primary text-primary-foreground hover:bg-primary/90")} onClick={onCheckoutNext} disabled={checkoutLoading}>
-                                        Siguiente
-                                        <ChevronRight className="size-6" aria-hidden />
-                                    </Button>
-                                ) : (
-                                    <Button type="button" className={cn(PRIMARY_BUTTON, "bg-success text-success-foreground hover:bg-success/90")} onClick={onCheckoutFinish} disabled={checkoutLoading}>
-                                        <Check className="size-6" aria-hidden />
-                                        Finalizar venta
-                                    </Button>
-                                )}
-                            </SummaryActionRow>
-                        </>
-                    )}
-                </SummaryActions>
+                <SummaryTotal total={formatCurrency(totals.total_gross)} breakdown={breakdownOf(totals, rate, totalDiscountAmount)} />
+
+                {isCheckout ? (
+                    <CartCheckoutActions
+                        isLastStep={isLastStep}
+                        loading={checkoutLoading}
+                        handoffDisabled={handoffDisabled}
+                        onBack={onCheckoutBack}
+                        onNext={onCheckoutNext}
+                        onFinish={onCheckoutFinish}
+                        onHandoff={onHandoff}
+                    />
+                ) : (
+                    <CartSaleActions
+                        quickBlockedBy={blocked.quick}
+                        orderBlockedBy={blocked.order}
+                        quickHint={!isEmpty && !blocked.quick && !canQuickSale.allowed ? canQuickSale.reason : undefined}
+                        busy={loading || !!saving || updating || isEmpty}
+                        processing={loading || !!saving}
+                        handoffDisabled={handoffDisabled}
+                        onQuickSale={onQuickSale}
+                        onConfirmSale={onConfirmSale}
+                        onHandoff={onHandoff}
+                    />
+                )}
             </SummaryPanel>
 
             <ActionConfirmModal

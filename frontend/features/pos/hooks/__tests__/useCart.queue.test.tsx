@@ -116,4 +116,20 @@ describe("useCart · cambios seguidos y descuentos", () => {
         act(() => { result.current.pos.addItem(discounted) })
         expect(result.current.pos.totals.total_gross).toBe(1800)
     })
+
+    it("quitar una línea se puede deshacer en su lugar mientras el carrito no cambie", async () => {
+        const { result } = setup()
+        const second = { ...discounted, cartItemId: "c2", id: 8 }
+        act(() => { result.current.pos.setItems([discounted, second]) })
+        act(() => { result.current.cart.removeFromCart("c1") })
+        expect(result.current.cart.removedName).toBe("Lápiz")
+        act(() => { result.current.cart.undoRemove() })
+        expect(result.current.cart.items).toEqual([discounted, second])
+        expect(result.current.cart.removedName).toBeUndefined()
+
+        act(() => { result.current.cart.removeFromCart("c1") })
+        act(() => { result.current.pos.updateItem("c2", { qty: 9 }) })
+        expect(result.current.cart.removedName).toBeUndefined()
+        await act(async () => { await wait(0) })
+    })
 })

@@ -33,6 +33,15 @@ export function getBomYield(bom: BOM, productUomId: number | undefined, uoms: Uo
 }
 
 
+/**
+ * Unidad en que se expresan las existencias. El catálogo cargado cambia con la búsqueda: si el producto no está
+ * en él, manda la unidad guardada en la línea.
+ */
+function baseUomOf(line: Product | CartItem, catalogProduct: Product | undefined): number | undefined {
+    if (catalogProduct) return catalogProduct.uom
+    return ('base_uom' in line ? line.base_uom : undefined) ?? line.uom
+}
+
 type ComponentData = { stock: number, uom: number } | null
 type FetchComponent = (componentId: number) => Promise<ComponentData>
 
@@ -81,9 +90,8 @@ export async function calculateConsumption(
     for (const item of cartItems) {
         if (ignoreItemId && item.cartItemId === ignoreItemId) continue
 
-        const itemRefUomId_base = item.uom
         const productDef = products.find(p => p.id === item.id)
-        const itemRefUomId = productDef ? productDef.uom : itemRefUomId_base
+        const itemRefUomId = baseUomOf(item, productDef)
 
         const itemFactor = getConversionFactor(item.uom, itemRefUomId, uoms)
         const qtyRef = item.qty * itemFactor
@@ -151,7 +159,7 @@ export async function calculateMaxQty(
     if (!knowsStock && product.product_type === 'STORABLE') return Infinity
 
     const itemUom = product.uom
-    const defUom = productDef ? productDef.uom : itemUom
+    const defUom = baseUomOf(product, productDef)
     const factorToRef = getConversionFactor(itemUom, defUom, uoms)
 
     if (product.product_type === 'STORABLE') {

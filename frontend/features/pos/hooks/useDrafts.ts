@@ -256,6 +256,7 @@ export function useDrafts(options: UseDraftsOptions = {}) {
                         cartItemId: Math.random().toString(36).substring(2, 9),
                         qty: draftItem.quantity,
                         uom: draftItem.uom_id,
+                        base_uom: product.uom,
                         unit_price_net: draftItem.unit_price_net,
                         unit_price_gross: draftItem.unit_price_gross,
                         discount_percentage: draftItem.discount_percentage ?? 0,
