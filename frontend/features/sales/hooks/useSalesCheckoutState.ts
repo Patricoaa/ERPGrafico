@@ -2,13 +2,13 @@
 
 import { useState } from 'react'
 import { useContact } from '@/hooks/useContact'
+import { useDteDraft } from '@/hooks/useDteDraft'
 import { useServerDate } from '@/hooks/useServerDate'
 import { manufacturingModeOf } from '@/lib/manufacturing-mode'
 import { formatMoney } from '@/lib/money'
 import { canEditManufacturing } from '../components/checkout/checkoutPayload'
 import { checkoutStepError, paidAmount, type CheckoutDraft, type CheckoutStepId } from '../components/checkout/checkoutValidation'
 import type { CheckoutDeliveryData, CheckoutDTEData, CheckoutPaymentData, SaleOrder, SaleOrderLine } from '../types'
-import { useCheckoutDteData } from './useCheckoutDteData'
 import { useCreditApproval, type InitialCreditApproval } from './useCreditApproval'
 
 interface SalesCheckoutStateOptions {
@@ -27,6 +27,7 @@ interface SalesCheckoutStateOptions {
     }
 }
 
+const NEW_BOLETA: CheckoutDTEData = { type: 'BOLETA', number: '', date: '', attachment: null, isPending: false }
 const NO_PAYMENT: CheckoutPaymentData = { method: null, amount: 0, treasuryAccountId: null, isPending: false }
 
 function checkoutSteps(lines: SaleOrderLine[], order: SaleOrder | null): CheckoutStepId[] {
@@ -58,7 +59,7 @@ export function useSalesCheckoutState({ order, total, quickSale, initial }: Sale
     // El nombre elegido se muestra mientras carga la ficha del cliente.
     const [pickedName, setPickedName] = useState(initial.customerName)
 
-    const [dteData, setDteData] = useCheckoutDteData(initial.dteData, dateString)
+    const [dteData, setDteData] = useDteDraft(initial.dteData || NEW_BOLETA, dateString)
     const [isFolioValid, setIsFolioValid] = useState(true)
     const [isPeriodValid, setIsPeriodValid] = useState(true)
     const [deliveryData, setDeliveryData] = useState<CheckoutDeliveryData>(initial.deliveryData || { type: 'IMMEDIATE', date: null })

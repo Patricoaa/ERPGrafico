@@ -5,7 +5,7 @@ import React from "react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { PurchaseCheckoutWizard } from "../PurchaseCheckoutWizard"
 import { purchasingApi } from "../../api/purchasingApi"
-import { type DTEData, type PurchaseOrderAPI } from "../../types"
+import { type DTEData } from "../../types"
 
 // Polyfills
 global.ResizeObserver = class ResizeObserver {
@@ -132,9 +132,7 @@ describe("PurchaseCheckoutWizard with DrawerLayout and Tab system", () => {
             <PurchaseCheckoutWizard
                 open={true}
                 onOpenChange={vi.fn()}
-                order={null}
                 orderLines={[{ product: "1", product_name: "Papel Couché", quantity: 1, uom: "1", uom_name: "resma", unit_cost: 1000, tax_rate: 0.19 }]}
-                total={1190}
                 onComplete={vi.fn()}
             />
         )
@@ -173,22 +171,14 @@ describe("PurchaseCheckoutWizard with DrawerLayout and Tab system", () => {
             <PurchaseCheckoutWizard
                 open={true}
                 onOpenChange={vi.fn()}
-                order={{
-                    id: 10,
-                    number: "OC-00010",
-                    status: "DRAFT",
-                    total: 1000,
-                    supplier: 1,
-                    lines: [],
-                } as unknown as PurchaseOrderAPI}
+                orderId={10}
                 orderLines={[]}
-                total={1000}
                 onComplete={vi.fn()}
             />
         )
 
         // Top tabs: Both Compra and Relaciones should be present
-        const compraTab = screen.getByRole("tab", { name: /compra/i })
+        const compraTab = await screen.findByRole("tab", { name: /compra/i })
         const relationsTab = screen.getByRole("tab", { name: /relaciones/i })
         expect(compraTab).toBeInTheDocument()
         expect(relationsTab).toBeInTheDocument()
@@ -210,9 +200,7 @@ describe("PurchaseCheckoutWizard with DrawerLayout and Tab system", () => {
             <PurchaseCheckoutWizard
                 open={true}
                 onOpenChange={vi.fn()}
-                order={null}
                 orderLines={[]}
-                total={0}
                 onComplete={vi.fn()}
             />
         )
@@ -244,9 +232,7 @@ describe("PurchaseCheckoutWizard with DrawerLayout and Tab system", () => {
             <PurchaseCheckoutWizard
                 open={true}
                 onOpenChange={vi.fn()}
-                order={null}
                 orderLines={[]}
-                total={0}
                 onComplete={vi.fn()}
             />
         )
@@ -270,9 +256,7 @@ describe("PurchaseCheckoutWizard with DrawerLayout and Tab system", () => {
             <PurchaseCheckoutWizard
                 open={true}
                 onOpenChange={vi.fn()}
-                order={null}
                 orderLines={[{ product: "1", product_name: "Papel Couché", quantity: 1, uom: "1", uom_name: "resma", unit_cost: 0, tax_rate: 0.19 }]}
-                total={0}
                 initialSupplierId="1"
                 initialWarehouseId="1"
                 onComplete={vi.fn()}
