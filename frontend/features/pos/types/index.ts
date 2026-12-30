@@ -126,6 +126,17 @@ export interface CartValidationItem {
     product_id: number
     quantity: number
     uom_id?: number | null
+    /** Pide también el precio de esta línea (ADR-0274). */
+    with_price?: boolean
+}
+
+/** Precio de la línea `line` (posición en `items`), o por qué no lo tiene; `source` OPEN no trae montos. */
+export interface CartLinePrice {
+    line: number
+    error?: string
+    source?: string
+    price_net?: number | null
+    price_gross?: number | null
 }
 
 export interface CartValidationResult {
@@ -135,6 +146,7 @@ export interface CartValidationResult {
     shortages: { component_id: number; component_name: string; required_qty: number; available_qty: number }[]
     /** Productos que la venta rechazaría: apagados, archivados o plantillas. */
     unsellable: { product_id: number; reason: string }[]
+    prices?: CartLinePrice[]
 }
 
 export interface CartItem extends Product {

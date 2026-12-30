@@ -190,7 +190,8 @@ class SaleLineSerializer(serializers.ModelSerializer):
         product = data.get("product")
         uom = data.get("uom")
 
-        if product and uom:
+        # The base unit is always allowed: no need to read the others.
+        if product and uom and not (uom.id == product.uom_id and uom.is_active):
             from inventory.services import UoMService
 
             allowed_uoms = UoMService.get_allowed_uoms_for_context(product, "sale")

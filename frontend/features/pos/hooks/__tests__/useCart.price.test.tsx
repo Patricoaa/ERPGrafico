@@ -48,29 +48,36 @@ describe("useCart · precio (ADR-0163)", () => {
     beforeEach(() => {
         addItem.mockReset(); updateItem.mockReset(); removeItem.mockReset(); getEffectiveSalePrice.mockReset(); showApiError.mockReset()
         state.items = []
+        addItem.mockImplementation((line: CartItem) => { state.items = [...state.items, line] })
+        updateItem.mockImplementation((id: string, next: Partial<CartItem>) => {
+            state.items = state.items.map(i => i.cartItemId === id ? { ...i, ...next } : i)
+        })
+        removeItem.mockImplementation((id: string) => { state.items = state.items.filter(i => i.cartItemId !== id) })
     })
 
-    it("si el precio falla no agrega la línea y muestra el error", async () => {
+    it("si el precio falla la línea no queda en el carrito y se muestra el error", async () => {
         getEffectiveSalePrice.mockRejectedValue(new Error("409"))
         const { result } = renderHook(() => useCart())
         await act(async () => { await result.current.addProductToCart(product({ price_mode: "FIXED" })) })
-        expect(addItem).not.toHaveBeenCalled()
+        expect(state.items).toEqual([])
         expect(showApiError).toHaveBeenCalledTimes(1)
     })
 
     it("OPEN se agrega en 0 con price_mode OPEN", async () => {
-        getEffectiveSalePrice.mockResolvedValue({ source: "OPEN", price_gross: null, price_net: null })
         const { result } = renderHook(() => useCart())
         await act(async () => { await result.current.addProductToCart(product({ price_mode: "OPEN" })) })
         expect(addItem).toHaveBeenCalledTimes(1)
         expect(addItem.mock.calls[0][0]).toMatchObject({ unit_price_gross: 0, unit_price_net: 0, price_mode: "OPEN" })
+        expect(getEffectiveSalePrice).not.toHaveBeenCalled()
     })
 
     it("fijo se agrega con el precio del backend", async () => {
         getEffectiveSalePrice.mockResolvedValue({ source: "BASE", price_gross: 1450, price_net: 1218 })
         const { result } = renderHook(() => useCart())
-        await act(async () => { await result.current.addProductToCart(product({ price_mode: "FIXED" })) })
-        expect(addItem.mock.calls[0][0]).toMatchObject({ unit_price_gross: 1450, unit_price_net: 1218 })
+        await act(async () => { await result.current.addProductToCart(product({ price_mode: "FIXED", effective_price: 1400 })) })
+        // Al instante, el del catálogo; al confirmar, el del servidor.
+        expect(addItem.mock.calls[0][0]).toMatchObject({ unit_price_gross: 1400 })
+        expect(state.items[0]).toMatchObject({ unit_price_gross: 1450, unit_price_net: 1218, total_gross: 1450 })
     })
 
     it("cambiar la cantidad de una línea OPEN conserva el precio y no consulta", async () => {
@@ -92,7 +99,7 @@ describe("useCart · precio (ADR-0163)", () => {
         getEffectiveSalePrice.mockRejectedValue(new Error("red"))
         const { result } = renderHook(() => useCart())
         await act(async () => { await result.current.updateQuantity("c1", 2) })
-        expect(updateItem).not.toHaveBeenCalled()
+        expect(state.items[0]).toMatchObject({ qty: 1, unit_price_gross: 1450, total_gross: 1450 })
         expect(showApiError).toHaveBeenCalledTimes(1)
     })
 

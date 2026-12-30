@@ -510,10 +510,10 @@ class WorkflowService:
             is_paid = getattr(order, "payment_status", None) == "PAID"
 
             # Additional check: if zero pending amount
-            if not is_paid and hasattr(order, "pending_amount"):
+            if not is_paid:
                 try:
-                    pending_amount = getattr(order, "pending_amount", 1)
-                    is_paid = float(pending_amount) <= 0.01
+                    # Read once: on an order it recalculates every payment.
+                    is_paid = float(getattr(order, "pending_amount", 1)) <= 0.01
                 except (TypeError, ValueError):
                     pass
 

@@ -225,7 +225,9 @@ export function Cart({
 
     const feedbackRef = useCartFeedback(items, totals.total_gross, totalDiscountAmount)
     const blocked = blockedLines(items, limits)
-    const handoffDisabled = loading || isEmpty || checkoutLoading
+    /** Nada que cobrar ni ceder, o cambios que el servidor aún no confirma. */
+    const notReady = loading || updating || isEmpty
+    const handoffDisabled = notReady || checkoutLoading
 
     /** Al quitar una línea el foco pasa a la que ocupa su lugar; sin líneas, a «Deshacer». */
     const handleRemove = (cartItemId: string) => {
@@ -302,7 +304,7 @@ export function Cart({
                         quickBlockedBy={blocked.quick}
                         orderBlockedBy={blocked.order}
                         quickHint={!isEmpty && !blocked.quick && !canQuickSale.allowed ? canQuickSale.reason : undefined}
-                        busy={loading || !!saving || updating || isEmpty}
+                        busy={notReady || !!saving}
                         processing={loading || !!saving}
                         handoffDisabled={handoffDisabled}
                         onQuickSale={onQuickSale}

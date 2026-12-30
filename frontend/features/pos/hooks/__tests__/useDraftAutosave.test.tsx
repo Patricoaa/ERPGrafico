@@ -33,6 +33,16 @@ describe("useDraftAutosave", () => {
         expect(save).toHaveBeenCalledTimes(1)
     })
 
+    it("no guarda un carrito que el servidor aún no confirma", () => {
+        const save = vi.fn()
+        const { rerender } = renderHook((p: Props) => useDraftAutosave(p), { initialProps: base({ save, updating: true }) })
+        vi.advanceTimersByTime(5000)
+        expect(save).not.toHaveBeenCalled()
+        rerender(base({ save }))
+        vi.advanceTimersByTime(2000)
+        expect(save).toHaveBeenCalledTimes(1)
+    })
+
     it("llama al guardado vigente al vencer el plazo", () => {
         const first = vi.fn()
         const second = vi.fn()

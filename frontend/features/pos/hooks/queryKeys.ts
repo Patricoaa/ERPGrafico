@@ -51,6 +51,8 @@ export const POS_KEYS = {
     all: ['products'] as const,
     lists: () => [...POS_KEYS.products.all, 'list'] as const,
     list: (filters?: { is_active?: boolean; can_be_sold?: boolean; search?: string; category?: number }) => [...POS_KEYS.products.lists(), { filters }] as const,
+    /** Grilla del POS, por páginas: clave propia, porque Inventario guarda sus listas en `list`. */
+    catalog: (filters?: { search?: string; category?: number }) => [...POS_KEYS.products.all, 'pos-catalog', { filters }] as const,
     details: () => [...POS_KEYS.products.all, 'detail'] as const,
     detail: (id: number) => [...POS_KEYS.products.details(), id] as const,
   },

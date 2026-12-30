@@ -72,7 +72,6 @@ export function CostCalculatorModal({ open, onOpenChange }: CostCalculatorModalP
         filters: {
             is_active: true,
             track_inventory: true,
-            fields: 'id,name,cost_price,image,uom_name,internal_code,barcodes,product_type,available_uoms,category,uom'
         }
     })
     const products = rawProducts as unknown as Product[]

@@ -79,6 +79,38 @@ def products_with_availability_data() -> QuerySet:
     )
 
 
+def requested_fields(params) -> frozenset[str] | None:
+    """`?fields=a,b` of a list: the fields to return, always with `id`; `None` returns them all."""
+    names = {name.strip() for name in (params.get("fields") or "").split(",")} - {""}
+    return frozenset(names | {"id"}) if names else None
+
+
+def _annotate_purchase_defaults(queryset: QuerySet, only: frozenset[str] | None) -> QuerySet:
+    """Last purchase price and preferred supplier, if the response reads them (`?fields=`)."""
+    from contacts.models import Contact
+    from purchasing.models import PurchaseLine
+
+    if only is None or "last_purchase_price" in only:
+        # Subquery O(1) para evitar N+1 en get_last_purchase_price
+        last_purchase = (
+            PurchaseLine.objects.filter(product=OuterRef("pk"))
+            .order_by("-order__date", "-id")
+            .values("unit_cost")[:1]
+        )
+        queryset = queryset.annotate(
+            annotated_last_purchase_price=Subquery(
+                last_purchase, output_field=DecimalField(max_digits=14, decimal_places=4)
+            )
+        )
+    if only is None or "preferred_supplier_name" in only:
+        # Por subquery: un JOIN a contacts encarece el plan del listado.
+        supplier = Contact.objects.filter(pk=OuterRef("preferred_supplier_id"))
+        queryset = queryset.annotate(
+            annotated_preferred_supplier_name=Subquery(supplier.values("name")[:1])
+        )
+    return queryset
+
+
 def list_products(*, user, params: dict) -> QuerySet:
     """
     Main product list queryset. Handles:
@@ -117,26 +149,7 @@ def list_products(*, user, params: dict) -> QuerySet:
     )
     queryset = annotate_list_price(queryset)
 
-    # Último precio de compra: Subquery O(1) para evitar N+1 en get_last_purchase_price
-    from purchasing.models import PurchaseLine
-
-    last_purchase_qs = (
-        PurchaseLine.objects.filter(product=OuterRef("pk"))
-        .order_by("-order__date", "-id")
-        .values("unit_cost")[:1]
-    )
-    # Nombre del proveedor preferido por subquery: un JOIN a contacts encarece el plan del listado.
-    from contacts.models import Contact
-
-    queryset = queryset.annotate(
-        annotated_last_purchase_price=Subquery(
-            last_purchase_qs,
-            output_field=DecimalField(max_digits=14, decimal_places=4),
-        ),
-        annotated_preferred_supplier_name=Subquery(
-            Contact.objects.filter(pk=OuterRef("preferred_supplier_id")).values("name")[:1]
-        ),
-    )
+    queryset = _annotate_purchase_defaults(queryset, requested_fields(params))
 
     if user and user.is_authenticated:
         queryset = queryset.annotate(

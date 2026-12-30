@@ -40,6 +40,7 @@ from .selectors import (
     active_variants,
     get_product_base_queryset,
     list_products,
+    requested_fields,
 )
 from .serializers import (
     BulkCloneBomSerializer,
@@ -141,6 +142,12 @@ class ProductViewSet(
         if self.action in ["create", "update", "partial_update"]:
             return ProductWriteSerializer
         return ProductSerializer
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        if self.action == "list":
+            context["only_fields"] = requested_fields(self.request.query_params)
+        return context
 
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_class = ProductFilter
@@ -502,7 +509,8 @@ class ProductViewSet(
         """Stock del carrito completo del POS: consumo agregado y faltantes (ADR-0237, fase 2)."""
         serializer = CartValidationRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        return Response(ProductService.validate_cart(serializer.validated_data["items"]))
+        data = serializer.validated_data
+        return Response(ProductService.validate_cart(data["items"], data.get("draft_id")))
 
 
 class ProductAttributeViewSet(NoDestroyModelMixin, viewsets.ModelViewSet, AuditHistory):

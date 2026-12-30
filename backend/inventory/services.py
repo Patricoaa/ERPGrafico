@@ -739,14 +739,17 @@ class PricingService:
 
     @staticmethod
     def resolve_product_price(
-        product: Product, quantity: Decimal, date=None, uom: UoM = None
+        product: Product, quantity: Decimal, date=None, uom: UoM = None, inputs: dict | None = None
     ) -> PriceResolution:
-        """Precio final, precio de lista y regla aplicada (ADR-0163: mismo motor que los listados)."""
+        """Precio final, precio de lista y regla aplicada (ADR-0163: mismo motor que los listados).
+
+        `inputs`: lo que dio `load_pricing_inputs` para varios productos, si ya se leyó.
+        """
         from .pricing_engine import IncompatibleUoM, resolve_price
         from .pricing_inputs import load_pricing_inputs, uom_ref
 
         on_date = date or timezone.localdate()
-        ctx, rules = load_pricing_inputs([product], on_date)[product.id]
+        ctx, rules = (inputs or load_pricing_inputs([product], on_date))[product.id]
         line_uom = uom_ref(uom) if uom is not None else ctx.base_uom
         try:
             return resolve_price(ctx, rules, Decimal(str(quantity)), line_uom, on_date)
@@ -758,6 +761,10 @@ class PricingService:
 
     class ProductNotFound(Exception):
         pass
+
+    NO_BASE_PRICE_MESSAGE = (
+        "El producto no tiene precio base configurado. Defínelo en la ficha del producto."
+    )
 
     @staticmethod
     def get_effective_sale_price(product_id, quantity, uom_id=None):
@@ -778,6 +785,11 @@ class PricingService:
                 pass
 
         resolution = PricingService.resolve_product_price(product, Decimal(str(quantity)), uom=uom)
+        return PricingService.price_payload(resolution)
+
+    @staticmethod
+    def price_payload(resolution: PriceResolution, vat_multiplier: Decimal | None = None) -> dict:
+        """Como lo leen los clientes (`effective-sale-price` y `validate-cart`)."""
         if resolution.source == "OPEN":
             return {
                 "price": None,
@@ -786,7 +798,7 @@ class PricingService:
                 "source": "OPEN",
                 "rule_id": None,
             }
-        price_net = net_from_gross(resolution.price_gross)
+        price_net = net_from_gross(resolution.price_gross, vat_multiplier)
         return {
             "price": float(price_net),
             "price_gross": float(resolution.price_gross),
@@ -1277,11 +1289,12 @@ class ProductService:
         return instance
 
     @staticmethod
-    def bulk_annotate_reserved_qty(products):
+    def bulk_annotate_reserved_qty(products, exclude_draft_id=None):
         """
         Calculates reserved quantity for a list of products in bulk to avoid N+1 queries.
         Injects an 'annotated_qty_reserved' attribute into each product instance.
         Performs exactly 3 queries regardless of the number of products.
+        `exclude_draft_id`: a POS draft that must not count, the cart being validated itself.
         """
         if not products:
             return
@@ -1315,8 +1328,12 @@ class ProductService:
         product_ids = list({p.id for p in products})
         reserved_map = {pid: Decimal("0.0") for pid in product_ids}
 
-        for source in (pending_sale_reservations, draft_cart_reservations, open_ot_reservations):
-            for product_id, quantity in source(product_ids).items():
+        for reserved in (
+            pending_sale_reservations(product_ids),
+            draft_cart_reservations(product_ids, exclude_draft_id),
+            open_ot_reservations(product_ids),
+        ):
+            for product_id, quantity in reserved.items():
                 reserved_map[product_id] += quantity
 
         # Inject into products
@@ -1511,11 +1528,11 @@ class ProductService:
         return restrictions
 
     @staticmethod
-    def validate_cart(items: list) -> dict:
+    def validate_cart(items: list, draft_id: int | None = None) -> dict:
         """Valida el stock del carrito completo (consumo agregado, equivalentes por prioridad)."""
         from .cart_validation import validate_cart
 
-        return validate_cart(items)
+        return validate_cart(items, draft_id)
 
     @staticmethod
     def check_availability(lines: list) -> dict:
