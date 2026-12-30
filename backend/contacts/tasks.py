@@ -97,8 +97,11 @@ def evaluate_credit_portfolio(self):
             else:
                 aging["overdue_90plus"] += balance
 
-            if (order.status not in ("DRAFT", "CANCELLED") and order.payment_status != "PAID"
-                    and days_overdue > max_overdue_days):
+            if (
+                order.status not in ("DRAFT", "CANCELLED")
+                and order.payment_status != "PAID"
+                and days_overdue > max_overdue_days
+            ):
                 max_overdue_days = days_overdue
 
         # 1. Determine Risk Level
