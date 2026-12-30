@@ -783,7 +783,7 @@ def credit_orders_queryset():
 
 
 def with_trade_roles(queryset):
-    """Annotates what `Contact.is_customer` / `is_supplier` read, which a record asks for several times."""
+    """Annotates what `Contact.is_customer` / `is_supplier` read; a record asks for it often."""
     from purchasing.models import PurchaseOrder
     from sales.models import SaleOrder
 

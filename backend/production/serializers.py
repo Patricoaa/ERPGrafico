@@ -690,7 +690,7 @@ class WorkOrderListSerializer(serializers.ModelSerializer):
 
 
 class WorkOrderHistoryRowSerializer(WorkOrderListSerializer):
-    """Rows of a contact's work order history: the list row plus the title set in the manufacturing dialog."""
+    """Rows of a contact's work order history: the list row plus its manufacturing title."""
 
     product_description = serializers.SerializerMethodField()
 

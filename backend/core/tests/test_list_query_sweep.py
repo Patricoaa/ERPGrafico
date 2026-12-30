@@ -4,8 +4,8 @@ G43 — barrido de los listados, las fichas y sus acciones GET con los datos dem
 Complementa las pruebas de 1 contra N filas de ``test_list_query_coverage.py``: no las reemplaza.
 Falla cuando la respuesta de un listado repite una misma forma de consulta, también en listados que
 todavía no tienen prueba propia. Solo ve las relaciones que los datos demo pueblan y los listados que
-con ellos devuelven al menos ``MIN_ROWS`` filas. De cada ficha pide los ``DETAIL_SAMPLE`` registros más
-recientes: una ficha que lee el historial de un registro lleva además su prueba de 1 contra N.
+con ellos devuelven al menos ``MIN_ROWS`` filas. De cada ficha pide los ``DETAIL_SAMPLE`` registros
+más recientes: una ficha que lee el historial de un registro lleva además su prueba de 1 contra N.
 
 ``KNOWN_REPEATS`` solo se achica: al arreglar un listado, se quita y se le escribe su prueba.
 """

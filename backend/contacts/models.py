@@ -134,7 +134,7 @@ class Contact(models.Model):
 
     @property
     def is_supplier(self):
-        """Returns True if this contact has any purchase orders (annotated by the read querysets)."""
+        """Returns True if this contact has any purchase orders (annotated by read querysets)."""
         if hasattr(self, "_has_purchases"):
             return self._has_purchases
         return self.purchase_orders.exists()
@@ -192,9 +192,9 @@ class Contact(models.Model):
 
     def _orders_with_credit(self):
         """
-        Órdenes que cuentan para el crédito, con pagos y facturas precargados. Usa las que haya dejado
-        `preload_credit_orders` (solo lecturas) o `list_contacts`; si no, las lee en 3 consultas fijas:
-        las escrituras validan contra datos frescos.
+        Órdenes que cuentan para el crédito, con pagos y facturas precargados. Usa las que haya
+        dejado `preload_credit_orders` (solo lecturas) o `list_contacts`; si no, las lee en 3
+        consultas fijas: las escrituras validan contra datos frescos.
         """
         if hasattr(self, "credit_orders"):
             return self.credit_orders

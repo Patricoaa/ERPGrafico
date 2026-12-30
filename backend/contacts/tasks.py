@@ -132,7 +132,10 @@ def evaluate_credit_portfolio(self):
             WorkflowService.send_notification(
                 notification_type="CREDIT_RISK_ALERT",
                 title=f"Riesgo Elevado: {contact.name}",
-                message=f"El cliente ha sido clasificado como {new_risk}. Deuda actual: ${sum(aging.values()):,.0f}",
+                message=(
+                    f"El cliente ha sido clasificado como {new_risk}. "
+                    f"Deuda actual: ${sum(aging.values()):,.0f}"
+                ),
                 link=f"/credits/portfolio?search={contact.tax_id}",
                 content_object=contact,
                 level="WARNING" if new_risk == RiskLevel.HIGH else "ERROR",

@@ -125,7 +125,7 @@ def test_task_queries_do_not_scale_with_orders_and_payments(credit_settings):
 
 @pytest.mark.ci_gate
 def test_task_queries_do_not_scale_with_unpaid_orders(credit_settings):
-    """Only an order with a balance reads `payment_status`: fully paid orders hid one query per order."""
+    """Only an order with a balance reads `payment_status`: paid orders hid one query per order."""
     contact = Contact.objects.create(name="Deudor", tax_id="3-3", credit_days=30)
 
     def evaluate() -> int:
