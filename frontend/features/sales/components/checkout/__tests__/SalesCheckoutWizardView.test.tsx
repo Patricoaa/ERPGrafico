@@ -264,6 +264,16 @@ describe("datos que se sincronizan solos", () => {
         expect(paymentStep().paymentData.amount).toBe(0)
     })
 
+    it("si cambia el total, no altera un pago dividido", async () => {
+        const payments = [
+            { method: "CASH", amount: 5000, treasuryAccountId: "3", paymentMethodId: null },
+            { method: "TRANSFER", amount: 6900, treasuryAccountId: "4", paymentMethodId: null },
+        ]
+        const w = await openAtPayment({ ...cash, payments })
+        await w.update({ total: 15000 })
+        expect(paymentStep().paymentData).toMatchObject({ amount: 11900, payments })
+    })
+
     it("al cerrar una ficha abierta encima vuelve a consultar el cupo del cliente", async () => {
         m.subModal = true
         const w = await open()
@@ -439,6 +449,37 @@ describe("aprobación de crédito", () => {
         expect(w.state()).toMatchObject({ isWaitingApproval: false, isApproved: false, approvalTaskId: null })
         await w.finish()
         expect(m.posCheckout).not.toHaveBeenCalled()
+        expect(screen.getByText("required")).toBeInTheDocument()
+    })
+
+    it("mientras espera la respuesta no cobra", async () => {
+        const w = await openAtPayment(onCredit)
+        useFakeInterval()
+        await w.finish()
+        await click("Pedir aprobación")
+        await w.finish()
+        expect(m.posCheckout).not.toHaveBeenCalled()
+        expect(w.state()).toMatchObject({ isWaitingApproval: true, approvalTaskId: 55 })
+    })
+
+    it("una aprobación que llega después de cancelar no vale", async () => {
+        const w = await openAtPayment(onCredit)
+        useFakeInterval()
+        await w.finish()
+        let answer = (_task: { status: string }) => {}
+        m.getTask.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+        await click("Pedir aprobación")
+        await click("Cancelar solicitud")
+        await act(async () => { answer({ status: "COMPLETED" }) })
+        expect(w.state()).toMatchObject({ isApproved: false, approvalTaskId: null })
+    })
+
+    it("si no se pudo pedir, permite intentarlo de nuevo", async () => {
+        const w = await openAtPayment(onCredit)
+        await w.finish()
+        m.requestCredit.mockRejectedValueOnce(httpError(500))
+        await click("Pedir aprobación")
+        expect(w.state().isWaitingApproval).toBe(false)
         expect(screen.getByText("required")).toBeInTheDocument()
     })
 
