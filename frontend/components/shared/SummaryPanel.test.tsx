@@ -27,9 +27,10 @@ describe("SummaryPanel", () => {
         expect(screen.queryByText("x")).toBeNull()
     })
 
-    it("shows the total and a collapsible breakdown", () => {
+    it("shows the total with its breakdown always visible", () => {
         render(<SummaryTotal total="$53.850" breakdown={[{ label: "Neto", value: "$45.252" }]} />)
         expect(screen.getByText("$53.850")).toBeTruthy()
         expect(screen.getByText("Neto")).toBeTruthy()
+        expect(document.querySelector("details")).toBeNull()
     })
 })

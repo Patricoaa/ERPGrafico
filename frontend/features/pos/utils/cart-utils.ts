@@ -56,6 +56,7 @@ export function createCartItem(
         cartItemId: generateCartItemId(),
         qty,
         uom: uomId,
+        base_uom: product.uom,
         uom_name: uomName,
         unit_price_net: priceNet,
         unit_price_gross: priceGross,

@@ -3,11 +3,10 @@
 import { Button } from "@/components/ui/button"
 import React, { useState } from "react"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Input } from "@/components/ui/input"
 import { Card } from "@/components/ui/card"
-import { Trash2, Calculator, Info, Minus, Plus, Package } from "lucide-react"
+import { Trash2, Calculator, Info, Package } from "lucide-react"
 import {
-    BaseModal, StepHeader, SummaryActions, SummaryLine, SummaryLineList, SummaryMenu,
+    BaseModal, QuantityStepper, StepHeader, SummaryActions, SummaryLine, SummaryLineList, SummaryMenu,
     SummaryPanel, SummaryPanelHeader, SummaryPanelLayout, SummaryTotal, IconButton
 } from '@/components/shared'
 import { ProductGridPicker } from "@/components/selectors"
@@ -247,7 +246,7 @@ export function CostCalculatorModal({ open, onOpenChange }: CostCalculatorModalP
                     </div>
                 }
                 summary={
-                    <SummaryPanel>
+                    <SummaryPanel label="Tu lista">
                         <SummaryPanelHeader
                             title="Tu lista"
                             count={selectedItems.length}
@@ -280,43 +279,13 @@ export function CostCalculatorModal({ open, onOpenChange }: CostCalculatorModalP
                                     key={item.id}
                                     name={item.product.name}
                                     total={formatCurrency(item.subtotal)}
-                                    unit={<>{formatCurrency(item.unit_cost)} ×</>}
+                                    unit={formatCurrency(item.unit_cost)}
                                     stepper={
-                                        <div className="flex h-control-lg items-center overflow-hidden rounded-sm border border-border bg-background">
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                className="size-control-lg rounded-none border-none shadow-none disabled:opacity-30"
-                                                aria-label="Disminuir cantidad"
-                                                onClick={() => updateQuantity(item.id, Math.max(0.01, item.quantity - 1))}
-                                                disabled={item.quantity <= 0.01}
-                                            >
-                                                <Minus className="size-4" aria-hidden />
-                                            </Button>
-                                            <Input
-                                                type="number"
-                                                inputMode="decimal"
-                                                step="any"
-                                                min="0.01"
-                                                value={item.quantity}
-                                                onChange={(e) => updateQuantity(item.id, Number(e.target.value))}
-                                                aria-label="Cantidad"
-                                                className="h-full w-16 rounded-none border-x border-y-0 border-border bg-transparent p-0 text-center font-mono text-base font-bold shadow-none focus-visible:ring-0"
-                                            />
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                className="size-control-lg rounded-none border-none shadow-none"
-                                                aria-label="Aumentar cantidad"
-                                                onClick={() => updateQuantity(item.id, item.quantity + 1)}
-                                            >
-                                                <Plus className="size-4" aria-hidden />
-                                            </Button>
-                                        </div>
+                                        <QuantityStepper value={item.quantity} label={item.product.name} onChange={(quantity) => updateQuantity(item.id, quantity)} />
                                     }
                                     uom={
                                         <Select value={String(item.uom_id ?? '')} onValueChange={val => updateUom(item.id, parseInt(val))}>
-                                            <SelectTrigger className="h-control-lg w-auto min-w-24 gap-1 rounded-sm px-3 text-sm font-semibold text-foreground" aria-label="Unidad de medida">
+                                            <SelectTrigger className="h-control-lg w-auto min-w-24 gap-1 rounded-sm px-3 text-sm font-semibold text-foreground" aria-label={`Unidad de ${item.product.name}`}>
                                                 <SelectValue placeholder="Unidad" />
                                             </SelectTrigger>
                                             <SelectContent>

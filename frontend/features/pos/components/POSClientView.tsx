@@ -55,7 +55,7 @@ import {
 } from '@/features/pos/hooks'
 import { CheckoutDocumentsList } from './CheckoutDocumentsList'
 import { type CheckoutResponse, type SaleOrderLine, type CheckoutDTEData, type CheckoutPaymentData, type CheckoutDeliveryData, type CheckoutWizardState, SalesCheckoutWizardView, type SalesCheckoutWizardViewHandle } from '@/features/sales'
-import type { CartItem as CartItemType, Product, WizardState } from '../types'
+import type { CartItem as CartItemType, Product, StockLimits, WizardState } from '../types'
 import type { TransactionData } from '@/types/transactions'
 import { type DraftCart } from './DraftCartsClientView'
 import { formatDraftNumber, resolveDraftStatus, resolveDraftPhase, statusToneBg, statusToneText } from '../utils/draft-status'
@@ -103,6 +103,15 @@ const NumpadModal = dynamic(
 /** Inactividad antes de mostrar el protector de pantalla del POS. */
 const POS_IDLE_TIMEOUT_MS = 5 * 60 * 1000
 
+interface NumpadConfig { itemId: string, field: 'qty' | 'price' | 'discount', initialValue: number }
+
+/** A qué producto corresponde el teclado numérico y, si se pide cantidad, cuánto hay. */
+function numpadContext(config: NumpadConfig | null, items: CartItemType[], limits: StockLimits): { description?: string, maxValue?: number } {
+    const item = config && items.find(i => i.cartItemId === config.itemId)
+    if (!item) return {}
+    return { description: item.name, maxValue: config.field === 'qty' ? limits[`cart_${item.cartItemId}`] : undefined }
+}
+
 export function POSClientView() {
     const {
         currentSession,
@@ -111,6 +120,7 @@ export function POSClientView() {
         setSelectedCustomerId,
         defaultCustomerId,
         items,
+        products,
         totals,
         loading,
         uoms,
@@ -139,7 +149,7 @@ export function POSClientView() {
         setWizardState(state as unknown as WizardState)
     }, [setWizardState])
 
-    const { addProductToCart, updateQuantity, changeUom, changeVariant, removeFromCart, clearCart, canCheckout, confirmSellable, isUpdating } = useCart()
+    const { addProductToCart, updateQuantity, changeUom, changeVariant, removeFromCart, removedName, undoRemove, clearCart, canCheckout, confirmSellable, isUpdating } = useCart()
     const { limits: stockLimits, calculateMaxQty } = useStockValidation()
     const { rate, multiplier } = useVatRate()
     const taxRate = rate / 100
@@ -214,7 +224,7 @@ export function POSClientView() {
     /** Línea cuya variante se cambia; `null` si el selector agrega un producto. */
     const [variantEditItem, setVariantEditItem] = useState<CartItemType | null>(null)
     const [numpadOpen, setNumpadOpen] = useState(false)
-    const [numpadConfig, setNumpadConfig] = useState<{ itemId: string, field: 'qty' | 'price' | 'discount', initialValue: number } | null>(null)
+    const [numpadConfig, setNumpadConfig] = useState<NumpadConfig | null>(null)
     const [numpadValue, setNumpadValue] = useState("0")
     const [ordersModalOpen, setOrdersModalOpen] = useState(false)
     // OV abierta por escaneo de su código (o del de una OT): el modal de órdenes va directo a ella.
@@ -434,7 +444,7 @@ export function POSClientView() {
 
     const handleConfirmSale = async () => {
         const check = canCheckout(); if (!check.valid) { toast.error(check.error); return }
-        const priced = Validation.canConfigureOrder(items); if (!priced.allowed) { toast.error(priced.reason); return }
+        const priced = Validation.canConfigureOrder(items, stockLimits); if (!priced.allowed) { toast.error(priced.reason); return }
 
         // Pre-save draft if it doesn't exist yet to avoid the "flash" when auto-save assigns an ID later
         if (!currentDraftId) {
@@ -540,7 +550,7 @@ export function POSClientView() {
     }
 
     const handleQuickSale = async () => {
-        const check = Validation.canQuickSale(items, selectedCustomerId); if (!check.allowed) { toast.error(check.reason); return }
+        const check = Validation.canQuickSale(items, selectedCustomerId, stockLimits); if (!check.allowed) { toast.error(check.reason); return }
 
         // Pre-save draft to stabilize ID before entering checkout flow
         if (!currentDraftId) {
@@ -556,8 +566,7 @@ export function POSClientView() {
 
     const { idle: screenIdle, wake: wakeScreen } = useIdle(POS_IDLE_TIMEOUT_MS, currentSession !== null)
 
-    const quickSaleEligibility = Validation.canQuickSale(items, selectedCustomerId)
-    const configureOrderEligibility = Validation.canConfigureOrder(items)
+    const quickSaleEligibility = Validation.canQuickSale(items, selectedCustomerId, stockLimits)
 
     if (loading) return <POSLayoutSkeleton />
 
@@ -808,7 +817,7 @@ export function POSClientView() {
                 summary={
                     <Cart
                         items={items}
-                        products={filteredProducts}
+                        products={products}
                         uoms={uoms}
                         limits={stockLimits}
                         totals={totals}
@@ -817,11 +826,11 @@ export function POSClientView() {
                         saving={isSaving}
                         updating={isUpdating}
                         canQuickSale={quickSaleEligibility}
-                        canConfigureOrder={configureOrderEligibility}
                         onItemQuantityChange={updateQuantity}
                         onItemUomChange={(itemId, uomId, uomName) => { void changeUom(itemId, uomId, uomName) }}
-                        onItemPriceChange={handleItemPriceChange}
                         onItemRemove={removeFromCart}
+                        removedName={removedName}
+                        onUndoRemove={undoRemove}
                         onItemChangeVariant={handleChangeVariant}
                         onOpenNumpad={handleOpenNumpad}
                         onQuickSale={handleQuickSale}
@@ -852,6 +861,7 @@ export function POSClientView() {
                 open={numpadOpen}
                 onOpenChange={setNumpadOpen}
                 title={numpadConfig?.field === 'qty' ? "Cantidad" : numpadConfig?.field === 'discount' ? "Descuento" : "Precio"}
+                {...numpadContext(numpadConfig, items, stockLimits)}
                 icon={numpadConfig?.field === 'qty' ? Package : numpadConfig?.field === 'discount' ? Percent : Tag}
                 value={numpadValue}
                 onChange={setNumpadValue}

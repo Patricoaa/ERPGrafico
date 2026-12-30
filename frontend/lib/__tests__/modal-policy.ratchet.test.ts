@@ -72,7 +72,6 @@ const CLASSIFICATION: Record<string, Entry> = {
     "features/orders/components/PaymentHistoryModal.tsx": { kind: "viewer" },
     "features/partners/components/AddPartnerModal.tsx": { kind: "operation", form: "composite" },
     "features/partners/components/EquityMovementModal.tsx": { kind: "operation", form: "action" },
-    "features/pos/components/CartItem.tsx": { kind: "host" },
     "features/pos/components/DraftCartsClientView.tsx": { kind: "host" },
     "features/pos/components/POSClientView.tsx": { kind: "host" },
     "features/pos/components/SalesOrdersModal.tsx": { kind: "viewer" },

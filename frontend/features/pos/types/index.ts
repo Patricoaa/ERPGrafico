@@ -147,6 +147,8 @@ export interface CartItem extends Product {
     discount_percentage?: number
     discount_amount?: number
     uom?: number
+    /** Unidad propia del producto; `uom` es la de venta. Las existencias se expresan en esta. */
+    base_uom?: number
     manufacturing_data?: unknown
     uom_name?: string
 }

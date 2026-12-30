@@ -1,7 +1,7 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { ChevronDown, MoreVertical, type LucideIcon } from "lucide-react"
+import { MoreVertical, type LucideIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
     DropdownMenu,
@@ -36,9 +36,9 @@ export function SummaryPanelLayout({ main, summary }: { main: ReactNode; summary
 
 /* ───────────────────────── Superficie ───────────────────────── */
 
-export function SummaryPanel({ children, className }: { children: ReactNode; className?: string }) {
+export function SummaryPanel({ children, className, label }: { children: ReactNode; className?: string; /** Nombre de la región para lectores de pantalla. */ label?: string }) {
     return (
-        <section className={cn("surface-panel flex min-h-0 flex-1 flex-col overflow-hidden", className)}>
+        <section aria-label={label} className={cn("surface-panel flex min-h-0 flex-1 flex-col overflow-hidden", className)}>
             {children}
         </section>
     )
@@ -58,7 +58,8 @@ export interface SummaryMenuItem {
     hidden?: boolean
 }
 
-export function SummaryMenu({ items, label = "Más acciones" }: { items: SummaryMenuItem[]; label?: string }) {
+/** `compact`: tamaño de los controles de una línea, en vez del encabezado. */
+export function SummaryMenu({ items, label = "Más acciones", compact = false }: { items: SummaryMenuItem[]; label?: string; compact?: boolean }) {
     const visible = items.filter(item => !item.hidden)
     if (visible.length === 0) return null
 
@@ -80,7 +81,7 @@ export function SummaryMenu({ items, label = "Más acciones" }: { items: Summary
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" type="button" aria-label={label} className="size-control-touch shrink-0 text-muted-foreground hover:text-foreground">
+                <Button variant="ghost" size="icon" type="button" aria-label={label} className={cn("shrink-0 text-muted-foreground hover:text-foreground", compact ? "size-control-lg rounded-sm" : "size-control-touch")}>
                     <MoreVertical className="size-5" aria-hidden />
                 </Button>
             </DropdownMenuTrigger>
@@ -144,7 +145,7 @@ export function SummaryLineList({ children, isEmpty = false, empty, loading, isL
                     {empty}
                 </div>
             ) : (
-                <div className="divide-y divide-border/60">{children}</div>
+                <ul className="divide-y divide-border/60">{children}</ul>
             )}
         </div>
     )
@@ -154,33 +155,45 @@ interface SummaryLineProps {
     name: ReactNode
     /** Total de la línea, ya formateado. */
     total: ReactNode
-    /** Precio unitario "× …" que precede al stepper. */
+    /** Precio unitario ya formateado. Va tras la unidad o, en un panel angosto, bajo el total. */
     unit?: ReactNode
     stepper?: ReactNode
     /** Unidad de medida (texto o selector). */
     uom?: ReactNode
-    /** Insignias: descuento aplicado, máximo disponible, advertencias. */
+    /** Descuento aplicado u otro dato breve de la línea. */
     badges?: ReactNode
-    /** Botones de la línea (descuento, eliminar). Siempre visibles. */
+    /** Botones de la línea (opciones, quitar). Siempre visibles. */
     actions?: ReactNode
+    /** Aviso de esta línea con su solución. Es el único lugar donde se explica un problema de la línea. */
+    note?: ReactNode
+    id?: string
 }
 
-/** Línea de 2 filas: nombre + total, y debajo precio × cantidad · unidad · insignias · acciones. */
-export function SummaryLine({ name, total, unit, stepper, uom, badges, actions }: SummaryLineProps) {
+/**
+ * Línea de 2 filas: nombre + total, y debajo cantidad · unidad · precio · acciones. La cantidad va primero para
+ * que quede alineada entre líneas. El nombre ocupa hasta dos renglones: lo que distingue un producto suele ir al final.
+ */
+export function SummaryLine({ name, total, unit, stepper, uom, badges, actions, note, id }: SummaryLineProps) {
     return (
-        <div className="grid gap-1.5 px-1 py-2.5">
-            <div className="flex items-baseline justify-between gap-3">
-                <span className="min-w-0 truncate text-base font-medium text-foreground/90">{name}</span>
-                <span className="shrink-0 font-mono text-base font-bold tabular-nums text-foreground">{total}</span>
+        <li id={id} className="@container touch-manipulation px-1 py-2.5">
+            <div className="grid gap-1.5">
+                <div className="flex items-start justify-between gap-3">
+                    <span className="line-clamp-2 min-w-0 text-base font-medium leading-snug text-pretty text-foreground">{name}</span>
+                    <span className="shrink-0 text-right font-mono tabular-nums">
+                        <span className="block text-base font-bold leading-snug text-foreground">{total}</span>
+                        {unit && <span className="block text-sm text-muted-foreground @min-[29rem]:hidden">{unit} c/u</span>}
+                    </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 @max-[29rem]:gap-1 text-sm text-muted-foreground">
+                    {stepper}
+                    {uom}
+                    {unit && <span className="hidden whitespace-nowrap font-mono tabular-nums @min-[29rem]:inline"><span aria-hidden>× </span>{unit}</span>}
+                    {badges && <span className="@max-[29rem]:order-last @max-[29rem]:basis-full">{badges}</span>}
+                    {actions && <span className="ml-auto flex items-center">{actions}</span>}
+                </div>
+                {note}
             </div>
-            <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                {unit && <span className="font-mono tabular-nums">{unit}</span>}
-                {stepper}
-                {uom}
-                {badges}
-                {actions && <span className="ml-auto flex items-center gap-1">{actions}</span>}
-            </div>
-        </div>
+        </li>
     )
 }
 
@@ -189,8 +202,6 @@ export function SummaryLine({ name, total, unit, stepper, uom, badges, actions }
 export interface SummaryBreakdownRow {
     label: string
     value: ReactNode
-    /** `discount` pinta el valor como descuento. */
-    tone?: "default" | "discount"
 }
 
 interface SummaryTotalProps {
@@ -203,27 +214,21 @@ interface SummaryTotalProps {
 
 export function SummaryTotal({ label = "Total", total, breakdown, note }: SummaryTotalProps) {
     return (
-        <div className="grid shrink-0 gap-2 border-t border-border px-3 py-3">
+        <div className="grid shrink-0 gap-1 border-t border-border px-3 py-2.5">
+            {breakdown && breakdown.length > 0 && (
+                <dl className="flex flex-wrap gap-x-4 text-sm text-muted-foreground">
+                    {breakdown.map(row => (
+                        <div key={row.label} className="flex gap-1.5">
+                            <dt>{row.label}</dt>
+                            <dd className="font-mono tabular-nums">{row.value}</dd>
+                        </div>
+                    ))}
+                </dl>
+            )}
             <div className="flex items-baseline justify-between gap-3">
-                <span className="text-sm font-bold uppercase tracking-wider text-muted-foreground">{label}</span>
+                <span className="text-lg font-bold">{label}</span>
                 <strong className="font-mono text-3xl font-black leading-none tracking-tighter tabular-nums">{total}</strong>
             </div>
-            {breakdown && breakdown.length > 0 && (
-                <details className="group text-sm text-muted-foreground">
-                    <summary className="flex h-control-sm w-max cursor-pointer list-none items-center gap-1 [&::-webkit-details-marker]:hidden">
-                        Desglose
-                        <ChevronDown className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden />
-                    </summary>
-                    <dl className="grid gap-0.5 pb-1">
-                        {breakdown.map(row => (
-                            <div key={row.label} className="flex justify-between gap-3">
-                                <dt>{row.label}</dt>
-                                <dd className={cn("font-mono tabular-nums", row.tone === "discount" && "text-destructive")}>{row.value}</dd>
-                            </div>
-                        ))}
-                    </dl>
-                </details>
-            )}
             {note && <p className="flex items-start gap-1.5 text-xs text-muted-foreground">{note}</p>}
         </div>
     )
@@ -243,9 +248,9 @@ export function SummaryActions({ children, hint }: { children: ReactNode; hint?:
 /** Fila de botones de igual alto. `ratio` reparte el ancho (p. ej. "1:2" para Atrás / Siguiente). */
 export function SummaryActionRow({ children, ratio = "1:1" }: { children: ReactNode; ratio?: "1:1" | "1:2" }) {
     return (
-        // Container query: two columns only when each button has ~12 rem; a phone or a narrow side column stacks them (P2-7).
+        // Container query: two columns only when each button has ~11 rem (a two-line label fits, as on the POS at 1024 px); a phone stacks them (P2-7).
         <div className="@container">
-            <div className={cn("grid gap-2", ratio === "1:2" ? "grid-cols-[1fr_2fr]" : "grid-cols-1 @md:grid-cols-2")}>{children}</div>
+            <div className={cn("grid gap-2", ratio === "1:2" ? "grid-cols-[1fr_2fr]" : "grid-cols-1 @min-[23rem]:grid-cols-2")}>{children}</div>
         </div>
     )
 }
