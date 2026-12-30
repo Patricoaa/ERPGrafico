@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.434](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.433...v0.4.434) (2026-12-30)
+
+
+### 🧪 Testing
+
+* **pos:** fijar cómo se entrega la venta en el checkout ([#994](https://github.com/Patricoaa/ERPGrafico/issues/994)) ([45e9672](https://github.com/Patricoaa/ERPGrafico/commit/45e9672c3e2565e18b7d34ed1bc17f3a7f9c4f64))
+
+
+### ⚙️ Refactors
+
+* **pos:** separar la entrega del checkout ([#994](https://github.com/Patricoaa/ERPGrafico/issues/994)) ([bd96968](https://github.com/Patricoaa/ERPGrafico/commit/bd96968f82162d02a6646824351b7d41c329eedb))
+
 ### [0.4.433](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.432...v0.4.433) (2026-12-30)
 
 
