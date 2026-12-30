@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.438](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.437...v0.4.438) (2026-12-30)
+
+
+### 🐛 Bug Fixes
+
+* **ventas:** conservar la aprobación de crédito si el cobro falla por otra causa ([#995](https://github.com/Patricoaa/ERPGrafico/issues/995)) ([880e666](https://github.com/Patricoaa/ERPGrafico/commit/880e666c694fbe037fa9fc611a2f33acfbc083c7))
+
 ### [0.4.437](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.436...v0.4.437) (2026-12-30)
 
 
