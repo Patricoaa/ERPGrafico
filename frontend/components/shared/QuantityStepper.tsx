@@ -24,7 +24,7 @@ export interface QuantityStepperProps {
     id?: string
 }
 
-const STEP_BUTTON = "size-control-lg rounded-none border-none shadow-none focus-visible:z-10 aria-disabled:cursor-not-allowed aria-disabled:bg-muted aria-disabled:text-muted-foreground"
+const STEP_BUTTON = "size-control-lg rounded-none border-none shadow-none focus-visible:z-10 aria-disabled:cursor-not-allowed aria-disabled:bg-transparent aria-disabled:text-foreground/40"
 const VALUE = "relative h-full w-14 @max-[29rem]:w-11 rounded-none border-x border-y-0 border-border bg-transparent p-0 text-center font-mono text-base font-bold tabular-nums shadow-none focus-visible:z-10 md:text-base"
 
 /**

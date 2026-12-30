@@ -17,10 +17,10 @@ calculadora de costos. Import: `@/components/shared`.
 |---|---|
 | `SummaryPanelLayout` | Reparto de pantalla `main` (catálogo) + `summary` (este panel): 12 columnas, 7/5 desde `lg`, apilado debajo. POS y calculadora lo usan los dos, así sus paneles miden siempre lo mismo. |
 | `SummaryPanel` | Superficie (`bg-card`, borde, sin sombra). `label` nombra la región. |
-| `SummaryPanelHeader` | Título + contador ("N ítems") + `leading` (p. ej. "Editar carrito") + `status` + `menu`. |
-| `SummaryMenu` | Menú ⋮ declarativo. Entradas con `hidden`; si no queda ninguna, **no se dibuja**. Las destructivas van al final. `compact` para el menú de una línea; `label` nombra el producto. |
+| `SummaryPanelHeader` | Título + contador ("N ítems") + `leading` (p. ej. "Editar carrito") + `menu`. |
+| `SummaryMenu` | Menú ⋮ declarativo. Entradas con `hidden`; si no queda ninguna, **no se dibuja**. Las destructivas van al final. `compact` para el menú de una línea; `label` nombra el producto. `singleAsIcon` cambia ⋮ por el icono de la entrada cuando queda una sola; si destruye algo, esa entrada debe pedir confirmación. |
 | `SummaryLineList` / `SummaryLine` | Lista (`ul`/`li`) con estado vacío y de carga. Línea de 2 filas: nombre (hasta dos renglones) + total / cantidad · unidad · × precio · descuento · acciones, y debajo su aviso (`note`). En un panel angosto el precio va bajo el total. |
-| `QuantityStepper` | Cantidad con − y +. Lo escrito se aplica con Enter o al salir; Escape lo descarta. «−» se detiene en 1. `label` es obligatorio. |
+| `QuantityStepper` | Cantidad con − y +. Lo escrito se aplica con Enter o al salir; Escape lo descarta. «−» se detiene en 1. En un tope solo se atenúa el signo: el contorno queda entero. `label` es obligatorio. |
 | `SummaryTotal` | Desglose siempre visible en una fila + total dominante (`text-3xl`) + nota corta. |
 | `SummaryActions` / `SummaryActionRow` | Pie de acciones; `ratio="1:2"` para Atrás / Siguiente. |
 
@@ -37,7 +37,10 @@ calculadora de costos. Import: `@/components/shared`.
 - Todo control de una línea nombra su producto (`Quitar Resma del carrito`).
 - El rojo es para errores; un descuento va en texto normal.
 - Quitar una línea se puede deshacer y el foco pasa a la que ocupa su lugar.
-- El guardado del borrador es automático: se muestra `AutoSaveStatusBadge`, sin botón "Guardar".
+- El descuento global del POS es la última línea del carrito (`GlobalDiscountRow`), fija bajo la lista: se agrega,
+  se edita y se quita ahí. El desglose no lo repite.
+- El guardado del borrador es automático, sin botón "Guardar". Se muestra en el borde del botón del borrador
+  (`DraftBar`, en la barra del POS), sin tocar su icono, que dice el paso o quién lo usa.
 - **Continuar en otro equipo** (antes "Pagar en otra sesión") está disponible en todos los pasos, junto a las
   acciones principales, y exige confirmación: libera el carrito para editarlo desde otro equipo.
 

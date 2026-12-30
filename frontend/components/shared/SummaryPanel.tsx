@@ -58,10 +58,28 @@ export interface SummaryMenuItem {
     hidden?: boolean
 }
 
-/** `compact`: tamaño de los controles de una línea, en vez del encabezado. */
-export function SummaryMenu({ items, label = "Más acciones", compact = false }: { items: SummaryMenuItem[]; label?: string; compact?: boolean }) {
+interface SummaryMenuProps {
+    items: SummaryMenuItem[]
+    label?: string
+    /** Tamaño de los controles de una línea, en vez del encabezado. */
+    compact?: boolean
+    /** Con una sola entrada visible muestra su icono en vez del menú. Si destruye algo, la entrada debe pedir confirmación. */
+    singleAsIcon?: boolean
+}
+
+export function SummaryMenu({ items, label = "Más acciones", compact = false, singleAsIcon = false }: SummaryMenuProps) {
     const visible = items.filter(item => !item.hidden)
     if (visible.length === 0) return null
+
+    const triggerClass = cn("shrink-0 text-muted-foreground hover:text-foreground", compact ? "size-control-lg rounded-sm" : "size-control-touch")
+    const [only] = visible
+    if (singleAsIcon && visible.length === 1 && only.icon) {
+        return (
+            <Button variant="ghost" size="icon" type="button" aria-label={only.label} title={only.label} onClick={only.onSelect} className={cn(triggerClass, only.destructive && "hover:text-destructive")}>
+                <only.icon className="size-5" aria-hidden />
+            </Button>
+        )
+    }
 
     const regular = visible.filter(item => !item.destructive)
     const destructive = visible.filter(item => item.destructive)
@@ -81,7 +99,7 @@ export function SummaryMenu({ items, label = "Más acciones", compact = false }:
     return (
         <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" type="button" aria-label={label} className={cn("shrink-0 text-muted-foreground hover:text-foreground", compact ? "size-control-lg rounded-sm" : "size-control-touch")}>
+                <Button variant="ghost" size="icon" type="button" aria-label={label} className={triggerClass}>
                     <MoreVertical className="size-5" aria-hidden />
                 </Button>
             </DropdownMenuTrigger>
@@ -102,12 +120,10 @@ interface SummaryPanelHeaderProps {
     count?: number
     /** Acción a la izquierda (p. ej. "Editar carrito"), en lugar del título. */
     leading?: ReactNode
-    /** Estado de guardado automático u otro indicador. */
-    status?: ReactNode
     menu?: ReactNode
 }
 
-export function SummaryPanelHeader({ title, count, leading, status, menu }: SummaryPanelHeaderProps) {
+export function SummaryPanelHeader({ title, count, leading, menu }: SummaryPanelHeaderProps) {
     return (
         <header className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-1.5">
             {leading ?? (
@@ -119,7 +135,6 @@ export function SummaryPanelHeader({ title, count, leading, status, menu }: Summ
                 </span>
             )}
             <span className="flex-1" />
-            {status}
             {menu}
         </header>
     )
@@ -184,12 +199,15 @@ export function SummaryLine({ name, total, unit, stepper, uom, badges, actions, 
                         {unit && <span className="block text-sm text-muted-foreground @min-[29rem]:hidden">{unit} c/u</span>}
                     </span>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 @max-[29rem]:gap-1 text-sm text-muted-foreground">
-                    {stepper}
-                    {uom}
-                    {unit && <span className="hidden whitespace-nowrap font-mono tabular-nums @min-[29rem]:inline"><span aria-hidden>× </span>{unit}</span>}
-                    {badges && <span className="@max-[29rem]:order-last @max-[29rem]:basis-full">{badges}</span>}
-                    {actions && <span className="ml-auto flex items-center">{actions}</span>}
+                {/* Si no cabe, baja el descuento: los botones quedan siempre en su lugar. */}
+                <div className="flex items-start gap-2 @max-[29rem]:gap-1 text-sm text-muted-foreground">
+                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 @max-[29rem]:gap-1">
+                        {stepper}
+                        {uom}
+                        {unit && <span className="hidden whitespace-nowrap font-mono tabular-nums @min-[29rem]:inline"><span aria-hidden>× </span>{unit}</span>}
+                        {badges && <span className="@max-[29rem]:order-last @max-[29rem]:basis-full">{badges}</span>}
+                    </div>
+                    {actions && <span className="flex shrink-0 items-center">{actions}</span>}
                 </div>
                 {note}
             </div>

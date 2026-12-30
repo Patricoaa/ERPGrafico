@@ -5,15 +5,15 @@
 
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { ShoppingCart, ChevronLeft, Percent, Users, Trash2, Undo2 } from 'lucide-react'
+import { ShoppingCart, ChevronLeft, Users, Trash2, Undo2 } from 'lucide-react'
 import {
-    ActionConfirmModal, AutoSaveStatusBadge, SummaryLineList,
+    ActionConfirmModal, SummaryLineList,
     SummaryMenu, SummaryPanel, SummaryPanelHeader, SummaryTotal,
     type SummaryMenuItem,
 } from '@/components/shared'
-import type { AutoSaveStatus } from '@/hooks/useAutoSaveForm'
 import { CartItem } from './CartItem'
 import { CartCheckoutActions, CartSaleActions } from './CartActions'
+import { GlobalDiscountRow, GLOBAL_DISCOUNT_ID } from './GlobalDiscountRow'
 import { useCartFeedback } from '../hooks/useCartFeedback'
 import { cartLineIds } from '../utils/cart-line-ids'
 import { lineIssue } from '../utils/line-issue'
@@ -71,8 +71,6 @@ interface CartProps {
     onHandoff?: () => void
     /** Vacía el carrito (con confirmación en el menú). */
     onClear?: () => void
-    /** Estado del guardado automático del borrador. */
-    autoSaveStatus?: AutoSaveStatus
     isLastStep?: boolean
     checkoutLoading?: boolean
     paymentMethod?: string | null
@@ -80,7 +78,7 @@ interface CartProps {
     payments?: PaymentDisplayItem[]
 }
 
-/** Barra para devolver el producto recién quitado. Dura hasta el siguiente cambio del carrito, no un tiempo fijo. */
+/** Barra para devolver lo recién quitado (un producto o el descuento global). Dura hasta el siguiente cambio del carrito, no un tiempo fijo. */
 function UndoRemoveBar({ name, onUndo }: { name: string, onUndo: () => void }) {
     return (
         <div className="flex shrink-0 items-center gap-3 bg-foreground px-3 py-1 text-sm text-background">
@@ -134,14 +132,33 @@ function blockedLines(items: CartItemType[], limits: StockLimits): { quick: stri
     return { order, quick: order ?? issues[0]?.id ?? null }
 }
 
+/** Quitar el descuento global y devolverlo mientras los productos sigan iguales. El foco nunca se pierde. */
+function useDiscountUndo(items: CartItemType[], amount: number, onChange?: (amount: number) => void) {
+    const [removed, setRemoved] = useState<{ amount: number, items: CartItemType[] } | null>(null)
+    const focusNext = (id: string) => requestAnimationFrame(() => document.getElementById(id)?.focus())
+    return {
+        remove: () => {
+            setRemoved({ amount, items })
+            onChange?.(0)
+            focusNext('cart-undo-remove')
+        },
+        undo: removed && amount === 0 && removed.items === items ? () => {
+            setRemoved(null)
+            onChange?.(removed.amount)
+            focusNext(GLOBAL_DISCOUNT_ID)
+        } : undefined,
+    }
+}
+
 type CartTotals = CartProps['totals']
 
-function breakdownOf(totals: CartTotals, rate: number, globalDiscount: number) {
-    const discounts = (totals.line_discount_total || 0) + (totals.global_discount_total ? globalDiscount || totals.global_discount_total : 0)
+/** El descuento global no se repite aquí: tiene su propia línea justo encima. */
+function breakdownOf(totals: CartTotals, rate: number) {
+    const discounts = totals.line_discount_total || 0
     return [
         { label: 'Neto', value: formatCurrency(totals.total_net) },
         { label: `IVA ${rate}%`, value: formatCurrency(totals.total_tax) },
-        ...(discounts > 0 ? [{ label: 'Descuentos', value: `-${formatCurrency(discounts)}` }] : []),
+        ...(discounts > 0 ? [{ label: 'Desc. en productos', value: `-${formatCurrency(discounts)}` }] : []),
     ]
 }
 
@@ -166,6 +183,7 @@ export function Cart({
     onWithdrawClick,
     onConfirmSale,
     totalDiscountAmount = 0,
+    onTotalDiscountChange,
     posMode = 'SHOPPING',
     onCheckoutBack,
     onCheckoutNext,
@@ -173,27 +191,21 @@ export function Cart({
     onCancel,
     onHandoff,
     onClear,
-    autoSaveStatus = 'idle',
     isLastStep = false,
     checkoutLoading = false,
 }: CartProps) {
     const { rate } = useVatRate()
     const { canApplyLineDiscount, canApplyGlobalDiscount } = useSalesSettings()
     const [clearOpen, setClearOpen] = useState(false)
+    const discountUndo = useDiscountUndo(items, totalDiscountAmount, onTotalDiscountChange)
+    // Lo último que se quitó: sin cambios en los productos, el descuento es siempre posterior.
+    const undo = discountUndo.undo ? { name: 'el descuento global', onUndo: discountUndo.undo } : removedName && onUndoRemove ? { name: removedName, onUndo: onUndoRemove } : null
 
     const isEmpty = items.length === 0
     const isCheckout = posMode === 'CHECKOUT'
     const canWithdraw = !!onWithdrawClick && !isEmpty && items.every(i => i.track_inventory)
 
     const menuItems: SummaryMenuItem[] = [
-        {
-            id: 'global-discount',
-            label: 'Descuento global',
-            icon: Percent,
-            hidden: !canApplyGlobalDiscount || isCheckout,
-            detail: totalDiscountAmount > 0 ? `-${formatCurrency(totalDiscountAmount)}` : undefined,
-            onSelect: () => onOpenNumpad('cart', 'discount', totalDiscountAmount || 0),
-        },
         {
             id: 'withdraw',
             label: 'Retiro de socio',
@@ -211,7 +223,7 @@ export function Cart({
         },
     ]
 
-    const feedbackRef = useCartFeedback(items, totals.total_gross)
+    const feedbackRef = useCartFeedback(items, totals.total_gross, totalDiscountAmount)
     const blocked = blockedLines(items, limits)
     const handoffDisabled = loading || isEmpty || checkoutLoading
 
@@ -239,10 +251,7 @@ export function Cart({
                             </Button>
                         </>
                     ) : undefined}
-                    status={!isEmpty && (
-                        <AutoSaveStatusBadge status={saving ? 'saving' : autoSaveStatus} />
-                    )}
-                    menu={<SummaryMenu items={menuItems} label="Opciones del carrito" />}
+                    menu={<SummaryMenu items={menuItems} label="Opciones del carrito" singleAsIcon />}
                 />
 
                 {isCheckout ? <CheckoutLines items={items} /> : (
@@ -265,9 +274,18 @@ export function Cart({
                     </SummaryLineList>
                 )}
 
-                {removedName && onUndoRemove && !isCheckout && <UndoRemoveBar name={removedName} onUndo={onUndoRemove} />}
+                {!isEmpty && (
+                    <GlobalDiscountRow
+                        amount={totalDiscountAmount}
+                        editable={canApplyGlobalDiscount && !isCheckout}
+                        onEdit={() => onOpenNumpad('cart', 'discount', totalDiscountAmount)}
+                        onRemove={discountUndo.remove}
+                    />
+                )}
 
-                <SummaryTotal total={formatCurrency(totals.total_gross)} breakdown={breakdownOf(totals, rate, totalDiscountAmount)} />
+                {undo && !isCheckout && <UndoRemoveBar name={undo.name} onUndo={undo.onUndo} />}
+
+                <SummaryTotal total={formatCurrency(totals.total_gross)} breakdown={breakdownOf(totals, rate)} />
 
                 {isCheckout ? (
                     <CartCheckoutActions

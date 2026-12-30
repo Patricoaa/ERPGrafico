@@ -31,19 +31,27 @@ export function describeCartChange(before: CartItem[], after: CartItem[], total:
  * Anuncia a lectores de pantalla cada cambio del carrito y deja a la vista la línea que cambió (un escaneo
  * agrega al final de la lista). Devuelve la ref de la región viva, que debe estar siempre en la página.
  */
-export function useCartFeedback(items: CartItem[], total: number) {
+export function useCartFeedback(items: CartItem[], total: number, globalDiscount = 0) {
     const regionRef = useRef<HTMLParagraphElement>(null)
     const previousRef = useRef(items)
+    const discountRef = useRef(globalDiscount)
 
     useEffect(() => {
         const before = previousRef.current
-        if (before === items) return
+        const discountChanged = discountRef.current !== globalDiscount
+        discountRef.current = globalDiscount
+        if (before === items) {
+            if (discountChanged && regionRef.current) {
+                regionRef.current.textContent = `${globalDiscount > 0 ? `Descuento global: ${formatCurrency(globalDiscount)}` : "Sin descuento global"}. Total ${formatCurrency(total)}.`
+            }
+            return
+        }
         previousRef.current = items
         const change = describeCartChange(before, items, total)
         if (!change) return
         if (regionRef.current) regionRef.current.textContent = change.text
         if (change.lineId) document.getElementById(cartLineIds(change.lineId).line)?.scrollIntoView?.({ block: "nearest" })
-    }, [items, total])
+    }, [items, total, globalDiscount])
 
     return regionRef
 }
