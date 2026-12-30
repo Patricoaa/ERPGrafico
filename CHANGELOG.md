@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.439](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.438...v0.4.439) (2026-12-30)
+
+
+### 🐛 Bug Fixes
+
+* **ventas:** no despachar más de lo pedido ([#1016](https://github.com/Patricoaa/ERPGrafico/issues/1016)) ([8fe74bb](https://github.com/Patricoaa/ERPGrafico/commit/8fe74bbcf16171346e8316eef374512e2a2e5081))
+
+
+### 🧪 Testing
+
+* **pos:** fijar cómo se crea o reutiliza el pedido del checkout ([#994](https://github.com/Patricoaa/ERPGrafico/issues/994)) ([752db50](https://github.com/Patricoaa/ERPGrafico/commit/752db5051440087ca486444a73384bd4ddad3b87))
+
+
+### ⚙️ Refactors
+
+* **pos:** separar el pedido del checkout ([#994](https://github.com/Patricoaa/ERPGrafico/issues/994)) ([7033830](https://github.com/Patricoaa/ERPGrafico/commit/70338309034fe58adeea1022ecca550985393672))
+* **ventas:** calcular paso, cliente y fecha del asistente de cobro en vez de copiarlos ([#995](https://github.com/Patricoaa/ERPGrafico/issues/995)) ([ae2622a](https://github.com/Patricoaa/ERPGrafico/commit/ae2622aae8ef8feb23d6ced6c1f6a9a41c118f69))
+
 ### [0.4.438](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.437...v0.4.438) (2026-12-30)
 
 
