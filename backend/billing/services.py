@@ -3,7 +3,6 @@ from decimal import Decimal
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import transaction
-from django.db.models import F
 from django.utils import timezone
 
 from accounting.glosa_builder import GlosaBuilder, Roles
@@ -11,7 +10,6 @@ from accounting.models import AccountingSettings, JournalEntry, JournalItem
 from accounting.services import AccountingMapper, JournalEntryService
 from core.api.exceptions import flatten_messages
 from core.strategies.totals import net_first_line_taxes
-from inventory.product_traits import q_service
 from purchasing.models import PurchaseOrder
 from sales.models import SaleOrder
 from tax.services import TaxPeriodService
@@ -21,6 +19,7 @@ from .invoicing import InvoicingService
 from .line_split import LineShare
 from .models import Invoice
 from .pos_credit import _compute_cart_snapshot_hash, authorize_credit, consume_approval
+from .pos_delivery import deliver_sale
 
 
 class BillingService:
@@ -907,7 +906,6 @@ class BillingService:
         Complete POS checkout: Create Order -> Confirm -> Invoice -> Payment -> (Optional) Delivery.
         pos_session_id: Optional ID of an open POS session to link the payment to.
         """
-        from inventory.models import Warehouse
         from sales.serializers import CreateSaleOrderSerializer
         from tax.fiscal_match.services import link_picked_group, picked_document_date
 
@@ -1068,119 +1066,13 @@ class BillingService:
 
         SalesService.confirm_sale(order, line_files=line_files)
 
-        # 2.5 Propagar fecha de entrega como estimated_completion_date en las OT
-        if delivery_date:
-            from production.models import WorkOrder as WO
-
-            WO.objects.filter(sale_order=order).update(
-                estimated_completion_date=delivery_date,
-            )
-
-        # 3. Handle Delivery Scheduling / Action
-        if delivery_type == "IMMEDIATE":
-            # Dispatch everything right now from the first available warehouse
-            warehouse = Warehouse.objects.first()
-            if not warehouse:
-                raise ValidationError("Debe existir al menos una bodega para realizar despachos.")
-            SalesService.dispatch_order(order, warehouse)
-
-        elif delivery_type == "PARTIAL":
-            # Partial Dispatch: Immediate lines are dispatched now, others are scheduled
-            warehouse = Warehouse.objects.first()
-            if not warehouse:
-                raise ValidationError("Debe existir al menos una bodega para realizar despachos.")
-
-            if not immediate_lines:
-                # Fallback to SCHEDULED if no lines are marked for immediate
-                delivery_type = "SCHEDULED"
-            else:
-                # Prepare data for immediate lines
-                line_data = []
-
-                # Pre-fetch lines for faster lookup and ID resolution
-                # This fixes the issue where frontend sends product_id as line_id
-                all_order_lines = list(order.lines.all())
-                lines_by_id = {line.id: line for line in all_order_lines}
-                lines_by_product = {
-                    line.product_id: line for line in all_order_lines if line.product_id
-                }
-
-                for item in immediate_lines:
-                    try:
-                        resolved_line = None
-                        qty = 0
-                        uom_id = None
-
-                        if isinstance(item, dict):
-                            # Frontend sends lineId, but we might also support id
-                            raw_id = item.get("line_id") or item.get("lineId") or item.get("id")
-                            qty = Decimal(str(item.get("quantity", 0)))
-                            # Frontend sends uom, but backend partial_dispatch expects uom_id (or we adapt)
-                            uom_id = item.get("uom") or item.get("uom_id")
-
-                            # Try to resolve line
-                            if raw_id in lines_by_id:
-                                resolved_line = lines_by_id[raw_id]
-                            elif raw_id in lines_by_product:
-                                resolved_line = lines_by_product[raw_id]
-                        else:
-                            raw_id = item
-                            if raw_id in lines_by_id:
-                                resolved_line = lines_by_id[raw_id]
-                            elif raw_id in lines_by_product:
-                                resolved_line = lines_by_product[raw_id]
-
-                            if resolved_line:
-                                qty = resolved_line.quantity_pending
-                                uom_id = resolved_line.uom.id if resolved_line.uom else None
-
-                        if resolved_line and qty > 0:
-                            line_data.append(
-                                {"line_id": resolved_line.id, "quantity": qty, "uom_id": uom_id}
-                            )
-                    except (ValueError, TypeError):
-                        continue
-
-                if line_data:
-                    SalesService.partial_dispatch(order, warehouse, line_data)
-
-            # For the REST (or all if fallback), schedule them
-            if (
-                delivery_type == "PARTIAL" or delivery_type == "SCHEDULED"
-            ):  # Logic applies to remainder
-                if delivery_date:
-                    order.delivery_date = delivery_date
-
-                order.save()
-
-        elif delivery_type == "SCHEDULED":
-            service_lines = (
-                order.lines.filter(q_service("product__"))
-                .annotate(qty_pending=F("quantity") - F("quantity_delivered"))
-                .filter(qty_pending__gt=0)
-            )
-            non_service_pending = (
-                order.lines.exclude(q_service("product__"))
-                .annotate(qty_pending=F("quantity") - F("quantity_delivered"))
-                .filter(qty_pending__gt=0)
-            )
-
-            if service_lines.exists() and not non_service_pending.exists():
-                warehouse = Warehouse.objects.first()
-                if not warehouse:
-                    raise ValidationError(
-                        "Debe existir al menos una bodega para registrar cumplimiento."
-                    )
-                SalesService.dispatch_order(order, warehouse, delivery_date=delivery_date)
-            else:
-                order.delivery_status = SaleOrder.DeliveryStatus.PENDING
-                if delivery_date:
-                    order.delivery_date = delivery_date
-                order.save()
-        elif delivery_type == "PICKUP":
-            # Could be handled similarly to IMMEDIATE or just marked as PENDING for now
-            order.delivery_status = SaleOrder.DeliveryStatus.PENDING
-            order.save()
+        # 3. Entrega
+        deliver_sale(
+            order,
+            delivery_type,
+            delivery_date=delivery_date,
+            immediate_lines=immediate_lines,
+        )
 
         # 4. Create Invoice(s) (if not already invoiced)
         # ADR-0138 D3: `dte_type` es la clase de documento. La parte de una boleta
