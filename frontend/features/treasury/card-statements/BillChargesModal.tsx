@@ -14,6 +14,7 @@ import { cardChargeLineEntity, chargeLine, installmentLine } from '../entity-vie
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
+import { toDateOnlyISO } from '@/lib/utils'
 
 interface BillChargesModalProps {
     cardAccountId: number
@@ -111,11 +112,11 @@ export function BillChargesModal({
         defaultValues: {
             periodYear: year ?? new Date().getFullYear(),
             periodMonth: String(serverDate ? serverDate.getMonth() + 1 : new Date().getMonth() + 1),
-            cutOffDate: dateString || new Date().toISOString().split('T')[0],
+            cutOffDate: dateString || toDateOnlyISO(new Date()),
             dueDate: (() => {
                 const date = serverDate ? new Date(serverDate.getTime()) : new Date()
                 date.setMonth(date.getMonth() + 1)
-                return date.toISOString().split('T')[0]
+                return toDateOnlyISO(date)
             })(),
             minimumPayment: '',
             notes: '',

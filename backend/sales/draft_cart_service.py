@@ -575,7 +575,7 @@ class DraftCartService:
             )
 
             if not name:
-                name = f"Borrador {timezone.now().strftime('%d/%m/%Y %H:%M')}"
+                name = f"Borrador {timezone.localtime().strftime('%d/%m/%Y %H:%M')}"
 
             steps = SaleTrackingService.changed_steps(
                 None, items=items, customer_id=customer_id, wizard_state=wizard_state

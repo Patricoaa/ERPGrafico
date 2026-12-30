@@ -84,7 +84,7 @@ def evaluate_credit_portfolio(self):
             if hasattr(order_date, "date"):
                 order_date = order_date.date()
             due_date = order_date + timedelta(days=payment_term)
-            days_overdue = (now.date() - due_date).days
+            days_overdue = (timezone.localdate(now) - due_date).days
 
             if days_overdue <= 0:
                 aging["current"] += balance

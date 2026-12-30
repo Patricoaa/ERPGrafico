@@ -7,7 +7,7 @@ import { TreasuryAccountSelector } from '@/components/selectors/TreasuryAccountS
 import { useServerDate } from '@/hooks/useServerDate'
 import { useLoanMutations } from '../hooks/useLoans'
 import type { BankLoanCurrency, LoanInstallment } from './types'
-import { parseDateOnly, formatPlainDate } from '@/lib/utils'
+import { parseDateOnly, formatPlainDate, toDateOnlyISO } from '@/lib/utils'
 
 interface Props {
     installment: LoanInstallment
@@ -22,7 +22,7 @@ export function LoanPayInstallmentModal({ installment, loanCurrency, penaltyRate
     const { dateString } = useServerDate()
 
     const [paymentAccount, setPaymentAccount] = useState('')
-    const [payDate, setPayDate] = useState(dateString || new Date().toISOString().slice(0, 10))
+    const [payDate, setPayDate] = useState(dateString || toDateOnlyISO(new Date()))
     const [principalAmount, setPrincipalAmount] = useState(installment.principal_amount)
     const [interestAmount, setInterestAmount] = useState(installment.interest_amount)
     const [insuranceAmount, setInsuranceAmount] = useState(installment.insurance_amount)

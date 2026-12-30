@@ -78,7 +78,7 @@ export function CardPendingChargeDrawer({
         defaultValues: () => ({
             amount: "",
             charge_type: "",
-            date: serverDate ? toDateOnlyISO(serverDate) : new Date().toISOString().split('T')[0],
+            date: serverDate ? toDateOnlyISO(serverDate) : toDateOnlyISO(new Date()),
             description: "",
         }),
         mapData: (data) => ({

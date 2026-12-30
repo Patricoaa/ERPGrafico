@@ -7,6 +7,7 @@ import { TreasuryAccountSelector } from '@/components/selectors/TreasuryAccountS
 import { useServerDate } from '@/hooks/useServerDate'
 import { useLoanMutations } from '../hooks/useLoans'
 import type { BankLoan } from './types'
+import { toDateOnlyISO } from '@/lib/utils'
 
 interface Props {
     loan: BankLoan
@@ -19,7 +20,7 @@ export function PrepayLoanModal({ loan, open, onOpenChange }: Props) {
     const { dateString } = useServerDate()
 
     const [paymentAccount, setPaymentAccount] = useState('')
-    const [payDate, setPayDate] = useState(dateString || new Date().toISOString().slice(0, 10))
+    const [payDate, setPayDate] = useState(dateString || toDateOnlyISO(new Date()))
     const [insuranceAmount, setInsuranceAmount] = useState('0')
     const [taxAmount, setTaxAmount] = useState('0')
     const [penaltyAmount, setPenaltyAmount] = useState('0')

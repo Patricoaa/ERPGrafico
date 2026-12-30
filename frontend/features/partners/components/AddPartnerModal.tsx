@@ -12,6 +12,7 @@ import { UserPlus, TrendingDown } from "lucide-react"
 import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactSelector"
 import { Collection, useEntityCollection } from "@/components/entity-view"
 import { projectionRowEntity, projectionRowViews, type ProjectionRow } from "../entity-view/projectionRow.entity"
+import { toDateOnlyISO } from "@/lib/utils"
 
 interface AddPartnerModalProps {
     open: boolean
@@ -28,14 +29,14 @@ export function AddPartnerModal({ open, onOpenChange, onSuccess, initialContactI
     const [formData, setFormData] = useState({
         contact_id: "",
         amount: "",
-        date: new Date().toISOString().split('T')[0],
+        date: toDateOnlyISO(new Date()),
         description: "Incorporación de nuevo socio"
     })
 
     useOnOpen(open, () => setFormData({
         contact_id: initialContactId ? String(initialContactId) : "",
         amount: "",
-        date: new Date().toISOString().split('T')[0],
+        date: toDateOnlyISO(new Date()),
         description: "Incorporación de nuevo socio",
     }))
 

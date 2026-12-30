@@ -31,6 +31,7 @@ import { invalidateCrossFeature } from '@/lib/invalidation'
 import { useUnbilledAnalyticsData } from "@/features/treasury/hooks/useUnbilledAnalyticsData"
 import type { Granularity } from "@/lib/analytics-helpers"
 import { Button } from "@/components/ui/button"
+import { toDateOnlyISO } from '@/lib/utils'
 
 interface UnbilledChargesClientViewProps {
     /** Banco específico. Si se omite, agrega las tarjetas de todos los bancos. */
@@ -87,7 +88,7 @@ export function UnbilledChargesClientView({
     const cardAccountName = currentAccount?.name ?? ''
     const currency = currentAccount?.currency ?? 'CLP'
 
-    const cutOffDate = (search.filters.scope ?? 'month') !== 'all' ? new Date().toISOString().split('T')[0] : undefined
+    const cutOffDate = (search.filters.scope ?? 'month') !== 'all' ? toDateOnlyISO(new Date()) : undefined
 
     const { data: result, isLoading } = useUnbilledCharges({
         cardAccountId: selectedCardAccount ?? undefined,

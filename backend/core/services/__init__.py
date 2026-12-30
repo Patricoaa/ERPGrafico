@@ -31,7 +31,7 @@ class SequenceService:
         """Entrega y consume el siguiente número. Use `numbering` desde el `save()` de un modelo."""
         from core.models import DocumentSequence
 
-        prefix = f"{timezone.now().year}-" if year_prefix else ""
+        prefix = f"{timezone.localdate().year}-" if year_prefix else ""
         key = f"{model_class._meta.label_lower}.{field_name}:{prefix}"
         sequence, _created = DocumentSequence.objects.select_for_update().get_or_create(
             key=key,

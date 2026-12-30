@@ -3255,7 +3255,7 @@ class WorkOrderMetricsService:
         from .models import WorkOrder, WorkOrderHistory
 
         now = timezone.now()
-        today = now.date()
+        today = timezone.localdate(now)
 
         if not from_date:
             from_date = now - timedelta(days=30)

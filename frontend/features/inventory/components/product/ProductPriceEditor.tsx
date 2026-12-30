@@ -14,7 +14,7 @@ import { ActionConfirmModal, FormLineItemsTable, IconButton, MoneyDisplay, Statu
 import { Input } from "@/components/ui/input"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useVatRate } from "@/hooks/useVatRate"
-import { cn } from "@/lib/utils"
+import { cn, toDateOnlyISO } from "@/lib/utils"
 import { netFromGross } from "@/lib/vat"
 import type { PricingAdjustmentRead } from "@/types/entities"
 import { PricingRuleFieldsSection, type PricingRuleUoM } from "../pricing/PricingRuleFieldsSection"
@@ -109,7 +109,7 @@ function PriceEditorBody({ control, uoms, productUomId, inherited, disabled, pri
     const [confirmOpen, setConfirmOpen] = useState(false)
     const lastGross = useRef<number>(baseField.value?.mode === "FIXED" ? baseField.value.gross : 0)
 
-    const today = new Date().toISOString().slice(0, 10)
+    const today = toDateOnlyISO(new Date())
     const base = baseField.value
     const mode = base?.mode ?? "FIXED"
     const uomName = (id: number | null | undefined) => uoms.find((u) => u.id === id)?.name

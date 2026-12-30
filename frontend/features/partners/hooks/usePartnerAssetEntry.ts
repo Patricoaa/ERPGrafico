@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import type { Product } from '@/features/inventory'
 import { usePartnerAssetProduct, usePartnerAssetUoms } from './usePartnerAssets'
+import { toDateOnlyISO } from '@/lib/utils'
 
 export interface PartnerAssetData {
     warehouseId: string
@@ -21,7 +22,7 @@ const emptyAssetData = (): PartnerAssetData => ({
     quantity: '',
     uomId: '',
     unitCost: '0',
-    date: new Date().toISOString().split('T')[0],
+    date: toDateOnlyISO(new Date()),
     description: '',
 })
 

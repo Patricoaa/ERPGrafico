@@ -11,6 +11,7 @@ import { toast } from "sonner"
 
 import { ArrowRightLeft } from "lucide-react"
 import { type Partner } from "@/features/contacts"
+import { toDateOnlyISO } from "@/lib/utils"
 
 interface MobilizeEarningsWizardProps {
     open: boolean
@@ -25,14 +26,14 @@ export function MobilizeEarningsWizard({ open, onOpenChange, onSuccess, initialP
     const { mobilizeRetainedEarnings } = usePartnerMutations()
     const [partners, setPartners] = useState<Partner[]>([])
     const [mobilizations, setMobilizations] = useState<Record<number, { dividend: number, reinvest: number }>>({})
-    const [date, setDate] = useState(() => new Date().toISOString().split('T')[0])
+    const [date, setDate] = useState(() => toDateOnlyISO(new Date()))
     const [description, setDescription] = useState("Movilización de utilidades retenidas")
 
     const prevOpen = React.useRef(open)
     useEffect(() => {
         if (open && !prevOpen.current) {
             requestAnimationFrame(() => {
-                setDate(new Date().toISOString().split('T')[0])
+                setDate(toDateOnlyISO(new Date()))
                 setDescription("Movilización de utilidades retenidas")
             })
         }

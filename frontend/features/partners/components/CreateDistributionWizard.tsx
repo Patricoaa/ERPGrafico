@@ -16,7 +16,7 @@ import {
     PieChart,
     Wand2,
 } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, toDateOnlyISO } from "@/lib/utils"
 
 interface ModalProps {
     open: boolean
@@ -36,7 +36,7 @@ export function CreateDistributionWizard({ open, onOpenChange, onSuccess, initia
     const [formData, setFormData] = useState({
         fiscal_year_id: "",
         net_result: "",
-        resolution_date: new Date().toISOString().split('T')[0],
+        resolution_date: toDateOnlyISO(new Date()),
         acta_number: "",
         notes: ""
     })
@@ -92,7 +92,7 @@ export function CreateDistributionWizard({ open, onOpenChange, onSuccess, initia
         setFormData({
             fiscal_year_id: "",
             net_result: "",
-            resolution_date: new Date().toISOString().split('T')[0],
+            resolution_date: toDateOnlyISO(new Date()),
             acta_number: "",
             notes: ""
         })
