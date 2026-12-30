@@ -307,7 +307,7 @@ class BudgetViewSet(viewsets.ModelViewSet, AuditHistory):
             # as long as they are within budget bounds
             from django.utils import timezone
 
-            now = timezone.now()
+            now = timezone.localdate()
             month = int(month) if month else now.month
             year = int(year) if year else now.year
 

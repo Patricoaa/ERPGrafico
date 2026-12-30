@@ -2363,7 +2363,7 @@ class Command(BaseCommand):
         Periods are closed later by _close_past_periods() after all
         transactions and F29 declarations have been created.
         """
-        current_year = timezone.now().year
+        current_year = timezone.localdate().year
         periods = []
         for month in range(1, 13):
             tax_period, _ = TaxPeriod.objects.get_or_create(
@@ -2902,8 +2902,8 @@ class Command(BaseCommand):
         from treasury.services import TreasuryService as _TS
 
         admin_contact = Contact.objects.filter(tax_id="11111111-1").first()
-        current_payroll_year = timezone.now().year
-        current_payroll_month = timezone.now().month
+        current_payroll_year = timezone.localdate().year
+        current_payroll_month = timezone.localdate().month
         _funding_amount = Decimal("30000000")
         if bco_estado.current_balance < _funding_amount:
             _TS.create_movement(
@@ -3050,7 +3050,7 @@ class Command(BaseCommand):
 
     def _create_demo_budget(self, accounts):
         """Creates a realistic operational budget for the current year."""
-        current_year = timezone.now().year
+        current_year = timezone.localdate().year
 
         budget, _ = Budget.objects.get_or_create(
             name=f"Presupuesto Operativo {current_year}",
@@ -3138,8 +3138,8 @@ class Command(BaseCommand):
 
         admin = User.objects.filter(is_superuser=True).first()
         bco_estado = TreasuryAccount.objects.get(code="BCO-ESTADO")
-        current_year = timezone.now().year
-        current_month = timezone.now().month
+        current_year = timezone.localdate().year
+        current_month = timezone.localdate().month
 
         self.stdout.write(f"\n{'─' * 50}")
         self.stdout.write("  Closing past periods at 0 (F29 + Accounting)...")

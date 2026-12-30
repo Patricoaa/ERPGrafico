@@ -15,6 +15,7 @@ import {
     TrendingUp,
     Banknote
 } from "lucide-react"
+import { toDateOnlyISO } from "@/lib/utils"
 
 interface ModalProps {
     open: boolean
@@ -34,7 +35,7 @@ export function SubscriptionMovementModal({ open, onOpenChange, onSuccess, initi
         contact_id: "",
         amount: "",
         type: "SUBSCRIPTION" as "SUBSCRIPTION" | "REDUCTION",
-        date: new Date().toISOString().split('T')[0],
+        date: toDateOnlyISO(new Date()),
         description: ""
     })
 
@@ -43,7 +44,7 @@ export function SubscriptionMovementModal({ open, onOpenChange, onSuccess, initi
             contact_id: "",
             amount: "",
             type: "SUBSCRIPTION",
-            date: new Date().toISOString().split('T')[0],
+            date: toDateOnlyISO(new Date()),
             description: ""
         })
     }
@@ -227,7 +228,7 @@ export function EquityTransferModal({ open, onOpenChange, onSuccess, initialFrom
         from_contact_id: "",
         to_contact_id: "",
         amount: "",
-        date: new Date().toISOString().split('T')[0],
+        date: toDateOnlyISO(new Date()),
         description: ""
     })
 
@@ -236,7 +237,7 @@ export function EquityTransferModal({ open, onOpenChange, onSuccess, initialFrom
             from_contact_id: "",
             to_contact_id: "",
             amount: "",
-            date: new Date().toISOString().split('T')[0],
+            date: toDateOnlyISO(new Date()),
             description: ""
         })
     }
@@ -423,7 +424,7 @@ export function DividendPaymentModal({ open, onOpenChange, onSuccess, initialPar
     const [formData, setFormData] = useState({
         contact_id: "",
         amount: "",
-        date: new Date().toISOString().split('T')[0],
+        date: toDateOnlyISO(new Date()),
         treasury_account_id: "",
         description: ""
     })
@@ -432,7 +433,7 @@ export function DividendPaymentModal({ open, onOpenChange, onSuccess, initialPar
         setFormData({
             contact_id: "",
             amount: "",
-            date: new Date().toISOString().split('T')[0],
+            date: toDateOnlyISO(new Date()),
             treasury_account_id: "",
             description: ""
         })

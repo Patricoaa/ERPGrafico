@@ -36,7 +36,7 @@ import {
 import { toast } from 'sonner'
 import { posApi } from '../api/posApi'
 import * as Validation from '@/features/pos/utils/validation'
-import { cn } from "@/lib/utils"
+import { cn, toDateOnlyISO } from "@/lib/utils"
 import { isPOSProductDisabled } from '@/features/pos/utils/product-availability'
 
 import { usePOS } from '@/features/pos/contexts/POSProvider'
@@ -549,7 +549,7 @@ export function POSClientView() {
         if (!selectedCustomerId && defaultCustomerId) setSelectedCustomerId(defaultCustomerId)
         const hasMfg = items.some(line => line.product_type === 'MANUFACTURABLE')
         const lastStep = 4 + (hasMfg ? 1 : 0)
-        setWizardState({ step: lastStep, isQuickSale: true, dteData: { type: 'BOLETA', number: '', date: dateString || new Date().toISOString().split('T')[0], attachment: null, isPending: false }, deliveryData: { type: 'IMMEDIATE', date: null } } as unknown as WizardState)
+        setWizardState({ step: lastStep, isQuickSale: true, dteData: { type: 'BOLETA', number: '', date: dateString || toDateOnlyISO(new Date()), attachment: null, isPending: false }, deliveryData: { type: 'IMMEDIATE', date: null } } as unknown as WizardState)
         setTimeout(() => setPosMode('CHECKOUT'), 0)
     }
 

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { renderHook, waitFor } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import type { ReactNode } from "react"
@@ -32,5 +32,30 @@ describe("useServerDate refetchInterval", () => {
         const q = client.getQueryCache().find({ queryKey: ["server-time"] })!
         const opt = q.observers[0].options.refetchInterval as (q: unknown) => unknown
         expect(opt(q)).toBe(false)
+    })
+})
+
+describe("useServerDate sin servidor", () => {
+    const originalTz = process.env.TZ
+
+    afterEach(() => {
+        if (originalTz === undefined) delete process.env.TZ
+        else process.env.TZ = originalTz
+        vi.useRealTimers()
+        vi.restoreAllMocks()
+    })
+
+    it("usa el día local, no el de UTC", async () => {
+        process.env.TZ = "America/Santiago"
+        vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-01T02:30:00Z") }) // 31/12 23:30 en Chile
+        vi.spyOn(console, "warn").mockImplementation(() => {})
+        get.mockRejectedValue(new Error("sin red"))
+        const client = new QueryClient()
+        const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        const { result } = renderHook(() => useServerDate(), { wrapper })
+
+        await waitFor(() => expect(result.current.dateString).toBe("2026-12-31"))
+        expect(result.current.year).toBe(2026)
+        expect(result.current.month).toBe(12)
     })
 })

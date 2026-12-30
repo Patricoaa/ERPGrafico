@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo, useEffectEvent } from 'react'
 import { Button } from "@/components/ui/button"
 import { Banknote, LogOut, ArrowRightLeft, AlertTriangle, Info, ShieldAlert, CheckCircle2 } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, toDateOnlyISO } from "@/lib/utils"
 import { showApiError } from "@/lib/errors"
 import { FormStack, Numpad, LabeledInput, MoneyDisplay, GenericWizard, type WizardStep } from "@/components/shared"
 import { TreasuryAccountSelector } from "@/components/selectors/TreasuryAccountSelector"
@@ -569,7 +569,7 @@ export function MovementWizard({
     const handleFinalComplete = async () => {
         setSubmitting(true)
         try {
-            const today = dateString || new Date().toISOString().split('T')[0]
+            const today = dateString || toDateOnlyISO(new Date())
             const periodStatus = await accountingApi.checkPeriodClosed(today)
             if (periodStatus.is_closed) {
                 toast.error("No se puede registrar el movimiento: El periodo contable actual está cerrado.", {

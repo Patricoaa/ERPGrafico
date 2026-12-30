@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import api from '@/lib/api'
+import { toDateOnlyISO } from '@/lib/utils'
 
 interface ServerDateResponse {
     datetime: string
@@ -29,7 +30,7 @@ export function useServerDate() {
                 const now = new Date()
                 return {
                     datetime: now.toISOString(),
-                    date: now.toISOString().split('T')[0],
+                    date: toDateOnlyISO(now),
                     year: now.getFullYear(),
                     month: now.getMonth() + 1,
                     day: now.getDate(),

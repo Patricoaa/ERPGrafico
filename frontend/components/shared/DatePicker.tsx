@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { format } from "date-fns"
+import { addDays, endOfMonth, format, startOfDay } from "date-fns"
 import { es } from "date-fns/locale"
 import { Calendar as CalendarIcon } from "lucide-react"
 
@@ -18,12 +18,15 @@ interface DatePickerProps {
     disabled?: boolean
 }
 
+/** Medianoche local del día a `days` de hoy: con hora, el día cambiaría al pasarlo a UTC. */
+const dayFromToday = (days: number) => addDays(startOfDay(new Date()), days)
+
 const presets = [
-    { label: "Hoy", getValue: () => new Date() },
-    { label: "Mañana", getValue: () => { const d = new Date(); d.setDate(d.getDate() + 1); return d } },
-    { label: "+3 días", getValue: () => { const d = new Date(); d.setDate(d.getDate() + 3); return d } },
-    { label: "+7 días", getValue: () => { const d = new Date(); d.setDate(d.getDate() + 7); return d } },
-    { label: "Fin de mes", getValue: () => { const d = new Date(); d.setMonth(d.getMonth() + 1); d.setDate(0); return d } },
+    { label: "Hoy", getValue: () => dayFromToday(0) },
+    { label: "Mañana", getValue: () => dayFromToday(1) },
+    { label: "+3 días", getValue: () => dayFromToday(3) },
+    { label: "+7 días", getValue: () => dayFromToday(7) },
+    { label: "Fin de mes", getValue: () => startOfDay(endOfMonth(new Date())) },
 ]
 
 function formatDateKey(d: Date) {
