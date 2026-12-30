@@ -532,11 +532,17 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
         setStep(prev => prev + 1)
     }
 
-    const handleBack = () => {
+    /** Olvida la aprobación completa: la solicitud y la marca de aprobada van siempre juntas. */
+    const resetApproval = () => {
         if (pollingIntervalRef.current) clearInterval(pollingIntervalRef.current)
         setIsWaitingApproval(false)
         setApprovalTaskId(null)
+        setIsApproved(false)
         setCreditApprovalRequired(false)
+    }
+
+    const handleBack = () => {
+        resetApproval()
         setStepError(null)
         if ((step === 1 || quickSale) && onCancel) {
             onCancel()
@@ -684,9 +690,10 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
                 toast.error(errorMessage)
             }
 
-            if (approvalTaskId && !errorMessage.includes("Intento de aumento") && !errorMessage.includes("Seguridad:")) {
-                setApprovalTaskId(null)
-                setIsWaitingApproval(false)
+            // Un fallo ajeno (stock, conexión) no gasta la aprobación: el reintento lleva la misma.
+            // Las alertas de seguridad la olvidan al cerrar su aviso.
+            if (approvalTaskId && errorMessage.includes("aprobación de crédito") && !errorMessage.includes("Seguridad:")) {
+                resetApproval()
             }
         } finally {
             setLoading(false)
@@ -835,13 +842,6 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
         }
     }, [isWaitingApproval, approvalTaskId])
 
-    const cancelApprovalRequest = () => {
-        if (pollingIntervalRef.current) clearInterval(pollingIntervalRef.current)
-        setIsWaitingApproval(false)
-        setApprovalTaskId(null)
-        setCreditApprovalRequired(false)
-    }
-
     const handleDirectApproval = () => {
         setIsApproved(true)
         setCreditApprovalRequired(false)
@@ -894,10 +894,10 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
                                     reason={creditApprovalReason}
                                     canDirectApprove={canDirectApprove}
                                     approvalTaskId={approvalTaskId}
-                                    onAdjust={cancelApprovalRequest}
+                                    onAdjust={resetApproval}
                                     onDirectApprove={handleDirectApproval}
                                     onRequest={handleRequestApproval}
-                                    onCancel={cancelApprovalRequest}
+                                    onCancel={resetApproval}
                                     onVerify={(taskId) => checkApprovalStatus(taskId, false)}
                                 />
                             </Suspense>
@@ -916,10 +916,7 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
                                         variant="outline"
                                         onClick={() => {
                                             setSecurityErrorMessage(null)
-                                            setApprovalTaskId(null)
-                                            setIsApproved(false)
-                                            setIsWaitingApproval(false)
-                                            setCreditApprovalRequired(false)
+                                            resetApproval()
                                         }}
                                         className="h-control-sm shrink-0 uppercase font-medium text-3xs"
                                     >

@@ -432,22 +432,36 @@ describe("aprobación de crédito", () => {
         expect(w.state()).toMatchObject({ isApproved: false, approvalTaskId: null })
     })
 
-    // Error conocido, por corregir en #995: se pierde la solicitud pero la venta sigue «aprobada», así
-    // que no se vuelve a pedir y el cobro sale como aprobación directa, que el servidor no acepta de
-    // quien no tiene permiso.
-    it.each([
-        ["volver atrás", async (w: Awaited<ReturnType<typeof open>>) => { await w.back(); await w.next() }],
-        ["un rechazo ajeno al crédito", async (w: Awaited<ReturnType<typeof open>>) => {
-            m.posCheckout.mockRejectedValueOnce(httpError(400))
-            await w.finish()
-            m.posCheckout.mockClear()
-        }],
-    ])("hoy, tras %s, una venta aprobada pierde su solicitud", async (_motivo, interrupt) => {
+    it("volver atrás descarta la aprobación y obliga a pedirla otra vez", async () => {
         const w = await openAtPayment(onCredit, { initialIsApproved: true, initialApprovalTaskId: 77 })
-        await interrupt(w)
-        expect(w.state()).toMatchObject({ isApproved: true, approvalTaskId: null })
+        await w.back()
+        await w.next()
+        expect(w.state()).toMatchObject({ isApproved: false, approvalTaskId: null })
         await w.finish()
-        expect(sent()).toMatchObject({ direct_credit_approval: "true" })
-        expect(sent()).not.toHaveProperty("credit_approval_task_id")
+        expect(m.posCheckout).not.toHaveBeenCalled()
+        expect(await screen.findByText("required")).toBeInTheDocument()
+    })
+
+    it.each([
+        ["un rechazo ajeno al crédito", httpError(400)],
+        ["un corte de conexión", { message: "Network Error" }],
+    ])("tras %s, el reintento lleva la misma solicitud", async (_motivo, error) => {
+        const w = await openAtPayment(onCredit, { initialIsApproved: true, initialApprovalTaskId: 77 })
+        m.posCheckout.mockRejectedValueOnce(error)
+        await w.finish()
+        await w.finish()
+        expect(sent(1)).toEqual(sent(0))
+        expect(sent(1)).toMatchObject({ credit_approval_task_id: "77" })
+        expect(w.props.onComplete).toHaveBeenCalledTimes(1)
+    })
+
+    it("si el servidor ya no acepta la solicitud, permite pedir otra", async () => {
+        const w = await openAtPayment(onCredit, { initialIsApproved: true, initialApprovalTaskId: 77 })
+        m.posCheckout.mockRejectedValueOnce(httpError(400, "El carrito ha cambiado desde que se solicitó la aprobación de crédito. Solicite una nueva aprobación."))
+        await w.finish()
+        expect(w.state()).toMatchObject({ isApproved: false, approvalTaskId: null })
+        await w.finish()
+        expect(m.posCheckout).toHaveBeenCalledTimes(1)
+        expect(await screen.findByText("required")).toBeInTheDocument()
     })
 })
