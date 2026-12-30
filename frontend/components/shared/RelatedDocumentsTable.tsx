@@ -16,6 +16,7 @@ import { formatCurrency } from "@/lib/money"
 import { EmptyState } from "./EmptyState"
 import { SkeletonShell } from "./SkeletonShell"
 import { StatusBadge } from "./StatusBadge"
+import { businessTodayDate, businessDayOf } from "@/lib/business-date"
 
 /**
  * Tabla de documentos relacionados (ADR-0080, contrato document-relations.md).
@@ -71,13 +72,12 @@ const SEMANTIC_GROUPS: Array<{ semantic: string[]; title: string }> = [
 const MONTHS = ["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"] as const
 
 function formatRowDate(isoDate: string): string {
-    // Extract date part to handle both "YYYY-MM-DD" and "YYYY-MM-DDTHH:mm:ssZ" safely
-    const d = parseDateOnly(isoDate.slice(0, 10))
+    const d = parseDateOnly(businessDayOf(isoDate))
     if (Number.isNaN(d.getTime())) return ""
     const day = d.getDate()
     const month = MONTHS[d.getMonth()]
     const year = d.getFullYear()
-    return year === new Date().getFullYear() ? `${day} ${month}` : `${day} ${month} ${year}`
+    return year === businessTodayDate().getFullYear() ? `${day} ${month}` : `${day} ${month} ${year}`
 }
 
 export const RELATED_ROLE_LABELS: Record<string, string> = {

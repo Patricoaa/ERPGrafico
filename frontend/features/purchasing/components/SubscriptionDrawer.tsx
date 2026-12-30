@@ -22,6 +22,7 @@ import { useInitializeDrawerForm } from "@/hooks/useInitializeDrawerForm"
 import { showApiError } from "@/lib/errors"
 import { useSubscriptionMutations, type Subscription } from "../hooks/useSubscriptions"
 import { RECURRENCE_OPTIONS, subscriptionSchema, type SubscriptionFormValues } from "./subscriptionDrawerSchema"
+import { toDateOnlyISO } from "@/lib/utils"
 
 const FORM_ID = "subscription-form"
 const FIELDS = [
@@ -61,7 +62,7 @@ const toFormValues = (s: Subscription): SubscriptionFormValues => ({
     notes: s.notes ?? "",
 })
 
-const isoDate = (d: Date | undefined) => (d ? d.toISOString().split("T")[0] : null)
+const isoDate = (d: Date | undefined) => (d ? toDateOnlyISO(d) : null)
 const asDate = (v: string | null) => (v ? new Date(v + "T12:00:00") : undefined)
 const intOrNull = (v: string) => (v === "" ? null : Number.parseInt(v, 10))
 

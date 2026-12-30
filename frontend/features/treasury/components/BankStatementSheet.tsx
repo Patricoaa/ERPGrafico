@@ -29,6 +29,7 @@ import { formatCurrency } from "@/lib/money"
 import { format } from "date-fns"
 import { toDate } from "@/lib/utils"
 import { useBankStatement, type BankStatementData } from "@/features/treasury/hooks/useBankStatement"
+import { formatDate } from "@/components/entity-view"
 
 // Carga bajo demanda: evita un import en ejecución contra el orden de features (ADR-0180).
 const StatementDetailPanel = lazy(() =>
@@ -223,7 +224,7 @@ function BankStatementSummaryTab({ statement }: { statement: BankStatementData }
         },
         {
             label: "Importada",
-            value: `${format(new Date(statement.imported_at), "dd/MM/yyyy HH:mm")} · ${statement.imported_by_name}`,
+            value: `${formatDate(statement.imported_at, true)} · ${statement.imported_by_name}`,
         },
         {
             label: "Archivo original",

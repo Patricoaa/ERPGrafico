@@ -111,10 +111,10 @@ export function checkoutFormData(sale: CheckoutSale, approval: { status: string;
     })
 
     form.append("dte_type", dteData.type)
+    // Sin fecha: en una venta nadie la elige, así que la pone el servidor (o el documento del SII).
     form.append("is_pending_registration", dteData.isPending.toString())
     appendPresent(form, {
         document_number: dteData.number,
-        document_date: dteData.date,
         document_attachment: dteData.attachment,
         fiscal_match_id: dteData.pickedFiscalMatchId,
     })

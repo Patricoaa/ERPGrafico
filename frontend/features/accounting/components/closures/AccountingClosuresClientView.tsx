@@ -19,6 +19,7 @@ import { FiscalYearClosingWizard } from './FiscalYearClosingWizard'
 import { MonthBar } from './MonthBar'
 import { NewFiscalYearWizard } from './NewFiscalYearWizard'
 import { TaxClosingPanel } from './TaxClosingPanel'
+import { businessTodayDate } from '@/lib/business-date'
 
 export function AccountingClosuresClientView() {
     const router = useRouter()
@@ -37,8 +38,8 @@ export function AccountingClosuresClientView() {
         return [...all].sort((a, b) => b - a)
     }, [periods, taxPeriodsRaw, fiscalYears])
 
-    const currentYear = today.year || new Date().getFullYear()
-    const currentMonth = today.month || new Date().getMonth() + 1
+    const currentYear = today.year || businessTodayDate().getFullYear()
+    const currentMonth = today.month || businessTodayDate().getMonth() + 1
     const requestedYear = Number(searchParams.get('year'))
     const year = years.includes(requestedYear) ? requestedYear : years.includes(currentYear) ? currentYear : (years[0] ?? currentYear)
 

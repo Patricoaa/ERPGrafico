@@ -1072,10 +1072,11 @@ export type EntityLabel = keyof typeof REGISTRY
 export const ENTITY_REGISTRY: Record<string, EntityMetadata> = REGISTRY
 
 import { getDtePrefix, getDteLabel, getEntityConfig } from './api/entity-prefixes';
+import { businessDayOf } from '@/lib/business-date';
 export { getDtePrefix, getDteLabel };
 
 function formatTemplateDate(value: string): string {
-  const dateStr = value.split('T')[0];
+  const dateStr = businessDayOf(value);
   const matches = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (matches) {
     const [, year, month, day] = matches;

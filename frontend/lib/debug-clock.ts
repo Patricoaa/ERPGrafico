@@ -1,7 +1,7 @@
-export const DEBUG_CLOCK_TIMEZONE = "America/Santiago"
+import { BUSINESS_TIME_ZONE } from "@/lib/business-date"
 
 /** Formatea un instante ISO como `dd-mm-aaaa HH:mm` en la zona del servidor. */
-export function formatDebugClock(iso: string, timeZone: string = DEBUG_CLOCK_TIMEZONE): string {
+export function formatDebugClock(iso: string, timeZone: string = BUSINESS_TIME_ZONE): string {
     const date = new Date(iso)
     if (Number.isNaN(date.getTime())) return iso
     // La zona del servidor es explícita (no la del navegador), por eso no se usa formatDate().

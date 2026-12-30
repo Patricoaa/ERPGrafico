@@ -1,4 +1,5 @@
-import { parseDateOnly, toDateOnlyISO } from "@/lib/utils"
+import { parseDateOnly } from "@/lib/utils"
+import { businessToday } from "@/lib/business-date"
 
 export type Granularity = "day" | "month" | "year"
 
@@ -51,5 +52,5 @@ export function granularitySortValue(key: string, g: Granularity): number {
 }
 
 export function today(): string {
-  return toDateOnlyISO(new Date())
+  return businessToday()
 }

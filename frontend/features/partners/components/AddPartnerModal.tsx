@@ -13,6 +13,7 @@ import { AdvancedContactSelector } from "@/components/selectors/AdvancedContactS
 import { Collection, useEntityCollection } from "@/components/entity-view"
 import { projectionRowEntity, projectionRowViews, type ProjectionRow } from "../entity-view/projectionRow.entity"
 import { toDateOnlyISO } from "@/lib/utils"
+import { businessToday } from "@/lib/business-date"
 
 interface AddPartnerModalProps {
     open: boolean
@@ -29,14 +30,14 @@ export function AddPartnerModal({ open, onOpenChange, onSuccess, initialContactI
     const [formData, setFormData] = useState({
         contact_id: "",
         amount: "",
-        date: toDateOnlyISO(new Date()),
+        date: businessToday(),
         description: "Incorporación de nuevo socio"
     })
 
     useOnOpen(open, () => setFormData({
         contact_id: initialContactId ? String(initialContactId) : "",
         amount: "",
-        date: toDateOnlyISO(new Date()),
+        date: businessToday(),
         description: "Incorporación de nuevo socio",
     }))
 
@@ -127,7 +128,7 @@ export function AddPartnerModal({ open, onOpenChange, onSuccess, initialContactI
                                         setFormData(prev => ({ ...prev, date: "" }))
                                         return
                                     }
-                                    setFormData(prev => ({ ...prev, date: d.toISOString().split('T')[0] }))
+                                    setFormData(prev => ({ ...prev, date: toDateOnlyISO(d) }))
                                 }}
                                 validationType="accounting"
                             />

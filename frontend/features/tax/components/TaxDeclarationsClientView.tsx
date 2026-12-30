@@ -21,6 +21,7 @@ import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import { EntityPanelTab, useGlobalModals } from "@/components/providers"
 import { Metric, MetricStrip, SkeletonShell } from "@/components/shared"
 import { useTaxPeriods } from "../hooks/useTaxQueries"
+import { businessTodayDate } from "@/lib/business-date";
 
 interface TaxDeclarationsClientViewProps {
     externalOpen?: boolean
@@ -56,7 +57,7 @@ export function TaxDeclarationsClientView({ externalOpen, onExternalOpenChange, 
         ? `${latestPeriod.month_display} ${latestPeriod.year}`.toUpperCase()
         : (serverDate
             ? format(serverDate, "MMMM yyyy", { locale: es }).toUpperCase()
-            : format(new Date(), "MMMM yyyy", { locale: es }).toUpperCase())
+            : format(businessTodayDate(), "MMMM yyyy", { locale: es }).toUpperCase())
     const isLatestClosed = latestPeriod?.status === 'CLOSED'
     const currentVatToPay = latestPeriod?.declaration_summary?.vat_to_pay || 0
 

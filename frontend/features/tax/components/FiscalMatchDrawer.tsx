@@ -35,6 +35,7 @@ import { FiscalMatchColumnPanel } from "./FiscalMatchColumnPanel"
 import { FiscalMatchTotalsSummary } from "./FiscalMatchTotalsSummary"
 import { FiscalMatchRegisterSection } from "./FiscalMatchRegisterSection"
 import { FiscalMatchRegisterSaleSection } from "./FiscalMatchRegisterSaleSection"
+import { businessDayOf, businessToday } from "@/lib/business-date"
 
 export interface FiscalMatchDrawerProps {
     id: number | null
@@ -290,7 +291,7 @@ function headerStatus(group: FiscalMatchDetail, draft: FiscalMatchDraft): { valu
 /** «Venta · 03-11-2026 · Revisado hoy a las 13:02». */
 function groupSubtitle(group: FiscalMatchDetail): string {
     const at = group.evaluated_at
-    const isToday = at !== null && new Date(at).toDateString() === new Date().toDateString()
+    const isToday = at !== null && businessDayOf(at) === businessToday()
     return [
         DIRECTION_LABELS[group.direction],
         group.issue_date && formatDate(group.issue_date),

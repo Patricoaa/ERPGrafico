@@ -20,6 +20,7 @@ import { LabeledInput, PeriodValidationDateInput, Section, FormStack, FormGrid }
 import { AccountingLinesTable } from "./AccountingLinesTable"
 import { useGlobalModalActions } from "@/components/providers/GlobalModalProvider"
 import type { JournalEntry } from "@/features/accounting/hooks/useJournalEntries"
+import { businessTodayDate } from "@/lib/business-date"
 
 const journalItemSchema = z.object({
     id: z.number().optional(),
@@ -115,7 +116,7 @@ export function JournalEntryEditDrawer({
                   })),
               }
             : {
-                  date: serverDate || new Date(),
+                  date: serverDate || businessTodayDate(),
                   description: "",
                   items: [
                       { account: "", label: "", debit: 0, credit: 0 },
@@ -129,7 +130,7 @@ export function JournalEntryEditDrawer({
         open,
         initialData,
         defaultValues: () => ({
-            date: serverDate || new Date(),
+            date: serverDate || businessTodayDate(),
             description: "",
             items: [
                 { account: "", label: "", debit: 0, credit: 0 },

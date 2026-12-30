@@ -1416,7 +1416,7 @@ GET    /api/core/jobs/            background jobs (Celery) + estado
 GET    /api/core/entity-prefixes/   prefijos de display id por entidad
 GET    /api/core/entity-config/     configuración de entidades (getEntityConfig)
 GET    /api/core/search/            Universal Search
-GET    /api/core/server-time/       hora del servidor (useServerDate); incluye `debug_clock` (reloj alterado activo) y `debug_tools` (herramientas de depuración disponibles)
+GET    /api/core/server-time/       hora del servidor (useServerDate): `datetime` es el instante; `date`, `year`, `month` y `day`, el día en Chile; incluye `debug_clock` (reloj alterado activo) y `debug_tools` (herramientas de depuración disponibles)
 GET|POST|DELETE /api/core/debug/clock/   reloj de depuración (ADR-0139 D4, ADR-0192): ver, fijar (body: `datetime` local `AAAA-MM-DDTHH:MM`) y restablecer; superusuario, 404 si `DEBUG_CLOCK_ENABLED` no está activo o si el usuario autenticado no es superusuario
 GET    /api/core/status/            estado del sistema
 
@@ -1444,10 +1444,14 @@ POST   /api/core/auth/change-password/  cambio de password
 
 ## Date/time
 
-- All datetimes: ISO-8601 UTC (`Z` o `+00:00`). Todo serializer debe usar **un solo formato** — no mezclar `Z` en unos y `+00:00` en otros.
-- Date-only: `YYYY-MM-DD`.
+Regla G47, [ADR-0272](../10-architecture/adr/0272-fechas-civiles-e-instantes.md).
+
+- **Fecha civil** (documento, vencimiento): `YYYY-MM-DD`, sin zona. Es el día en Chile.
+- **Instante** (`created_at`, `*_at`): ISO-8601 con desfase explícito. DRF entrega el de Chile (`-03:00` o `-04:00`) y otras respuestas `+00:00`: son equivalentes. No se corta el texto para obtener el día.
+- **Día de un instante y «hoy»:** los de `America/Santiago`. Backend: `timezone.localdate()`. Frontend: `@/lib/business-date`.
+- **Fecha que el usuario no elige:** no se envía; la pone el servidor.
 - Nunca datetimes naive (sin timezone). `datetime.utcnow()` prohibido — usar `django.utils.timezone.now()`.
-- Server clock authoritative — frontend usa `useServerDate`.
+- Manda el reloj del servidor: `useServerDate` para fechas por defecto de formularios; `businessNow()` y `businessToday()` ya lo siguen.
 - Frontend: prohibido `new Date("YYYY-MM-DD")`. Parsear date-only con `new Date(y, m-1, d)` o utility `parseDateOnly`.
 
 ## Versioning

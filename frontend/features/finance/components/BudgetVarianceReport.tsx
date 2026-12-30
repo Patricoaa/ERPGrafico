@@ -9,6 +9,7 @@ import { useServerDate } from '@/hooks/useServerDate';
 import { budgetVarianceEntity } from "../entity-view/budgetVariance.entity";
 import { useAllBudgets, useBudgetVariance } from "../hooks/useBudgets";
 import { BudgetVarianceTable, type BudgetVarianceNode } from "./BudgetVarianceTable";
+import { businessTodayDate } from '@/lib/business-date';
 
 /**
  * Versus presupuestario (ADR-0158): presupuesto, mes y año son estado de la URL gestionado por
@@ -35,8 +36,8 @@ export function BudgetVarianceReport() {
     const query = useCollectionQuery(budgetVarianceEntity, { filterOptions })
     const params = query.search.paramValues
     const budgetId = Number(params.budget ?? 0)
-    const month = Number(params.month ?? serverMonth ?? new Date().getMonth() + 1)
-    const year = Number(params.year ?? serverYear ?? new Date().getFullYear())
+    const month = Number(params.month ?? serverMonth ?? businessTodayDate().getMonth() + 1)
+    const year = Number(params.year ?? serverYear ?? businessTodayDate().getFullYear())
 
     // Selección inicial: se escribe en la URL una sola vez, nunca durante el render.
     const defaultSelected = useRef(false)

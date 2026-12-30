@@ -8,7 +8,7 @@ import { deliveryCheckoutEditable, productIdOf, type DeliveryCheckoutRow } from 
 
 import { type CheckoutDeliveryData, type SaleOrderLine } from "../../types"
 import { partialQuantityOf } from "./partialDelivery"
-import { cn } from "@/lib/utils"
+import { cn, toDateOnlyISO } from "@/lib/utils"
 import { blocksImmediateDispatch } from "@/lib/manufacturing-mode"
 
 interface Step3_DeliveryProps {
@@ -61,7 +61,7 @@ function DeliveryOptions({ deliveryData, setDeliveryData, orderLines }: Step3_De
                             setDeliveryData({ ...deliveryData, date: "" })
                             return
                         }
-                        setDeliveryData({ ...deliveryData, date: d.toISOString().split('T')[0] })
+                        setDeliveryData({ ...deliveryData, date: toDateOnlyISO(d) })
                     }}
                     label="Fecha de Cumplimiento"
                     validationType="accounting"
@@ -131,7 +131,7 @@ function DeliveryOptions({ deliveryData, setDeliveryData, orderLines }: Step3_De
                             setDeliveryData({ ...deliveryData, date: "" })
                             return
                         }
-                        setDeliveryData({ ...deliveryData, date: d.toISOString().split('T')[0] })
+                        setDeliveryData({ ...deliveryData, date: toDateOnlyISO(d) })
                     }}
                     label={deliveryData.type === 'PARTIAL' ? 'Fecha para el Resto' : 'Fecha Estimada'}
                     validationType="accounting"

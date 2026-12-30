@@ -9,6 +9,7 @@ import { useServerDate } from "@/hooks/useServerDate"
 import { useWarehouseList } from "@/hooks/useWarehouseList"
 import { EditableCollection, editableSchema, eligibilityOf, toEditableErrors, type EditableRowValue } from "@/components/entity-view"
 import { isRestrictedLine, noteLogisticsEditable, type NoteLogisticsRow } from "../../entity-view/noteLogistics.entity"
+import { toDateOnlyISO } from "@/lib/utils"
 
 interface NoteLogisticsStepProps {
     isCreditNote: boolean
@@ -174,7 +175,7 @@ export function NoteLogisticsStep({
                                     setData({ ...formData, date: "" })
                                     return
                                 }
-                                setData({ ...formData, date: d.toISOString().split('T')[0] })
+                                setData({ ...formData, date: toDateOnlyISO(d) })
                             }}
                             validationType="accounting"
                         />

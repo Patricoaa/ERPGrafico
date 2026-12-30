@@ -15,6 +15,7 @@ import { showApiError } from "@/lib/errors"
 import { toast } from 'sonner'
 import { treasuryApi } from '../api/treasuryApi'
 import type { PendingChargeRow } from '../types'
+import { businessToday } from "@/lib/business-date"
 
 const CHARGE_TYPES = [
     { value: 'COMMISSION', label: 'Comisión' },
@@ -78,13 +79,13 @@ export function CardPendingChargeDrawer({
         defaultValues: () => ({
             amount: "",
             charge_type: "",
-            date: serverDate ? toDateOnlyISO(serverDate) : toDateOnlyISO(new Date()),
+            date: serverDate ? toDateOnlyISO(serverDate) : businessToday(),
             description: "",
         }),
         mapData: (data) => ({
             amount: String(Number(data.amount)),
             charge_type: data.charge_type || '',
-            date: data.date?.split('T')[0] ?? '',
+            date: data.date ?? '',
             description: data.description ?? '',
         }),
     })

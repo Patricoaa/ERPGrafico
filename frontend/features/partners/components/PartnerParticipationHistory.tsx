@@ -8,6 +8,7 @@ import type { PartnerEquityStake } from "@/features/contacts"
 import { formatDateWith, formatPlainDate } from "@/lib/utils"
 import { usePartnerStakes } from "../hooks"
 import { formatPercent } from "@/lib/money"
+import { businessToday } from "@/lib/business-date"
 
 export interface ParticipationPoint {
     /** Fecha ISO (`YYYY-MM-DD`) en que rige el porcentaje. */
@@ -15,13 +16,11 @@ export interface ParticipationPoint {
     y: number
 }
 
-const isoDate = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
-
 /**
  * Un punto por cada cambio de participación (inicio de cada vigencia) y uno de cierre en la última fecha
  * conocida (hoy si sigue vigente). No hay periodo fijo: la serie abarca exactamente el rango de los registros.
  */
-export function participationSeries(stakes: PartnerEquityStake[], today: string = isoDate(new Date())): ParticipationPoint[] {
+export function participationSeries(stakes: PartnerEquityStake[], today: string = businessToday()): ParticipationPoint[] {
     if (stakes.length === 0) return []
     const ordered = [...stakes].sort((a, b) => a.effective_from.localeCompare(b.effective_from) || a.id - b.id)
     const byDate = new Map<string, number>()

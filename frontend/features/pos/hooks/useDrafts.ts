@@ -18,6 +18,7 @@ import { formatPlainDate, formatTimeWith } from '@/lib/utils'
 import { useOperatorGate } from '../operator'
 import { useVatRate } from '@/hooks/useVatRate'
 import { PricingUtils } from '@/lib/pricing-utils'
+import { businessToday, businessNow } from '@/lib/business-date'
 
 const DRAFT_TARGET_TYPE = 'sales.draftcart'
 
@@ -161,7 +162,7 @@ export function useDrafts(options: UseDraftsOptions = {}) {
         try {
             const draftData: Record<string, unknown> = {
                 pos_session_id: currentSession?.id,
-                name: name || (currentDraftId ? undefined : `Borrador ${formatPlainDate(new Date())} ${formatTimeWith(new Date())}`),
+                name: name || (currentDraftId ? undefined : `Borrador ${formatPlainDate(businessToday())} ${formatTimeWith(businessNow())}`),
                     items: items.map(item => ({
                     product_id: item.id,
                     quantity: item.qty,
@@ -334,7 +335,7 @@ export function useDrafts(options: UseDraftsOptions = {}) {
     // Auto-save (optional, can be triggered manually)
     const autoSave = useCallback(async () => {
         if (items.length === 0) return
-        await saveDraft(`Auto-guardado ${formatTimeWith(new Date())}`)
+        await saveDraft(`Auto-guardado ${formatTimeWith(businessNow())}`)
     }, [items, saveDraft])
 
     // Fetch drafts when session becomes available (and on mount)

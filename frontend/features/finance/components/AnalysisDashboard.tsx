@@ -9,6 +9,7 @@ import { RatiosDashboard } from "@/features/finance/components/RatiosDashboard"
 import { MappingConfigModal } from "@/features/finance/components/MappingConfigModal"
 import { useMappingDrawer } from "@/features/finance/hooks/useMappingDrawer"
 import { FadeIn, ReportToolbar } from '@/components/shared'
+import { businessTodayDate } from "@/lib/business-date"
 
 interface AnalysisDashboardProps {
     activeTab: string
@@ -23,13 +24,13 @@ export function AnalysisDashboard({ activeTab }: AnalysisDashboardProps) {
     // Date State
     const { serverDate } = useServerDate()
     const [date, setDate] = useState<DateRange | undefined>({
-        from: startOfYear(new Date()),
-        to: new Date(),
+        from: startOfYear(businessTodayDate()),
+        to: businessTodayDate(),
     })
 
     const [compDate, setCompDate] = useState<DateRange | undefined>({
-        from: startOfYear(subYears(new Date(), 1)),
-        to: subYears(new Date(), 1),
+        from: startOfYear(subYears(businessTodayDate(), 1)),
+        to: subYears(businessTodayDate(), 1),
     })
 
     // Sync with server date - Adjust state during render pattern

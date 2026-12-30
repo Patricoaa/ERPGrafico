@@ -5,7 +5,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.db.models import Sum
-from django.utils.timezone import now
+from django.utils.timezone import localdate
 
 from .partner_models import PartnerTransaction
 
@@ -73,7 +73,7 @@ class PartnerAnalyticsService:
         }
         trunc_fn = trunc_map.get(granularity, TruncMonth)
 
-        cutoff = (now() - timedelta(days=months * 31)).date()
+        cutoff = localdate() - timedelta(days=months * 31)
 
         qs = (
             PartnerTransaction.objects.filter(date__gte=cutoff)

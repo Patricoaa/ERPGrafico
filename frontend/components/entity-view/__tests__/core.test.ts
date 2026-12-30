@@ -58,7 +58,7 @@ describe("formatters", () => {
         expect(formatDateRange({ from: "2026-01-01", to: null })).toBe("01/01/2026")
         // Month of a date-only value: the 1st must not slip to the previous month (UTC parse)
         expect(formatMonth("2026-10-01")).toBe("octubre de 2026")
-        expect(formatMonth("2026-10-01T00:00:00Z")).toBe("octubre de 2026")
+        expect(formatMonth("2026-10-01T00:00:00-03:00")).toBe("octubre de 2026")
         expect(formatMonth(null)).toBe(EMPTY)
     })
 

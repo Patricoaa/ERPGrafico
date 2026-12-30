@@ -189,7 +189,7 @@ def _list_price_changes(product: Product, date_from: date | None, date_to: date)
     baseline = previous = records[0][1]
     changes = []
     for moment, value in records[1:]:
-        day = moment.date()
+        day = timezone.localdate(moment)
         if value == previous:
             continue
         if date_from and day < date_from:

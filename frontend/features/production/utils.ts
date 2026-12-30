@@ -1,11 +1,12 @@
 import type { WorkOrder } from "./types"
+import { businessTodayDate } from "@/lib/business-date"
 
 export function isWorkOrderOverdue(order: Pick<WorkOrder, 'due_date' | 'status'>, today?: Date): boolean {
     if (!order.due_date || order.status === 'FINISHED' || order.status === 'CANCELLED') {
         return false
     }
     
-    const todayDate = today ?? new Date()
+    const todayDate = today ? new Date(today) : businessTodayDate()
     todayDate.setHours(0, 0, 0, 0)
     
     const [year, month, day] = order.due_date.split('-').map(Number)

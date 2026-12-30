@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Calendar } from "@/components/ui/calendar"
 import { BaseModal } from "./BaseModal"
+import { businessTodayDate } from "@/lib/business-date"
 
 interface DatePickerProps {
     date?: Date
@@ -18,15 +19,15 @@ interface DatePickerProps {
     disabled?: boolean
 }
 
-/** Medianoche local del día a `days` de hoy: con hora, el día cambiaría al pasarlo a UTC. */
-const dayFromToday = (days: number) => addDays(startOfDay(new Date()), days)
+/** Fecha civil a `days` días de hoy. */
+const dayFromToday = (days: number) => addDays(businessTodayDate(), days)
 
 const presets = [
     { label: "Hoy", getValue: () => dayFromToday(0) },
     { label: "Mañana", getValue: () => dayFromToday(1) },
     { label: "+3 días", getValue: () => dayFromToday(3) },
     { label: "+7 días", getValue: () => dayFromToday(7) },
-    { label: "Fin de mes", getValue: () => startOfDay(endOfMonth(new Date())) },
+    { label: "Fin de mes", getValue: () => startOfDay(endOfMonth(businessTodayDate())) },
 ]
 
 function formatDateKey(d: Date) {
@@ -99,8 +100,8 @@ export function DatePicker({
                         onSelect={setTempDate}
                         locale={es}
                         captionLayout="dropdown"
-                        startMonth={new Date(new Date().getFullYear() - 10, 0)}
-                        endMonth={new Date(new Date().getFullYear() + 10, 11)}
+                        startMonth={new Date(businessTodayDate().getFullYear() - 10, 0)}
+                        endMonth={new Date(businessTodayDate().getFullYear() + 10, 11)}
                     />
                 </div>
 

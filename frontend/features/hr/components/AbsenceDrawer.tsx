@@ -16,6 +16,7 @@ import { employeeSelectOptions } from "../employeeOptions"
 import { useAbsenceMutations } from "../hooks/useAbsenceMutations"
 import { useAbsenceRecordActions } from "../hooks/useAbsenceRecordActions"
 import { absenceSchema, type AbsenceFormValues } from "./absenceDrawerSchema"
+import { toDateOnlyISO } from "@/lib/utils"
 
 export { absenceSchema, type AbsenceFormValues } from "./absenceDrawerSchema"
 
@@ -126,7 +127,7 @@ export function AbsenceDrawer({ open, onOpenChange, absence, employees: employee
                                             field.onChange("")
                                             return
                                         }
-                                        field.onChange(d.toISOString().split('T')[0])
+                                        field.onChange(toDateOnlyISO(d))
                                     }}
                                     error={fieldState.error?.message}
                                     validationType="accounting"
@@ -142,7 +143,7 @@ export function AbsenceDrawer({ open, onOpenChange, absence, employees: employee
                                             field.onChange("")
                                             return
                                         }
-                                        field.onChange(d.toISOString().split('T')[0])
+                                        field.onChange(toDateOnlyISO(d))
                                     }}
                                     error={fieldState.error?.message}
                                     validationType="accounting"

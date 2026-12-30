@@ -6,8 +6,6 @@ import { Button } from "@/components/ui/button";
 import { EmptyState, StatusBadge } from "@/components/shared";
 import { cn, translateFieldName } from "@/lib/utils";
 import { History, ChevronDown, ArrowRight } from "lucide-react";
-import { format } from "date-fns";
-import { es } from "date-fns/locale";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { type HistoricalRecord } from "@/types/audit";
 import {
@@ -16,6 +14,7 @@ import {
     formatHistoryValue,
     IGNORED_HISTORY_FIELDS
 } from "@/features/audit/lib/history-display";
+import { formatDate } from "@/components/entity-view"
 
 interface AuditTimelineProps {
     history: HistoricalRecord[];
@@ -90,7 +89,7 @@ export function AuditTimeline({
                                                     className="ml-auto text-xs text-muted-foreground/70"
                                                     title={new Date(item.history_date).toISOString()}
                                                 >
-                                                    {format(new Date(item.history_date), "dd MMM yyyy, HH:mm", { locale: es })}
+                                                    {formatDate(item.history_date, true)}
                                                 </time>
                                             </div>
 

@@ -160,7 +160,7 @@ export function EmployeeDrawer({ open, onOpenChange, employee, recordPending = f
             contact: String(emp.contact),
             position: emp.position || "",
             department: emp.department || "",
-            start_date: (emp.start_date || "").split("T")[0] || "",
+            start_date: emp.start_date || "",
             base_salary: String(emp.base_salary),
             contract_type: emp.contract_type,
             afp: emp.afp ? String(emp.afp) : "",

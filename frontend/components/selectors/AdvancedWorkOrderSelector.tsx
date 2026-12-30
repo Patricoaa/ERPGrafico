@@ -3,10 +3,9 @@ import { formatEntityDisplay, getEntityIcon } from "@/lib/entity-registry"
 
 import { lazy, Suspense, useState, useEffect } from "react"
 import { X } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, formatPlainDate } from "@/lib/utils"
 import { DataCell, SelectorItem, SelectorTrigger } from "@/components/shared"
 import { useDebounce } from "@/hooks/useDebounce"
-import { format } from "date-fns"
 import { useWorkOrderSearch } from "@/hooks/useWorkOrderSearch"
 import { LabeledContainer, SearchablePopover } from '@/components/shared'
 import { type WorkOrder } from "@/types/entities"
@@ -112,7 +111,7 @@ export function AdvancedWorkOrderSelector({
                     icon={<WorkOrderIcon className="h-3.5 w-3.5 text-muted-foreground" />}
                     title={formatEntityDisplay('production.workorder', order as unknown as Record<string, unknown>)}
                     subtitle={order.product_name}
-                    badge={format(new Date(order.created_at), "dd/MM/yyyy")}
+                    badge={formatPlainDate(order.created_at)}
                     trailing={
                         <DataCell.Action
                             action="detail"

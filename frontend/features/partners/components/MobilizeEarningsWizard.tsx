@@ -12,6 +12,7 @@ import { toast } from "sonner"
 import { ArrowRightLeft } from "lucide-react"
 import { type Partner } from "@/features/contacts"
 import { toDateOnlyISO } from "@/lib/utils"
+import { businessToday } from "@/lib/business-date"
 
 interface MobilizeEarningsWizardProps {
     open: boolean
@@ -26,14 +27,14 @@ export function MobilizeEarningsWizard({ open, onOpenChange, onSuccess, initialP
     const { mobilizeRetainedEarnings } = usePartnerMutations()
     const [partners, setPartners] = useState<Partner[]>([])
     const [mobilizations, setMobilizations] = useState<Record<number, { dividend: number, reinvest: number }>>({})
-    const [date, setDate] = useState(() => toDateOnlyISO(new Date()))
+    const [date, setDate] = useState(() => businessToday())
     const [description, setDescription] = useState("Movilización de utilidades retenidas")
 
     const prevOpen = React.useRef(open)
     useEffect(() => {
         if (open && !prevOpen.current) {
             requestAnimationFrame(() => {
-                setDate(toDateOnlyISO(new Date()))
+                setDate(businessToday())
                 setDescription("Movilización de utilidades retenidas")
             })
         }
@@ -190,7 +191,7 @@ export function MobilizeEarningsWizard({ open, onOpenChange, onSuccess, initialP
                                             setDate("")
                                             return
                                         }
-                                        setDate(d.toISOString().split('T')[0])
+                                        setDate(toDateOnlyISO(d))
                                     }}
                                     validationType="accounting"
                                 />

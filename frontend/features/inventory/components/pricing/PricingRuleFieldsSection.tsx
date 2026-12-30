@@ -12,6 +12,7 @@ import { UoMSelector } from "@/components/selectors/UoMSelector"
 import { useVatRate } from "@/hooks/useVatRate"
 import { netFromGross } from "@/lib/vat"
 import { rulePriceFromGross } from "./pricingRulePayload"
+import { toDateOnlyISO } from "@/lib/utils"
 
 export interface PricingRuleUoM {
     id: number
@@ -51,7 +52,7 @@ const RULE_TYPE_OPTIONS = [
 ]
 
 function toIsoDate(date: Date | undefined): string | null {
-    return date ? date.toISOString().split("T")[0] : null
+    return date ? toDateOnlyISO(date) : null
 }
 
 function fromIsoDate(value: unknown): Date | undefined {

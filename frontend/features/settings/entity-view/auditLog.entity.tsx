@@ -2,7 +2,6 @@
 
 import { DataCell } from "@/components/shared"
 import { defineEntity, registerValueKind, type ValueRenderProps } from "@/components/entity-view"
-import { format } from "date-fns"
 import {
     LogIn, LogOut, Settings, ShieldAlert, FileDown, Printer, Activity,
     Plus, Minus, RefreshCw, Briefcase, Wrench, ExternalLink,
@@ -13,6 +12,7 @@ import { useOptionalGlobalModalActions } from "@/components/providers/GlobalModa
 import { hasEntityDrawer } from "@/lib/entity-drawers"
 import type { AuditCategory } from "../hooks/useAuditLogs"
 import { Button } from "@/components/ui/button"
+import { formatPlainDate, formatTimeWith } from "@/lib/utils"
 
 // ─── Slug → ENTITY_DRAWERS key map ───────────────────────────────────────────
 // Maps the backend entity_type slug to the ENTITY_DRAWERS key ("app.model" format)
@@ -51,19 +51,20 @@ declare module "@/components/entity-view/core/value-kinds" {
     }
 }
 
+const WITH_SECONDS = { hour: "2-digit", minute: "2-digit", second: "2-digit" } as const
+
 function AuditTimestampCell({ value }: ValueRenderProps<"auditTimestamp">) {
     if (!value) return null
-    const date = new Date(value)
     return (
         <div className="flex flex-col">
-            <DataCell.Text>{format(date, "dd/MM/yyyy")}</DataCell.Text>
-            <DataCell.Secondary>{format(date, "HH:mm:ss")}</DataCell.Secondary>
+            <DataCell.Text>{formatPlainDate(value)}</DataCell.Text>
+            <DataCell.Secondary>{formatTimeWith(value, WITH_SECONDS)}</DataCell.Secondary>
         </div>
     )
 }
 
 registerValueKind("auditTimestamp", {
-    format: (v) => (v ? format(new Date(v), "dd/MM/yyyy HH:mm:ss") : ""),
+    format: (v) => (v ? `${formatPlainDate(v)} ${formatTimeWith(v, WITH_SECONDS)}` : ""),
     render: AuditTimestampCell,
 })
 

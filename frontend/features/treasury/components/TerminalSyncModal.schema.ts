@@ -1,9 +1,9 @@
 import * as z from "zod"
-import { format } from "date-fns"
 import type { ManualSyncPayload } from "../types"
+import { businessToday } from "@/lib/business-date"
 
-/** Today as local `YYYY-MM-DD` (ISO strings compare lexicographically). Evaluated on each validation. */
-const todayIso = () => format(new Date(), "yyyy-MM-dd")
+/** Today as `YYYY-MM-DD` (ISO strings compare lexicographically). Evaluated on each validation. */
+const todayIso = () => businessToday()
 
 /** Manual TUU sync range. Both dates optional: empty means the backend default (history start / lookback). */
 export const terminalSyncSchema = z

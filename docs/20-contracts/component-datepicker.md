@@ -76,6 +76,7 @@ Todos los selectores de fecha deben seguir uno de los **dos patrones estándar**
 - **Locale**: `es` siempre (declarado explícitamente)
 - **Formato display**: `"PPP"` → "1 de enero de 2025"
 - **Validación**: hook `usePeriodValidation` — **no usar `validateAccountingPeriod` action directamente**
+- **Valor**: una `Date` a medianoche local, también desde los atajos. Se guarda con `toDateOnlyISO(d)`, nunca con `toISOString()`
 - **Spinner**: `Loader2` como suffix durante validación asíncrona
 
 ### Invariante de altura
@@ -124,7 +125,7 @@ const PRESETS = presetsOf(REPORT_PERIOD_PRESETS)
   - «Quitar» / «Aplicar».
 - **Cierre:** cerrar aplica el borrador; Esc lo descarta. Un rango a medio llenar se aplica como un solo día, y uno invertido se ordena.
 - **Comparación (informes):** `comparisonPresets(period)` da «Período anterior» (misma duración, justo antes) y «Mismo período del año anterior».
-- **Fecha:** los presets usan la fecha local. Para el período inicial de un informe, usar `useServerDate`.
+- **Fecha:** los presets usan el día en Chile según el reloj del servidor (`businessTodayDate()`, ADR-0272). Para el período inicial de un informe, usar `useServerDate`.
 
 ---
 

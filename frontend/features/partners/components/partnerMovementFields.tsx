@@ -6,7 +6,7 @@ import { ProductSelector } from "@/components/selectors/ProductSelector"
 import {
     ChoiceCard, ChoiceGroup, FadeIn, FormGrid, FormStack, LabeledContainer, LabeledInput, LabeledSelect, PeriodValidationDateInput,
 } from "@/components/shared"
-import { cn } from "@/lib/utils"
+import { cn, toDateOnlyISO } from "@/lib/utils"
 import type { PartnerMovementForm } from "../hooks/usePartnerMovementForm"
 
 interface FieldsProps {
@@ -125,7 +125,7 @@ export function CashSection({ form, amountLabel, amountClassName, amountDisabled
                 <PeriodValidationDateInput
                     label="Fecha"
                     date={cashData.date ? new Date(cashData.date + "T12:00:00") : undefined}
-                    onDateChange={(d) => updateCash({ date: d ? d.toISOString().split("T")[0] : "" })}
+                    onDateChange={(d) => updateCash({ date: d ? toDateOnlyISO(d) : "" })}
                     validationType="accounting"
                 />
             </FormGrid.Item>

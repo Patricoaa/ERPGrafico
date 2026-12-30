@@ -14,6 +14,7 @@ import { useNoteLogisticsData } from "../hooks/useNoteLogisticsData"
 import { useServerDate } from "@/hooks/useServerDate"
 
 import { type Order } from "../types"
+import { toDateOnlyISO } from "@/lib/utils"
 
 interface NoteLogisticsModalProps {
     open: boolean
@@ -155,7 +156,7 @@ export function NoteLogisticsModal({ open, onOpenChange, invoice, onSuccess }: N
                                         setDate("")
                                         return
                                     }
-                                    setDate(d.toISOString().split('T')[0])
+                                    setDate(toDateOnlyISO(d))
                                 }}
                                 validationType="accounting"
                             />

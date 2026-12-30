@@ -294,10 +294,10 @@ Returns authoritative server-side date to avoid client clock drift in fiscal ops
 
 ```ts
 const { serverDate, isLoading } = useServerDate()
-// serverDate: Date | undefined
+// serverDate: Date | null (medianoche local); dateString: 'YYYY-MM-DD' ('' mientras carga)
 ```
 
-Invalidated every 60s. Mandatory for folio, period, reconciliation, payroll inputs.
+The day is the one in Chile (ADR-0272). Fetched again when the day changes there (every 60 s where the debug tools exist), and each response syncs `businessNow()` (`@/lib/business-date`) with the server clock. Mandatory for folio, period, reconciliation, payroll inputs.
 
 ### `useFolioValidation(params)` 🟢
 

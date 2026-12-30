@@ -5,7 +5,8 @@ import { formatCurrency } from "@/lib/money"
 import type { TransactionData, TransactionLine } from "@/types/transactions"
 import { useBranding } from "@/contexts/BrandingProvider"
 import { DocumentCode } from "./DocumentCode"
-import { formatPlainDate } from "@/lib/utils"
+import { formatPlainDate, formatTimeWith } from "@/lib/utils"
+import { isInstant } from "@/lib/business-date"
 
 interface PrintableReceiptProps {
     data: TransactionData & { terminal_name?: string }
@@ -25,10 +26,7 @@ export const PrintableReceipt = forwardRef<HTMLDivElement, PrintableReceiptProps
         const displayId = data?.display_id ?? data?.number?.toString() ?? data?.transaction_number ?? "—"
         const stamp = data?.created_at ?? data?.date ?? data?.document_date ?? ""
         const formattedDate = stamp
-            ? (typeof stamp === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(stamp)
-                ? formatPlainDate(stamp)
-                // eslint-disable-next-line no-restricted-syntax -- date/time formatting, not currency or quantity
-                : new Date(stamp).toLocaleString("es-CL", { hourCycle: "h23" }))
+            ? (isInstant(stamp) ? `${formatPlainDate(stamp)}, ${formatTimeWith(stamp, { hour: "2-digit", minute: "2-digit", second: "2-digit" })}` : formatPlainDate(stamp))
             : ""
         const terminalName = data?.terminal_name ?? data?.pos_session?.terminal_name ?? data?.session?.terminal_name ?? ""
 

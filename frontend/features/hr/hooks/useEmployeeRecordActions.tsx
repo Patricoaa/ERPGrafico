@@ -6,6 +6,7 @@ import { ActionConfirmModal, DatePicker, FormStack, LabeledContainer } from "@/c
 import { parseDateOnly, toDateOnlyISO } from "@/lib/utils"
 import type { EmployeeActionsCtx, EmployeeRecord } from "../employeeActions"
 import { useEmployeeMutations } from "./useEmployeeMutations"
+import { businessToday } from "@/lib/business-date"
 
 /** Empleado: confirmation (with the end date) and mutation of its record actions, shared by the row and the drawer (ADR-0171). */
 export function useEmployeeRecordActions(): { ctx: EmployeeActionsCtx; dialogs: ReactNode } {
@@ -16,7 +17,7 @@ export function useEmployeeRecordActions(): { ctx: EmployeeActionsCtx; dialogs: 
     const isArchiving = target?.is_active === true
 
     const askArchive = useCallback((employee: EmployeeRecord) => {
-        setEndDate(toDateOnlyISO(new Date()))
+        setEndDate(businessToday())
         setTarget(employee)
     }, [])
 

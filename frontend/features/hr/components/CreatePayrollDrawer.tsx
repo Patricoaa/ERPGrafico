@@ -15,6 +15,7 @@ import { Form, FormField } from "@/components/ui/form"
 import { EntityDrawer } from "@/features/_shared"
 import { LabeledInput, LabeledSelect, SkeletonShell, Section, FormStack } from "@/components/shared"
 import { useServerDate } from "@/hooks/useServerDate"
+import { businessTodayDate } from "@/lib/business-date"
 
 const MONTHS = [
     { value: 1, label: "Enero" }, { value: 2, label: "Febrero" },
@@ -62,8 +63,8 @@ export function CreatePayrollDrawer({ open, onOpenChange, onSaved }: CreatePayro
     const isFetchingInitialData = open && isFetchingEmployees
 
     const { year: serverYear, month: serverMonth } = useServerDate()
-    const currentYear = serverYear ?? new Date().getFullYear()
-    const currentMonth = serverMonth ?? new Date().getMonth() + 1
+    const currentYear = serverYear ?? businessTodayDate().getFullYear()
+    const currentMonth = serverMonth ?? businessTodayDate().getMonth() + 1
 
     const guardedOpenChange = useGuardedOpenChange(onOpenChange)
     const form = useForm<CreatePayrollValues>({

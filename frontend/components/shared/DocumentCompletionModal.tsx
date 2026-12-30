@@ -14,6 +14,7 @@ import { usePeriodValidation } from "@/hooks/usePeriodValidation"
 
 import { PeriodValidationDateInput } from "./PeriodValidationDateInput"
 import { FormStack } from "./FormStack"
+import { toDateOnlyISO } from "@/lib/utils"
 
 interface DocumentCompletionModalProps {
     open: boolean
@@ -146,7 +147,7 @@ export function DocumentCompletionModal({
                                 setDate("")
                                 return
                             }
-                            setDate(d.toISOString().split('T')[0])
+                            setDate(toDateOnlyISO(d))
                         }}
                         validationType="both"
                     />

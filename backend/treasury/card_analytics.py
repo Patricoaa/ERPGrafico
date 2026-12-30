@@ -15,6 +15,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from django.db.models import Prefetch, Sum
+from django.utils.timezone import localdate
 
 from .models import (
     CardPurchaseGroup,
@@ -41,7 +42,6 @@ class CardAnalyticsService:
         from django.db.models import CharField, Q, Value
         from django.db.models.functions import Cast, Concat
         from django.utils.dateparse import parse_date
-        from django.utils.timezone import now
 
         from core.prefix_registry import EntityPrefix
 
@@ -69,7 +69,7 @@ class CardAnalyticsService:
                 billed_text=Cast("billed_amount", CharField()),
             ).filter(Q(folio__icontains=search) | Q(billed_text__icontains=search))
         if months and not cutoff_from and not cutoff_to:
-            qs = qs.filter(cut_off_date__gte=(now() - timedelta(days=months * 31)).date())
+            qs = qs.filter(cut_off_date__gte=localdate() - timedelta(days=months * 31))
         return qs
 
     # ── Financial costs ─────────────────────────────────────────
@@ -158,7 +158,7 @@ class CardAnalyticsService:
         result = []
         for stmt in qs:
             due = stmt.due_date
-            paid = stmt.paid_at.date() if stmt.paid_at else None
+            paid = localdate(stmt.paid_at) if stmt.paid_at else None
             days_late = (paid - due).days if paid and paid > due else None
 
             if granularity == "month":
@@ -311,7 +311,6 @@ class CardAnalyticsService:
         """
         from datetime import timedelta
 
-        from django.utils.timezone import now
 
         filters = filters or {}
         billed = CardPurchaseInstallment.objects.filter(is_billed=True)
@@ -330,7 +329,7 @@ class CardAnalyticsService:
         if card_account := filters.get("card_account"):
             qs = qs.filter(card_account_id=card_account)
         if not by_statement:
-            qs = qs.filter(created_at__date__gte=(now() - timedelta(days=months * 31)).date())
+            qs = qs.filter(created_at__date__gte=localdate() - timedelta(days=months * 31))
         qs = qs.filter(schedule__in=billed)
         qs = qs.order_by("-created_at").distinct()[:limit]
 

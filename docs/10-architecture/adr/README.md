@@ -330,5 +330,6 @@ Proposed → (review) → Accepted → (later) → Superseded | Deprecated
 | [0269](0269-impacto-de-anular-una-ot.md) | Mostrar qué afecta anular una OT antes de confirmarlo | Accepted |
 | [0270](0270-limite-de-complejidad.md) | Límite de complejidad por función, con las excepciones actuales congeladas | Proposed |
 | [0271](0271-una-sola-fuente-de-asientos.md) | Una sola fuente de asientos contables por tipo de documento | Accepted |
+| [0272](0272-fechas-civiles-e-instantes.md) | Fechas civiles e instantes, un solo criterio para el día de negocio | Proposed |
 
 > **Lint:** este índice debe coincidir 1-a-1 con los archivos `NNNN-*.md` presentes en este directorio. Cualquier ADR nuevo o renombramiento exige actualizar también esta tabla.

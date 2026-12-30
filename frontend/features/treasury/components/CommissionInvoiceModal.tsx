@@ -18,6 +18,7 @@ import { useTerminalSettlementInvoicePreview, useTerminalSettlementMutations } f
 import {
     commissionInvoiceSchema, toCommissionInvoiceFormData, type CommissionInvoiceFormValues,
 } from "./TerminalSettlementModals.schema"
+import { businessTodayDate } from "@/lib/business-date"
 
 interface CommissionInvoiceModalProps {
     open: boolean
@@ -52,7 +53,7 @@ export function CommissionInvoiceModal({ open, onOpenChange: setOpen }: Commissi
     const { year: serverYear, month: serverMonth } = useServerDate()
     const providerOptions = useMemo(() => providers.map((p) => ({ value: String(p.id), label: p.name })), [providers])
     const yearOptions = useMemo(() => {
-        const current = serverYear ?? new Date().getFullYear()
+        const current = serverYear ?? businessTodayDate().getFullYear()
         return [current, current - 1, current - 2].map((y) => ({ value: String(y), label: String(y) }))
     }, [serverYear])
 

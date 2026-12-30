@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import api from '@/lib/api'
-import { toDateOnlyISO } from '@/lib/utils'
+import { BUSINESS_TIME_ZONE, businessNow, businessToday, msUntilNextBusinessDay, syncServerClock } from '@/lib/business-date'
 
 interface ServerDateResponse {
     datetime: string
@@ -22,25 +22,28 @@ export function useServerDate() {
         queryFn: async () => {
             try {
                 const response = await api.get<ServerDateResponse>('/core/server-time/')
+                syncServerClock(response.data.datetime)
                 return response.data
             } catch (err: unknown) {
-                // If the server fails or rate limits, fallback to the local machine time.
+                // If the server fails or rate limits, fallback to this machine's clock, in the business timezone.
                 // This prevents the application from breaking over a minor utility endpoint.
                 console.warn('Could not fetch server time, falling back to local time', err instanceof Error ? err.message : err)
-                const now = new Date()
+                const date = businessToday()
+                const [year, month, day] = date.split('-').map(Number)
                 return {
-                    datetime: now.toISOString(),
-                    date: toDateOnlyISO(now),
-                    year: now.getFullYear(),
-                    month: now.getMonth() + 1,
-                    day: now.getDate(),
-                    timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
+                    datetime: businessNow().toISOString(),
+                    date,
+                    year,
+                    month,
+                    day,
+                    timezone: BUSINESS_TIME_ZONE
                 } as ServerDateResponse
             }
         },
         staleTime: 30 * 1000,
-        // Solo donde existen herramientas de depuración (dev): detecta cambios del reloj hechos por CLI.
-        refetchInterval: (query) => (query.state.data?.debug_tools ? 60 * 1000 : false),
+        // El POS queda abierto toda la noche: se vuelve a pedir al cambiar el día.
+        // Con herramientas de depuración (dev), cada minuto: detecta cambios del reloj hechos por CLI.
+        refetchInterval: (query) => (query.state.data?.debug_tools ? 60 * 1000 : msUntilNextBusinessDay() + 1000),
         refetchOnWindowFocus: false,
     })
 

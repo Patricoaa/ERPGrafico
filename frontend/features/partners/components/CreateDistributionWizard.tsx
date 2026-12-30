@@ -17,6 +17,7 @@ import {
     Wand2,
 } from "lucide-react"
 import { cn, toDateOnlyISO } from "@/lib/utils"
+import { businessToday } from "@/lib/business-date"
 
 interface ModalProps {
     open: boolean
@@ -36,7 +37,7 @@ export function CreateDistributionWizard({ open, onOpenChange, onSuccess, initia
     const [formData, setFormData] = useState({
         fiscal_year_id: "",
         net_result: "",
-        resolution_date: toDateOnlyISO(new Date()),
+        resolution_date: businessToday(),
         acta_number: "",
         notes: ""
     })
@@ -92,7 +93,7 @@ export function CreateDistributionWizard({ open, onOpenChange, onSuccess, initia
         setFormData({
             fiscal_year_id: "",
             net_result: "",
-            resolution_date: toDateOnlyISO(new Date()),
+            resolution_date: businessToday(),
             acta_number: "",
             notes: ""
         })
@@ -321,7 +322,7 @@ export function CreateDistributionWizard({ open, onOpenChange, onSuccess, initia
                                         setFormData(prev => ({ ...prev, resolution_date: "" }))
                                         return
                                     }
-                                    setFormData(prev => ({ ...prev, resolution_date: d.toISOString().split('T')[0] }))
+                                    setFormData(prev => ({ ...prev, resolution_date: toDateOnlyISO(d) }))
                                 }}
                                 validationType="accounting"
                                 className="font-medium"

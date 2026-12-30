@@ -6,6 +6,7 @@ import { CardRail, CardSurface, MoneyDisplay, SectionHeader } from "@/components
 import { useServerDate } from '@/hooks/useServerDate'
 import { cn, parseDateOnly, formatDateWith } from "@/lib/utils"
 import type { BankOverviewData } from "../hooks/useBankOverview"
+import { businessTodayDate } from "@/lib/business-date"
 
 interface Props {
     data: BankOverviewData
@@ -31,7 +32,7 @@ export function BankCheckSection({ data, bankId }: Props) {
 
             <div className="space-y-2">
                 {issued_checks_list.map(chk => {
-                    const isOverdue = parseDateOnly(chk.due_date) < (serverDate ?? new Date())
+                    const isOverdue = parseDateOnly(chk.due_date) < (serverDate ?? businessTodayDate())
                     return (
                         <CardSurface
                             key={chk.id}

@@ -1068,7 +1068,7 @@ class DraftCart(models.Model):
         ]
 
     def __str__(self):
-        return f"Borrador #{self.session_local_id} - Sesión {self.pos_session_id} ({self.updated_at.strftime('%d/%m/%Y %H:%M')})"
+        return f"Borrador #{self.session_local_id} - Sesión {self.pos_session_id} ({timezone.localtime(self.updated_at).strftime('%d/%m/%Y %H:%M')})"
 
 
 class SaleTrackingEvent(models.Model):

@@ -285,15 +285,17 @@ describe("datos que se sincronizan solos", () => {
 })
 
 describe("borradores y venta rápida", () => {
-    it("un borrador retoma su paso y sus datos, sin cambiarle la fecha", async () => {
+    it("un borrador retoma su paso y sus datos, y la fecha la pone el servidor", async () => {
         const dte: CheckoutDTEData = { type: "FACTURA", number: "88", date: "2026-12-01", attachment: null, isPending: false }
         const delivery: CheckoutDeliveryData = { type: "SCHEDULED", date: "2027-01-10", notes: "Llamar antes" }
         const w = await openAtPayment(cash, { initialDteData: dte, initialDeliveryData: delivery, initialDraftId: 31 })
         expect(w.state()).toMatchObject({ step: 4, dteData: dte, deliveryData: delivery, paymentData: cash })
         await w.finish()
         expect(sent()).toMatchObject({
-            draft_id: "31", dte_type: "FACTURA", document_number: "88", document_date: "2026-12-01", delivery_type: "SCHEDULED", delivery_date: "2027-01-10",
+            draft_id: "31", dte_type: "FACTURA", document_number: "88", delivery_type: "SCHEDULED", delivery_date: "2027-01-10",
         })
+        // Un borrador de otro día no fecha la venta en el pasado (ADR-0272).
+        expect(sent()).not.toHaveProperty("document_date")
     })
 
     it("abre de inmediato en el paso guardado, sin pasar por otro", async () => {

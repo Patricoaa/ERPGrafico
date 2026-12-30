@@ -3,7 +3,7 @@
 import { DataCell, DocumentFieldGrid } from "@/components/shared"
 import { DocumentProductsSection } from "./DocumentProductsSection"
 import type { Order, OrderLine } from "../../types"
-import { localDayOf } from '@/lib/utils'
+import { businessDayOf } from "@/lib/business-date"
 
 interface OrderSummaryTabProps {
     order: Order
@@ -27,7 +27,7 @@ const LEFT = "w-auto justify-start text-left"
 function documentDateTime(order: Order): { value: string; showTime: boolean } | null {
     const created = typeof order.created_at === "string" ? order.created_at : null
     if (!order.date) return created ? { value: created, showTime: true } : null
-    if (created && localDayOf(created) === order.date) return { value: created, showTime: true }
+    if (created && businessDayOf(created) === order.date) return { value: created, showTime: true }
     return { value: order.date, showTime: false }
 }
 
