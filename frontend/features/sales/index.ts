@@ -31,7 +31,6 @@ export type {
     SaleOrder,
     SaleOrderFilters,
     SaleOrderPayload,
-    PendingDebt,
     CheckoutDTEData,
     CheckoutPaymentData,
     CheckoutDeliveryData,
