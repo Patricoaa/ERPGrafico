@@ -108,45 +108,56 @@ def test_pickup_stays_pending_without_date(goods, sell):
     assert not order.deliveries.exists()
 
 
-# Formas en que puede llegar la línea; el asistente del POS envía el id del producto.
-@pytest.mark.parametrize(
-    "item",
-    [
-        lambda line: {"line_id": line.product_id, "quantity": "1", "uom": line.uom_id},
-        lambda line: {"line_id": line.id, "quantity": "1", "uom_id": line.uom_id},
-        lambda line: {"lineId": line.id, "quantity": 1},
-        lambda line: {"id": line.id, "quantity": 1},
-    ],
-    ids=["product", "line_id", "lineId", "id"],
-)
-def test_partial_dispatches_the_given_quantity(env, goods, sell, item):
-    order = sell([goods, env["service"]], "PARTIAL", lambda lines: [item(lines[0])])
+def _item(line, quantity, **where):
+    """Lo que envía el asistente por cada línea."""
+    return {
+        **(where or {"line_id": line.pk}),
+        "product_id": line.product_id,
+        "quantity": quantity,
+        "uom": line.uom_id,
+    }
+
+
+@pytest.mark.parametrize("where", ["line_id", "line_index"])
+def test_partial_dispatches_the_given_quantity(env, goods, sell, where):
+    def items(lines):
+        position = {"line_index": 0} if where == "line_index" else {}
+        return [_item(lines[0], 1, **position), _item(lines[1], 0)]
+
+    order = sell([goods, env["service"]], "PARTIAL", items)
 
     assert (order.delivery_status, _delivered(order)) == (Status.PARTIAL, [1, 0])
     assert order.delivery_date == LATER
     assert order.deliveries.get().lines.get().uom == env["uom"]
 
 
-def test_partial_with_only_the_id_dispatches_the_whole_line(env, goods, sell):
-    order = sell([goods, env["service"]], "PARTIAL", lambda lines: [lines[0].id])
+@pytest.mark.parametrize("where", ["line_id", "line_index"])
+def test_partial_tells_apart_lines_of_the_same_product(goods, sell, where):
+    def items(lines):
+        by_index = where == "line_index"
+        return [
+            _item(line, quantity, **({"line_index": i} if by_index else {}))
+            for i, (line, quantity) in enumerate(zip(lines, [4, 1], strict=True))
+        ]
 
-    assert _delivered(order) == [4, 0]
+    assert _delivered(sell([goods, goods], "PARTIAL", items)) == [4, 1]
 
 
-def test_partial_ignores_zero_and_unknown_lines(env, goods, sell):
-    order = sell(
-        [goods],
-        "PARTIAL",
-        lambda lines: [
-            {"line_id": lines[0].id, "quantity": 0},
-            {"line_id": 999999, "quantity": 1},
-            {"line_id": [1], "quantity": 1},
-            {"quantity": 1},
-        ],
-    )
-
-    assert (order.delivery_status, order.delivery_date) == (Status.PENDING, LATER)
-    assert not order.deliveries.exists()
+@pytest.mark.parametrize(
+    "where",
+    [
+        lambda lines: {"line_id": lines[1].pk},  # existe, pero es de otro producto
+        lambda lines: {"line_id": 999999},
+        lambda lines: {"line_index": 1},
+        lambda lines: {"line_index": 2},
+        lambda lines: {"line_index": -2},
+        lambda lines: {"line_index": None},
+    ],
+)
+def test_partial_rejects_a_line_that_does_not_match(env, goods, sell, where):
+    with pytest.raises(ValidationError, match="no corresponde al pedido"):
+        sell([goods, env["service"]], "PARTIAL", lambda ls: [_item(ls[0], 1, **where(ls))])
+    assert not SaleDelivery.objects.exists()
 
 
 def test_partial_without_lines_only_schedules(env, sell):

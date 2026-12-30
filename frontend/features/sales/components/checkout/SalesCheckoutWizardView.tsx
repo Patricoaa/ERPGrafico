@@ -29,6 +29,7 @@ import { generateUuidV4 } from "@/lib/uuid"
 
 import {type SaleOrder, type SaleOrderLine, type CheckoutDTEData, type CheckoutPaymentData, type CheckoutDeliveryData, type CheckoutResponse} from "../../types"
 import { canEditManufacturing, cleanManufacturingData, designFilesOf, existingOrderPayload } from "./checkoutPayload"
+import { immediateLinesPayload } from "./partialDelivery"
 import type { Contact } from "@/features/contacts"
 import { ManualTerminalNotice, paymentPartsPayload, type ManualTerminalReason } from "@/features/treasury"
 import { lineFulfillmentMode, manufacturingModeOf } from "@/lib/manufacturing-mode"
@@ -422,8 +423,7 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
                         return { isValid: false }
                     }
                     if (deliveryData.type === 'PARTIAL') {
-                        const hasPartialQty = (deliveryData.partialQuantities || []).some(pq => pq.dispatchedQty > 0)
-                        if (!hasPartialQty) {
+                        if (immediateLinesPayload(deliveryData.partialQuantities, currentOrderLines, !!order).length === 0) {
                             setStepError("Debe especificar al menos una cantidad a despachar inmediatamente.")
                             return { isValid: false }
                         }
@@ -616,13 +616,8 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
 
             formData.append('delivery_type', deliveryData.type)
             if (deliveryData.date) formData.append('delivery_date', deliveryData.date)
-            if (deliveryData.type === 'PARTIAL' && deliveryData.partialQuantities) {
-                formData.append('immediate_lines', JSON.stringify(deliveryData.partialQuantities.map(pq => ({
-                    line_id: pq.lineId,
-                    product_id: pq.productId,
-                    quantity: pq.dispatchedQty,
-                    uom: pq.uom
-                }))))
+            if (deliveryData.type === 'PARTIAL') {
+                formData.append('immediate_lines', JSON.stringify(immediateLinesPayload(deliveryData.partialQuantities, currentOrderLines, !!order)))
             }
 
             if (posSessionId) {

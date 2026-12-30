@@ -61,33 +61,31 @@ def _only_services_pending(order) -> bool:
 
 
 def _lines_to_dispatch(order, items: list) -> list[dict]:
-    """``line_data`` de ``partial_dispatch``.
+    """``line_data`` de ``partial_dispatch`` con lo que se entrega ahora (cantidad > 0)."""
+    lines = list(order.lines.order_by("pk"))
+    return [
+        {
+            "line_id": _find_line(lines, item).pk,
+            "quantity": quantity,
+            "uom_id": item.get("uom") or item.get("uom_id"),
+        }
+        for item in items
+        if (quantity := Decimal(str(item.get("quantity") or 0))) > 0
+    ]
 
-    Cada elemento es un id, que despacha todo lo pendiente, o un dict con id, cantidad y unidad.
-    El id puede ser de la línea o de su producto. Lo que no se reconoce se omite.
+
+def _find_line(lines: list, item: dict):
+    """La línea por ``line_id`` o, en una venta nueva, por ``line_index``: su lugar en el carrito.
+
+    ``product_id`` confirma que es la que vio quien vende: despachar otra descuadra el stock.
     """
-    lines = list(order.lines.all())
-    by_product = {line.product_id: line for line in lines if line.product_id}
-    # A igual número, manda el id de línea.
-    by_id = by_product | {line.id: line for line in lines}
-
-    line_data = []
-    for item in items:
-        detail = item if isinstance(item, dict) else None
-        key = item
-        if detail is not None:
-            key = detail.get("line_id") or detail.get("lineId") or detail.get("id")
-        try:
-            line = by_id.get(key)
-        except TypeError:  # un id que no puede ser clave, como una lista
-            continue
-        if line is None:
-            continue
-        if detail is None:
-            quantity, uom_id = line.quantity_pending, line.uom_id
-        else:
-            quantity = Decimal(str(detail.get("quantity", 0)))
-            uom_id = detail.get("uom") or detail.get("uom_id")
-        if quantity > 0:
-            line_data.append({"line_id": line.id, "quantity": quantity, "uom_id": uom_id})
-    return line_data
+    if item.get("line_id"):
+        found = [line for line in lines if line.pk == item["line_id"]]
+    else:
+        found = [line for i, line in enumerate(lines) if i == item.get("line_index")]
+    if not found or found[0].product_id != item.get("product_id"):
+        raise ValidationError(
+            "Una línea del despacho parcial no corresponde al pedido. Recargue la página e "
+            "indique de nuevo las cantidades a despachar."
+        )
+    return found[0]

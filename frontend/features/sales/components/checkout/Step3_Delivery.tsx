@@ -7,6 +7,7 @@ import { EditableCollection, editableSchema, eligibilityOf, toEditableErrors, ty
 import { deliveryCheckoutEditable, productIdOf, type DeliveryCheckoutRow } from "../../entity-view/checkoutDelivery.entity"
 
 import { type CheckoutDeliveryData, type SaleOrderLine } from "../../types"
+import { partialQuantityOf } from "./partialDelivery"
 import { cn } from "@/lib/utils"
 import { blocksImmediateDispatch } from "@/lib/manufacturing-mode"
 
@@ -44,9 +45,7 @@ function DeliveryOptions({ deliveryData, setDeliveryData, orderLines }: Step3_De
     const isMixedMode = !isOnlyService && hasPhysical && orderLines.some(line => line.product_type === 'SERVICE')
 
     // Physical-only items for the table (exclude services in mixed mode)
-    const physicalLines = isMixedMode
-        ? orderLines.filter(line => line.product_type !== 'SERVICE')
-        : orderLines
+    const shipsNow = (line: SaleOrderLine) => !isMixedMode || line.product_type !== 'SERVICE'
 
     if (isServiceMode) {
         return (
@@ -120,7 +119,7 @@ function DeliveryOptions({ deliveryData, setDeliveryData, orderLines }: Step3_De
                             {isMixedMode && " Los servicios se cumplen en su totalidad según la fecha."}
                         </p>
                     </div>
-                    <PartialDeliveryLines lines={physicalLines} deliveryData={deliveryData} setDeliveryData={setDeliveryData} />
+                    <PartialDeliveryLines orderLines={orderLines} shipsNow={shipsNow} deliveryData={deliveryData} setDeliveryData={setDeliveryData} />
                 </div>
             )}
 
@@ -155,40 +154,36 @@ function DeliveryOptions({ deliveryData, setDeliveryData, orderLines }: Step3_De
     )
 }
 
-type PartialQuantity = NonNullable<CheckoutDeliveryData["partialQuantities"]>[number]
-
 /**
  * Partial delivery: quantity and unit per physical line (EditableCollection, ADR-0087), with the
  * numpad in touch mode. The checkout keeps `partialQuantities`; this maps it to and from the value.
  */
-function PartialDeliveryLines({ lines, deliveryData, setDeliveryData }: {
-    lines: SaleOrderLine[]
+function PartialDeliveryLines({ orderLines, shipsNow, deliveryData, setDeliveryData }: {
+    orderLines: SaleOrderLine[]
+    shipsNow: (line: SaleOrderLine) => boolean
     deliveryData: CheckoutDeliveryData
     setDeliveryData: Step3_DeliveryProps["setDeliveryData"]
 }) {
-    const uoms = useAllowedUoMsByProduct(lines.flatMap((l) => {
+    const uoms = useAllowedUoMsByProduct(orderLines.filter(shipsNow).flatMap((l) => {
         const id = productIdOf(l)
         return id === undefined ? [] : [id]
     }), "sale")
-    const rows: DeliveryCheckoutRow[] = lines.map((line, idx) => {
+    // The row key is the position in the checkout, services included.
+    const rows: DeliveryCheckoutRow[] = orderLines.flatMap((line, index) => {
+        if (!shipsNow(line)) return []
         const productId = productIdOf(line)
         const allowed = productId === undefined ? [] : uoms.get(String(productId)) ?? []
-        return {
+        return [{
             ...line,
-            key: line.id !== undefined ? `l${line.id}` : `p${productId ?? idx}`,
+            key: String(index),
             uomOptions: allowed.length > 0
                 ? allowed.map((u) => ({ value: String(u.id), label: u.name }))
                 : [{ value: String(line.uom), label: line.uom_name || String(line.uom) }],
-        }
+        }]
     })
-    const partials = deliveryData.partialQuantities || []
-    const partialOf = (row: DeliveryCheckoutRow): PartialQuantity | undefined => {
-        const productId = productIdOf(row)
-        return partials.find((pq) => (row.id && pq.lineId === row.id) || (productId && pq.productId === productId))
-    }
 
     const value: EditableRowValue[] = rows.map((row) => {
-        const pq = partialOf(row)
+        const pq = partialQuantityOf(deliveryData.partialQuantities, orderLines, Number(row.key))
         return { key: row.key, values: { dispatch: pq?.dispatchedQty ?? 0 }, textValues: { uom: String(pq?.uom ?? row.uom) } }
     })
     const parsed = editableSchema(deliveryCheckoutEditable, rows).safeParse(value)
@@ -203,7 +198,7 @@ function PartialDeliveryLines({ lines, deliveryData, setDeliveryData }: {
                 if (!row || !eligibilityOf(deliveryCheckoutEditable, row).ok) return []
                 const uom = v.textValues?.uom
                 return [{
-                    lineId: row.id ?? 0,
+                    lineIndex: Number(row.key),
                     productId: productIdOf(row) ?? 0,
                     dispatchedQty: v.values.dispatch ?? 0,
                     uom: uom ? Number(uom) : row.uom,
