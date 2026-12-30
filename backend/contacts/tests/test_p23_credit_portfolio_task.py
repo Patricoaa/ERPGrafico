@@ -121,3 +121,40 @@ def test_task_queries_do_not_scale_with_orders_and_payments(credit_settings):
 
         assert q2 <= q1
         assert q2 <= 8
+
+
+@pytest.mark.ci_gate
+def test_task_queries_do_not_scale_with_unpaid_orders(credit_settings):
+    """Only an order with a balance reads `payment_status`: fully paid orders hid one query per order."""
+    contact = Contact.objects.create(name="Deudor", tax_id="3-3", credit_days=30)
+
+    def evaluate() -> int:
+        with (
+            mock.patch("workflow.services.WorkflowService.send_notification"),
+            CaptureQueriesContext(connection) as captured,
+        ):
+            evaluate_credit_portfolio()
+        return len(captured)
+
+    _payment(_order(contact, 5, "500"), "100")
+    evaluate()  # risk level and block settle
+    one = evaluate()
+    for _ in range(5):
+        _payment(_order(contact, 5, "500"), "100")
+
+    assert evaluate() <= one
+
+
+def test_risk_alert_reports_the_credit_balance(credit_settings):
+    contact = Contact.objects.create(name="Deudor", tax_id="3-3", credit_days=30)
+    _payment(_order(contact, 400, "1000"), "250")
+    _order(contact, 400, "2000")
+
+    with mock.patch("workflow.services.WorkflowService.send_notification") as notify:
+        evaluate_credit_portfolio()
+
+    alert = next(
+        c for c in notify.call_args_list if c.kwargs["notification_type"] == "CREDIT_RISK_ALERT"
+    )
+    assert contact.credit_balance_used == Decimal("2750")
+    assert "$2,750" in alert.kwargs["message"]

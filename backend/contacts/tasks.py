@@ -41,7 +41,12 @@ def evaluate_credit_portfolio(self):
             | models.Q(credit_auto_blocked=True)
         )
         .distinct()
-        .prefetch_related("sale_orders__payments", "sale_orders__invoices")
+        .prefetch_related(
+            "sale_orders__payments",
+            "sale_orders__invoices",
+            # `payment_status` of the orders with a balance reads them.
+            "sale_orders__payment_allocations__treasury_movement",
+        )
     )
 
     evaluated_count = 0
@@ -127,7 +132,7 @@ def evaluate_credit_portfolio(self):
             WorkflowService.send_notification(
                 notification_type="CREDIT_RISK_ALERT",
                 title=f"Riesgo Elevado: {contact.name}",
-                message=f"El cliente ha sido clasificado como {new_risk}. Deuda actual: ${contact.credit_balance_used:,.0f}",
+                message=f"El cliente ha sido clasificado como {new_risk}. Deuda actual: ${sum(aging.values()):,.0f}",
                 link=f"/credits/portfolio?search={contact.tax_id}",
                 content_object=contact,
                 level="WARNING" if new_risk == RiskLevel.HIGH else "ERROR",

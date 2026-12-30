@@ -707,17 +707,17 @@ class POSSelector:
 
             sales_by_category = {}
 
-            movements_with_invoice = session.movements.filter(invoice__isnull=False).select_related(
-                "invoice"
+            movements_with_invoice = (
+                session.movements.filter(invoice__isnull=False)
+                .select_related("invoice__sale_order")
+                .prefetch_related("invoice__sale_order__lines__product__category")
             )
             invoices = {m.invoice for m in movements_with_invoice}
 
             for invoice in invoices:
                 lines = []
                 if invoice.sale_order:
-                    lines = invoice.sale_order.lines.all().select_related(
-                        "product", "product__category"
-                    )
+                    lines = invoice.sale_order.lines.all()
 
                 for line in lines:
                     category_name = "Sin Categoría"

@@ -138,6 +138,17 @@ def work_order_customer_name():
     )
 
 
+def work_orders_for_list(queryset):
+    """Preloads what `WorkOrderListSerializer` reads."""
+    return queryset.select_related(
+        "sale_order__customer",
+        "sale_line__product",
+        "sale_line__uom",
+        "product",
+        "related_contact",
+    ).prefetch_related("materials", "consumptions")
+
+
 def open_work_orders():
     """Work orders being worked on: the only ones that can be late or due today."""
     from .models import WorkOrder

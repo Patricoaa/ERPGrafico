@@ -90,16 +90,11 @@ def list_contacts(*, params: dict) -> QuerySet:
     from core.models import User
     from hr.models import Employee
     from production.models import WorkOrder
-    from purchasing.models import PurchaseOrder
-    from sales.models import SaleOrder
     from treasury.models import TreasuryMovement as _TM
 
     # Orders behind `credit_balance_used`: preloaded for the page, not queried contact by contact.
-    credit_orders = SaleOrder.objects.exclude(status__in=["DRAFT", "CANCELLED"]).prefetch_related(
-        "payments", "invoices"
-    )
     queryset = queryset.prefetch_related(
-        Prefetch("sale_orders", queryset=credit_orders, to_attr="credit_orders")
+        Prefetch("sale_orders", queryset=credit_orders_queryset(), to_attr="credit_orders")
     )
 
     credit_additions_sq = (
@@ -124,9 +119,7 @@ def list_contacts(*, params: dict) -> QuerySet:
         .annotate(total=Sum("amount"))
         .values("total")
     )
-    queryset = queryset.annotate(
-        _has_sales=Exists(SaleOrder.objects.filter(customer=OuterRef("pk"))),
-        _has_purchases=Exists(PurchaseOrder.objects.filter(supplier=OuterRef("pk"))),
+    queryset = with_trade_roles(queryset).annotate(
         _has_work_orders=Exists(WorkOrder.objects.filter(related_contact=OuterRef("pk"))),
         _has_employees=Exists(Employee.objects.filter(contact=OuterRef("pk"))),
         _has_system_user=Exists(User.objects.filter(contact=OuterRef("pk"))),
@@ -360,7 +353,6 @@ class ContactSelector:
 
         from django.utils import timezone
 
-        from sales.models import SaleOrder
         from treasury.models import TreasuryMovement
 
         contacts = list_credit_portfolio(is_blacklist=is_blacklist)
@@ -386,10 +378,9 @@ class ContactSelector:
             .values("total")
         )
 
-        orders_qs = SaleOrder.objects.exclude(status__in=["DRAFT", "CANCELLED"]).prefetch_related(
-            "payments", "invoices"
-        )
-        contacts = contacts.prefetch_related(Prefetch("sale_orders", queryset=orders_qs)).annotate(
+        contacts = contacts.prefetch_related(
+            Prefetch("sale_orders", queryset=credit_orders_queryset())
+        ).annotate(
             _write_offs=Coalesce(
                 Subquery(write_offs_sq, output_field=Df()),
                 Value(Decimal("0"), output_field=Df()),
@@ -782,6 +773,31 @@ def _partner_metrics_map(partner_ids) -> dict:
     return result
 
 
+def credit_orders_queryset():
+    """Orders that count towards a customer's credit, with what `_order_balance` reads."""
+    from sales.models import SaleOrder
+
+    return SaleOrder.objects.exclude(status__in=["DRAFT", "CANCELLED"]).prefetch_related(
+        "payments", "invoices"
+    )
+
+
+def with_trade_roles(queryset):
+    """Annotates what `Contact.is_customer` / `is_supplier` read, which a record asks for several times."""
+    from purchasing.models import PurchaseOrder
+    from sales.models import SaleOrder
+
+    return queryset.annotate(
+        _has_sales=Exists(SaleOrder.objects.filter(customer=OuterRef("pk"))),
+        _has_purchases=Exists(PurchaseOrder.objects.filter(supplier=OuterRef("pk"))),
+    )
+
+
+def preload_credit_orders(contact) -> None:
+    """Loads the credit orders once for a response that reads several credit figures. Reads only."""
+    contact.credit_orders = list(credit_orders_queryset().filter(customer=contact))
+
+
 def attach_list_figures(contacts) -> None:
     """Figures the contact list reads, computed for the whole page (needs `list_contacts`' prefetch)."""
     metrics = _partner_metrics_map([c.id for c in contacts if c.is_partner])
@@ -922,30 +938,41 @@ def _portfolio_contact_payload(
 class ContactSelectorExt:
     @staticmethod
     def get_insights(contact):
-        from production.serializers import WorkOrderSerializer
+        from production.selectors import work_orders_for_list
+        from production.serializers import WorkOrderHistoryRowSerializer
+        from purchasing.selectors import PurchaseOrderSelector
         from purchasing.serializers import PurchaseOrderSerializer
+        from sales.selectors import SaleOrderSelector
         from sales.serializers import SaleOrderSerializer
 
         from .serializers import ContactSerializer
 
-        sos = contact.sale_orders.all().order_by("-date")
-        pos = contact.purchase_orders.select_related("subscription").order_by("-date")
-        wor = contact.related_work_orders.exclude(sale_order__customer=contact).order_by(
-            "-created_at"
+        # Counts run on the plain relations: the read querysets carry annotations they do not need.
+        work_orders = contact.related_work_orders.exclude(sale_order__customer=contact)
+        sales = list(SaleOrderSelector.get_read_queryset().filter(customer=contact)[:50])
+        SaleOrderSelector.preload_reserved_stock(sales)
+        SaleOrderSelector.preload_invoices(sales)
+        purchases = (
+            PurchaseOrderSelector.get_base_queryset()
+            .filter(supplier=contact)
+            .order_by("-date", "-id")[:50]
         )
+        latest_work_orders = work_orders_for_list(work_orders).order_by("-created_at", "-id")[:50]
+        preload_credit_orders(contact)
         return {
             "contact": ContactSerializer(contact).data,
             "sales": {
-                "count": sos.count(),
-                "orders": SaleOrderSerializer(sos[:50], many=True).data,
+                "count": contact.sale_orders.count(),
+                "orders": SaleOrderSerializer(sales, many=True).data,
             },
             "purchases": {
-                "count": pos.count(),
-                "orders": PurchaseOrderSerializer(pos[:50], many=True).data,
+                "count": contact.purchase_orders.count(),
+                "orders": PurchaseOrderSerializer(purchases, many=True).data,
             },
             "work_orders": {
-                "count": wor.count(),
-                "orders": WorkOrderSerializer(wor[:50], many=True).data,
+                "count": work_orders.count(),
+                # The full serializer queries per order for data only the wizard shows.
+                "orders": WorkOrderHistoryRowSerializer(latest_work_orders, many=True).data,
             },
         }
 

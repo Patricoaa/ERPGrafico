@@ -256,10 +256,11 @@ class UserViewSet(viewsets.ModelViewSet, AuditHistoryMixin):
 
     def get_queryset(self):
         # List view filters active by default; allow ?is_active=all/false
+        with_profiles = Prefetch("groups", queryset=Group.objects.select_related("profile"))
+        if self.action == "retrieve":
+            return super().get_queryset().prefetch_related(with_profiles)
         if self.action == "list":
-            users = User.objects.prefetch_related(
-                Prefetch("groups", queryset=Group.objects.select_related("profile"))
-            ).order_by("username", "id")
+            users = User.objects.prefetch_related(with_profiles).order_by("username", "id")
             is_active = self.request.query_params.get("is_active")
             if is_active == "all":
                 return users

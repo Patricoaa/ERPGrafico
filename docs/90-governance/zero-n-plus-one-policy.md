@@ -224,16 +224,18 @@ def status_groups(qs):
 | Mecanismo | Qué comprueba |
 |-----------|---------------|
 | `backend/core/tests/test_list_query_coverage.py` (`ci_gate`) | Cada vista con listado apunta a su prueba de 1 contra N filas o figura como pendiente o exento. La lista de pendientes solo se achica (hoy vacía); exentas quedan solo las configuraciones de una sola fila. |
-| `backend/core/tests/test_list_query_sweep.py` (`ci_gate`) | Con los datos demo, ningún listado ni `@action` GET sin parámetros repite una misma forma de consulta más de 2 veces. `KNOWN_REPEATS` solo se achica. |
+| `backend/core/tests/test_list_query_sweep.py` (`ci_gate`) | Con los datos demo, ningún listado, ficha ni `@action` GET (sin parámetros o con solo el id del registro) repite una misma forma de consulta más de 2 veces. `KNOWN_REPEATS` solo se achica. |
 | Pruebas con marca `ci_gate` | El número de consultas de los listados cubiertos no crece con las filas. |
 | Revisión (checklist del PR) | Lo que el control no ve. |
 
 Límites del control: no obliga a cubrir un listado pendiente que se modifica, ni comprueba que la prueba
 pueble las relaciones que lee el serializador. No obliga a probar las acciones propias que devuelven filas
-(`@action(detail=False)`), que solo mira el barrido, y el tope no impide cambiar un pendiente por otro dentro de una misma PR.
+(`@action(detail=False)`), ni las fichas (`detail=True`), que solo mira el barrido, y el tope no impide cambiar un pendiente por otro dentro de una misma PR.
 
 El barrido no reemplaza la prueba de cada listado: solo ve las relaciones que los datos demo pueblan y los
-listados que con ellos devuelven al menos 3 filas, e ignora las precargas por lista de ids.
+listados que con ellos devuelven al menos 3 filas, e ignora las precargas por lista de ids. De cada ficha
+pide los 6 registros más recientes. Una ficha que lee el historial de su registro (órdenes, movimientos)
+**MUST** llevar su propia prueba de 1 contra N: el resumen de caja repetía consultas y el barrido no lo vio.
 
 ---
 

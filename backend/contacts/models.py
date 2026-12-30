@@ -127,12 +127,16 @@ class Contact(models.Model):
 
     @property
     def is_customer(self):
-        """Returns True if this contact has any sale orders"""
+        """Returns True if this contact has any sale orders (annotated by the read querysets)."""
+        if hasattr(self, "_has_sales"):
+            return self._has_sales
         return self.sale_orders.exists()
 
     @property
     def is_supplier(self):
-        """Returns True if this contact has any purchase orders"""
+        """Returns True if this contact has any purchase orders (annotated by the read querysets)."""
+        if hasattr(self, "_has_purchases"):
+            return self._has_purchases
         return self.purchase_orders.exists()
 
     @property
@@ -186,6 +190,18 @@ class Contact(models.Model):
 
         return list(system_roles) if system_roles else ["NONE"]
 
+    def _orders_with_credit(self):
+        """
+        Órdenes que cuentan para el crédito, con pagos y facturas precargados. Usa las que haya dejado
+        `preload_credit_orders` (solo lecturas) o `list_contacts`; si no, las lee en 3 consultas fijas:
+        las escrituras validan contra datos frescos.
+        """
+        if hasattr(self, "credit_orders"):
+            return self.credit_orders
+        from contacts.selectors import credit_orders_queryset
+
+        return credit_orders_queryset().filter(customer=self)
+
     @property
     def credit_balance_used(self) -> Decimal:
         """
@@ -194,26 +210,9 @@ class Contact(models.Model):
         excluding DRAFT and CANCELLED orders.
         The calculation is: sum of (order.effective_total - order.payments_net)
         """
-        orders = self.sale_orders.exclude(status__in=["DRAFT", "CANCELLED"])
+        from contacts.selectors import _credit_balance_used_from_orders
 
-        balance = Decimal("0")
-        for order in orders:
-            # Calculate net payments manually to avoid complex annotations here
-            payments = order.payments.filter(is_pending_registration=False)
-            paid_in = sum(
-                (p.amount for p in payments if p.movement_type in ["INBOUND", "ADJUSTMENT"]),
-                Decimal("0"),
-            )
-            paid_out = sum(
-                (p.amount for p in payments if p.movement_type == "OUTBOUND"), Decimal("0")
-            )
-            payments_net = paid_in - paid_out
-
-            order_balance = order.effective_total - payments_net
-            if order_balance > Decimal("0"):
-                balance += order_balance
-
-        return balance
+        return _credit_balance_used_from_orders(self._orders_with_credit())
 
     @property
     def credit_available(self) -> Decimal:
@@ -260,53 +259,13 @@ class Contact(models.Model):
         Uses credit_days as the payment term (default 30 if not set).
         Returns amounts per bucket: current, overdue_30, overdue_60, overdue_90, overdue_90plus.
         """
-        today = timezone.localdate()
-        payment_term = self.credit_days or 30
+        from contacts.selectors import _aging_buckets
 
-        buckets = {
-            "current": Decimal("0"),
-            "overdue_30": Decimal("0"),
-            "overdue_60": Decimal("0"),
-            "overdue_90": Decimal("0"),
-            "overdue_90plus": Decimal("0"),
-        }
-
-        orders = self.sale_orders.exclude(status__in=["DRAFT", "CANCELLED"])
-        for order in orders:
-            payments = order.payments.filter(is_pending_registration=False)
-            paid_in = sum(
-                (p.amount for p in payments if p.movement_type in ["INBOUND", "ADJUSTMENT"]),
-                Decimal("0"),
-            )
-            paid_out = sum(
-                (p.amount for p in payments if p.movement_type == "OUTBOUND"), Decimal("0")
-            )
-            balance = order.effective_total - (paid_in - paid_out)
-
-            if balance <= Decimal("0"):
-                continue
-
-            # Calculate due date based on order date + credit_days
-            order_date = order.date if hasattr(order.date, "date") else order.date
-            if hasattr(order_date, "date"):
-                order_date = order_date.date()
-            from datetime import timedelta
-
-            due_date = order_date + timedelta(days=payment_term)
-            days_overdue = (today - due_date).days
-
-            if days_overdue <= 0:
-                buckets["current"] += balance
-            elif days_overdue <= 30:
-                buckets["overdue_30"] += balance
-            elif days_overdue <= 60:
-                buckets["overdue_60"] += balance
-            elif days_overdue <= 90:
-                buckets["overdue_90"] += balance
-            else:
-                buckets["overdue_90plus"] += balance
-
-        return buckets
+        return _aging_buckets(
+            self._orders_with_credit(),
+            payment_term=self.credit_days or 30,
+            today=timezone.localdate(),
+        )
 
     @property
     def partner_balance(self) -> Decimal:

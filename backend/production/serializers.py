@@ -689,6 +689,18 @@ class WorkOrderListSerializer(serializers.ModelSerializer):
         return "partial"
 
 
+class WorkOrderHistoryRowSerializer(WorkOrderListSerializer):
+    """Rows of a contact's work order history: the list row plus the title set in the manufacturing dialog."""
+
+    product_description = serializers.SerializerMethodField()
+
+    class Meta(WorkOrderListSerializer.Meta):
+        fields = [*WorkOrderListSerializer.Meta.fields, "product_description"]
+
+    def get_product_description(self, obj):
+        return (obj.stage_data or {}).get("product_description") or ""
+
+
 def _available_stock(component):
     """Available stock (on hand minus reserved), the figure the manufacturable quantity uses."""
     # Preloaded on list paths (no query per line); otherwise the model computes it.
