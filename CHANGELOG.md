@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.437](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.436...v0.4.437) (2026-12-30)
+
+
+### 🧪 Testing
+
+* **ventas:** fijar el comportamiento del asistente de cobro ([#995](https://github.com/Patricoaa/ERPGrafico/issues/995)) ([3bdfe86](https://github.com/Patricoaa/ERPGrafico/commit/3bdfe8677e984cde607ac82deb8b5c2ae30a0def))
+
 ### [0.4.436](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.435...v0.4.436) (2026-12-30)
 
 ### [0.4.435](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.434...v0.4.435) (2026-12-30)
