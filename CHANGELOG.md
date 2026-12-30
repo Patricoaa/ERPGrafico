@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.442](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.441...v0.4.442) (2026-12-30)
+
+
+### ⚙️ Refactors
+
+* **core:** un solo criterio para fechas civiles e instantes (ADR-0272) ([43455dc](https://github.com/Patricoaa/ERPGrafico/commit/43455dc9ba1074c34b908a8a509f343b19f583fc))
+
+
+### 💅 Styling
+
+* **core:** formato de Ruff ([45a7687](https://github.com/Patricoaa/ERPGrafico/commit/45a7687382aafd1a7ff53e57bb918ce647b4f1f0))
+
+
+### 📚 Documentation
+
+* **adr:** aprobar ADR-0272 ([19cc4e4](https://github.com/Patricoaa/ERPGrafico/commit/19cc4e4fc257285308ce1a6edc153ae050bfc1e9))
+
 ### [0.4.441](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.440...v0.4.441) (2026-12-30)
 
 
