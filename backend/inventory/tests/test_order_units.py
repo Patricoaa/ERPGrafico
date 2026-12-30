@@ -8,6 +8,7 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 
 from accounting.models import Account, AccountingSettings, AccountType, JournalItem
+from billing.models import Invoice
 from contacts.models import Contact
 from inventory.models import (
     Location,
@@ -158,6 +159,63 @@ def test_dispatch_needs_the_stock_of_the_boxes(shop):
     SaleOrder.objects.exclude(pk=line.order_id).update(status=SaleOrder.Status.CANCELLED)
     _dispatch(shop, line, 5, shop["box"])
     assert line.quantity_delivered == 5
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(("quantity", "unit"), [(3, "box"), (21, "unit")])
+def test_a_dispatch_cannot_exceed_the_order(shop, quantity, unit):
+    line = _sale(shop, 2)
+
+    with pytest.raises(ValidationError, match="más de lo pedido.*quedan 2 por despachar"):
+        _dispatch(shop, line, quantity, shop[unit])
+
+    line.refresh_from_db()
+    assert line.quantity_delivered == 0
+    assert not line.order.deliveries.exists()
+
+
+@pytest.mark.django_db
+def test_successive_dispatches_cannot_exceed_the_order(shop):
+    line = _sale(shop, 2)
+    delivery = _dispatch(shop, line, 15, shop["unit"])
+
+    with pytest.raises(ValidationError, match="quedan 0.5 por despachar"):
+        _dispatch(shop, line, 6, shop["unit"])
+    _dispatch(shop, line, 5, shop["unit"])
+    assert line.quantity_delivered == 2
+
+    # Lo anulado se puede volver a despachar.
+    SalesService.annul_delivery(delivery, reason="Prueba")
+    _dispatch(shop, line, 15, shop["unit"])
+    assert line.quantity_delivered == 2
+
+
+@pytest.mark.django_db
+def test_the_same_line_twice_in_a_dispatch_adds_up(shop):
+    line = _sale(shop, 2)
+    item = {"line_id": line.pk, "quantity": 2, "uom_id": shop["box"].pk}
+
+    with pytest.raises(ValidationError, match="se indicaron 4"):
+        SalesService.partial_dispatch(line.order, shop["warehouse"], [item, item])
+
+
+@pytest.mark.django_db
+def test_a_debit_note_dispatches_beyond_the_order(shop):
+    """El extra lo cobra la nota."""
+    line = _sale(shop, 2)
+    _dispatch(shop, line, 2, shop["box"])
+    note = Invoice.objects.create(
+        dte_type=Invoice.DTEType.NOTA_DEBITO,
+        sale_order=line.order,
+        contact=shop["contact"],
+        date=date(2026, 12, 2),
+    )
+    item = {"line_id": line.pk, "quantity": 1, "uom_id": shop["box"].pk}
+
+    SalesService.create_delivery_from_note(line.order, shop["warehouse"], [item], related_note=note)
+
+    line.refresh_from_db()
+    assert line.quantity_delivered == 3
 
 
 @pytest.mark.django_db

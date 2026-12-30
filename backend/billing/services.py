@@ -8,7 +8,6 @@ from django.utils import timezone
 from accounting.glosa_builder import GlosaBuilder, Roles
 from accounting.models import AccountingSettings, JournalEntry, JournalItem
 from accounting.services import AccountingMapper, JournalEntryService
-from core.api.exceptions import flatten_messages
 from core.strategies.totals import net_first_line_taxes
 from purchasing.models import PurchaseOrder
 from sales.models import SaleOrder
@@ -20,6 +19,13 @@ from .line_split import LineShare
 from .models import Invoice
 from .pos_credit import _compute_cart_snapshot_hash, authorize_credit, consume_approval
 from .pos_delivery import deliver_sale
+from .pos_order import (
+    assert_can_use_session,
+    assert_periods_open,
+    discard_draft,
+    get_or_create_order,
+    read_order_data,
+)
 
 
 class BillingService:
@@ -906,124 +912,23 @@ class BillingService:
         Complete POS checkout: Create Order -> Confirm -> Invoice -> Payment -> (Optional) Delivery.
         pos_session_id: Optional ID of an open POS session to link the payment to.
         """
-        from sales.serializers import CreateSaleOrderSerializer
         from tax.fiscal_match.services import link_picked_group, picked_document_date
 
         sii_date = picked_document_date(fiscal_match_id)
         document_date = sii_date or document_date
 
-        # 0. Quien cobra debe pertenecer a la caja indicada (#578)
-        if pos_session_id:
-            from treasury.models import POSSession
-            from treasury.pos_service import POSService
-
-            target_session = POSSession.objects.filter(id=pos_session_id).first()
-            if target_session is not None:
-                POSService.assert_can_operate(target_session, user)
-
-        # 1. Get or Create Order
-        order = None
-        if isinstance(order_data, list):
-            order_data = order_data[0]
-
-        if isinstance(order_data, str):
-            import json
-
-            order_data = json.loads(order_data)
-
-        # CARD_TERMINAL is PaymentMethod.Type (new model), not SaleOrder.PaymentMethod legacy enum.
-        # Normalize to CARD for SaleOrder persistence; PaymentMethod FK (payment_method_id) keeps the terminal link.
-        if isinstance(order_data, dict) and order_data.get("payment_method") == "CARD_TERMINAL":
-            order_data["payment_method"] = "CARD"
-
-        if "id" in order_data:
-            order = SaleOrder.objects.get(id=order_data["id"])
-
-            from sales.services import SalesService
-
-            line_files = SalesService.apply_checkout_line_edits(
-                order, order_data.get("line_edits"), line_files
-            )
-
-            # Update tax rate for existing order if needed based on DTE type
-            from accounting.utils import get_default_vat_rate
-
-            target_tax = (
-                Decimal("0")
-                if dte_type in ["FACTURA_EXENTA", "BOLETA_EXENTA"]
-                else get_default_vat_rate()
-            )
-            lines_updated = False
-            for line in order.lines.all():
-                if line.tax_rate != target_tax:
-                    line.tax_rate = target_tax
-                    line.save()
-                    lines_updated = True
-
-            if lines_updated:
-                order.recalculate_totals()
-        else:
-            if "payment_method" not in order_data:
-                order_data["payment_method"] = payment_method
-
-            # Enforce tax rate for new orders based on DTE type
-            from accounting.utils import get_default_vat_rate
-
-            target_tax = (
-                0
-                if dte_type in ["FACTURA_EXENTA", "BOLETA_EXENTA"]
-                else float(get_default_vat_rate())
-            )
-            if "lines" in order_data:
-                for line in order_data["lines"]:
-                    line["tax_rate"] = target_tax
-
-            order_serializer = CreateSaleOrderSerializer(data=order_data)
-            if not order_serializer.is_valid():
-                raise ValidationError(flatten_messages(order_serializer.errors))
-
-            # Use provided channel or default to POS
-            channel = order_data.get("channel", "POS")
-            pos_session = None
-            if pos_session_id:
-                from treasury.models import POSSession
-
-                pos_session = POSSession.objects.filter(id=pos_session_id, status="OPEN").first()
-            order = order_serializer.save(channel=channel, pos_session=pos_session)
-
-            # Enforce tax rate on created lines (Safety net against serializer dropping it)
-            # This logic mirrors the existing order update logic
-            from accounting.utils import get_default_vat_rate
-
-            target_tax = (
-                Decimal("0")
-                if dte_type in ["FACTURA_EXENTA", "BOLETA_EXENTA"]
-                else get_default_vat_rate()
-            )
-            # Forcing refresh from DB to avoid any stale data issues
-            for line in order.lines.all():
-                line.tax_rate = target_tax
-                line.save()
-
-            order.recalculate_totals()
-            order.save()
-
-        # Tax & Accounting Period Validation (Only if NOT pending registration)
+        # 1. Pedido
+        assert_can_use_session(pos_session_id, user)
+        order_data = read_order_data(order_data)
+        order, line_files = get_or_create_order(
+            order_data,
+            dte_type,
+            payment_method,
+            line_files=line_files,
+            pos_session_id=pos_session_id,
+        )
         if not is_pending_registration:
-            doc_date = document_date or timezone.localdate()
-            from tax.services import AccountingPeriodService, TaxPeriodService
-
-            if TaxPeriodService.is_period_closed(doc_date):
-                raise ValidationError(
-                    f"No se puede registrar la venta con fecha {doc_date}. "
-                    f"El periodo tributario correspondiente (F29) ya se encuentra CERRADO."
-                )
-
-            if AccountingPeriodService.is_period_closed(doc_date):
-                raise ValidationError(
-                    f"No se puede registrar la venta con fecha {doc_date}. "
-                    f"El periodo CONTABLE correspondiente ya se encuentra CERRADO."
-                )
+            assert_periods_open(document_date or timezone.localdate())
 
         # --- CREDIT VALIDATION ---
         # Determine the amount paid versus the order total
@@ -1051,15 +956,7 @@ class BillingService:
             cart_lines=None if "id" in order_data else order_data.get("lines", []),
         )
 
-        # The cart's own draft reserves stock while it lives: drop it before confirming, or
-        # the sale would compete with itself (ADR-0204: STOCK lines manufacture the shortfall).
-        # Inside this transaction, so a failed checkout keeps the draft.
-        if draft_id and str(draft_id).isdigit():
-            from sales.models import DraftCart
-
-            # Lift the approval protection so the queryset delete goes through.
-            DraftCart.objects.filter(id=int(draft_id)).update(has_pending_approval=False)
-            DraftCart.objects.filter(id=int(draft_id)).delete()
+        discard_draft(draft_id)
 
         # 2. Confirm Order
         from sales.services import SalesService
