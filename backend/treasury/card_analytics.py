@@ -311,7 +311,6 @@ class CardAnalyticsService:
         """
         from datetime import timedelta
 
-
         filters = filters or {}
         billed = CardPurchaseInstallment.objects.filter(is_billed=True)
         by_statement = any(

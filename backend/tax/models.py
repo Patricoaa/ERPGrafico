@@ -329,11 +329,12 @@ class F29Declaration(models.Model):
 
     document = models.FileField(
         _("Documento Declaración"),
-        upload_to=generic_upload_path('tax/f29_documents/'),
+        upload_to=generic_upload_path("tax/f29_documents/"),
         storage=PrivateMediaStorage(),
-        null=True, blank=True,
+        null=True,
+        blank=True,
         validators=[validate_file_size, validate_file_extension],
-        help_text=_("Formulario F29 (PDF) u otro comprobante")
+        help_text=_("Formulario F29 (PDF) u otro comprobante"),
     )
 
     created_at = models.DateTimeField(auto_now_add=True)

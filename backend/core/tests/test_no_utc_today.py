@@ -4,7 +4,8 @@
 la fecha UTC (o la del SO), que a partir de ~21:00 hora de Chile ya es "mañana".
 Tampoco valen el día, el mes, el año ni el texto (``strftime``) sacados de ``timezone.now()``,
 aunque pase antes por una variable: usar ``timezone.localtime()``.
-Lo mismo con un instante de la base (``created_at.date()``): usar ``timezone.localdate(created_at)``.
+Lo mismo con un instante de la base (``created_at.date()``): usar
+``timezone.localdate(created_at)``.
 Regla en ADR-0272. Si un uso es intencionalmente UTC, marcar la línea con ``# utc-date-ok``.
 """
 

@@ -452,11 +452,7 @@ class StockMoveAnalyticsService:
             months=months,
         ).annotate(value=StockMoveAnalyticsService._value_expression())
 
-        rows = (
-            qs.values("product__category__name")
-            .annotate(total=Sum("value"))
-            .order_by("-total")
-        )
+        rows = qs.values("product__category__name").annotate(total=Sum("value")).order_by("-total")
 
         return [
             {
