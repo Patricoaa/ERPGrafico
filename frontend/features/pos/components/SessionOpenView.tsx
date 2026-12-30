@@ -12,7 +12,7 @@ import { CASH_OPERATION_DENIED_MESSAGE, useCanOperateCash } from "../hooks/useCa
 import { Banner, ChoiceCard, ChoiceGroup, Chip, EmptyState, Numpad, Skeleton } from "@/components/shared"
 import { useTouchMode } from "@/hooks/useTouchMode"
 import { formatTimeWith } from "@/lib/utils"
-import type { POSSession, POSSessionMode, POSTerminal } from "@/types/pos"
+import type { POSSession, POSSessionMode, POSTerminal } from "../types"
 import { CashModeChoice } from "./CashModeChoice"
 import { CashDifferenceBanner, CashDifferenceReasonChoice, PartnerChoice, TransferAccountChoice } from "./CashDifferenceJustification"
 import { POSFlowLayout, type POSFlowPrimaryAction } from "./flow/POSFlowLayout"

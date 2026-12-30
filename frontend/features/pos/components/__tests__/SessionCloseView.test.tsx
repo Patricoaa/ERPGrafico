@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from "vitest"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import type { POSSession } from "@/types/pos"
+import type { POSSession } from "../../types"
 import { SessionCloseView } from "../SessionCloseView"
 
 const getDrafts = vi.fn<(params: Record<string, unknown>) => Promise<unknown[]>>()

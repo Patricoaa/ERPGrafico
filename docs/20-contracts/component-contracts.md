@@ -400,6 +400,15 @@ Props: `isVisible: boolean` (✅). Sub-components: `ActionDock.Stats`, `ActionDo
 
 > 📄 **Skeleton family (`SkeletonShell`, `RouteLoading`, `RecordLoading`)** → [component-skeleton.md](./component-skeleton.md)
 
+### ErrorPage 🟢
+
+```tsx
+<ErrorPage title="Error en Ventas" description="No se pudo cargar esta sección." error={error} onReset={reset} />
+```
+
+- Tarjeta de error de una pantalla o sección. Los `error.tsx` de los módulos la usan mediante `app/(dashboard)/_components/ModuleErrorPage.tsx`, que además registra el error.
+- `variant="inline"` la compacta para usarla dentro de otra vista.
+
 ### EmptyState 🟢
 
 ```tsx

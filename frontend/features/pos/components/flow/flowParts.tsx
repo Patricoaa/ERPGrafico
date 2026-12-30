@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import type { POSSessionMode } from "@/types/pos"
+import type { POSSessionMode } from "../../types"
 
 /** Etiqueta del modo de caja, la misma en barra superior, resúmenes y tarjetas. */
 export const cashModeLabel = (mode: POSSessionMode | null | undefined) =>

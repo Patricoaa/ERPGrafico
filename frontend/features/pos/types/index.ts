@@ -1,10 +1,10 @@
 // POS Type Definitions
 
-import type { POSSessionMode } from '@/types/pos'
 import type { PriceMode } from '@/types/entities'
 import type { OperatorPurpose } from '@/lib/pos-operator'
 
-export type { POSSessionMode }
+/** Modo de caja del dispositivo (no de la sesión): SINGLE opera la cuenta logueada; MULTI identifica al operador por transacción. */
+export type POSSessionMode = 'SINGLE' | 'MULTI'
 
 export interface Product {
     id: number
