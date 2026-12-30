@@ -58,6 +58,12 @@ function withoutFiles(mfgData: unknown): unknown {
     return rest
 }
 
+export interface DraftSaveState {
+    status: 'idle' | 'saving' | 'saved' | 'error'
+    /** Momento del último guardado: distingue uno de otro. */
+    savedAt?: number
+}
+
 export function useDrafts(options: UseDraftsOptions = {}) {
     const { browserSessionKey, acquireLock, releaseLock, forceSync } = options
     const {
@@ -80,6 +86,7 @@ export function useDrafts(options: UseDraftsOptions = {}) {
     const [drafts, setDrafts] = useState<DraftCart[]>([])
     const [lastSaved, setLastSaved] = useState<Date | null>(null)
     const [isSaving, setIsSaving] = useState(false)
+    const [saveFailed, setSaveFailed] = useState(false)
     const [isLoading, setIsLoading] = useState(false)
 
     const sessionId = currentSession?.id
@@ -202,11 +209,13 @@ export function useDrafts(options: UseDraftsOptions = {}) {
             }
 
             setLastSaved(new Date())
+            setSaveFailed(false)
 
             // Notify sync to pick up changes
             forceSync?.()
         } catch (error: unknown) {
-            // La mutación ya avisó del fallo.
+            // La mutación ya avisó del fallo; el borrador queda marcado hasta que se guarde.
+            setSaveFailed(true)
             console.error("Error saving draft:", error)
         } finally {
             setIsSaving(false)
@@ -277,6 +286,8 @@ export function useDrafts(options: UseDraftsOptions = {}) {
             setTotalDiscountAmount(Number(draft.total_discount_amount ?? 0))
             setCurrentDraftId(draft.id)
             setWizardState(draft.wizard_state)
+            setLastSaved(null)
+            setSaveFailed(false)
 
             // Set or clear customer - Robustly handle ID or Object
             const rawCustomer = draft.customer
@@ -327,6 +338,8 @@ export function useDrafts(options: UseDraftsOptions = {}) {
 
     // Release lock on current draft (used when clearing cart or completing sale)
     const releaseCurrentLock = useCallback(async () => {
+        setSaveFailed(false)
+        setLastSaved(null)
         if (currentDraftId && releaseLock) {
             await releaseLock(currentDraftId)
         }
@@ -347,9 +360,16 @@ export function useDrafts(options: UseDraftsOptions = {}) {
         return () => clearTimeout(timer)
     }, [sessionId])
 
+    const saveState: DraftSaveState = {
+        status: isSaving ? 'saving' : saveFailed ? 'error' : lastSaved ? 'saved' : 'idle',
+        savedAt: lastSaved?.getTime(),
+    }
+
     return {
         drafts,
         lastSaved,
+        /** Guardado del borrador que está en el carrito. */
+        saveState,
         isSaving,
         isLoading,
         saveDraft,

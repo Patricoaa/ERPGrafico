@@ -1596,6 +1596,10 @@ table [data-notched-field] {
   --duration-pos-exit: 460ms;
 }
 
+/* Guardado del borrador en la barra del POS (DraftBar) */
+@keyframes pos-draft-saving { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@keyframes pos-draft-saved  { 0%, 100% { opacity: 0; } 10%, 80% { opacity: 1; } }
+
 @keyframes pos-sheet-in-bottom  { from { transform: translate3d(0, 100%, 0); } to { transform: translate3d(0, 0, 0); } }
 @keyframes pos-sheet-out-bottom { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 100%, 0); } }
 @keyframes pos-sheet-in-left    { from { transform: translate3d(-100%, 0, 0); } to { transform: translate3d(0, 0, 0); } }

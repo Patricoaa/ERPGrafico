@@ -27,10 +27,13 @@ El carrito del POS explicaba los bloqueos en el pie, sin decir qué producto los
 5. **Descuento y variante van en el menú de la línea**, con texto.
 6. **`QuantityStepper` es el único control de cantidad** de los paneles de resumen (POS y calculadora de costos).
 7. **El desglose está siempre visible.**
+8. **El descuento global es la última línea del carrito**, fija bajo la lista. El menú superior queda con «Retiro de socio» y «Vaciar carrito»; si hay una sola opción, se muestra su icono.
+9. **El guardado se muestra en el botón del borrador**, en la barra superior: una línea mientras guarda, un visto al terminar y un aviso que permanece si falló. El icono del borrador no cambia: sigue diciendo el paso o quién lo usa. Bajo `lg` se ve solo el borrador del carrito.
 
 ## Consecuencias
 
 - Agregar un descuento por línea cuesta un toque más.
+- La línea fija del descuento global le quita alto a la lista; en un teléfono se ven unos dos productos a la vez.
 - Mantener pulsado − o + ya no repite: para cantidades grandes se escribe el número.
 - El límite del cliente se redondea hacia abajo: una fracción por encima de lo disponible no se marca en la línea y la decide el servidor.
 

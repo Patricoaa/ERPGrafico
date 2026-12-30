@@ -58,10 +58,10 @@ import { type CheckoutResponse, type SaleOrderLine, type CheckoutDTEData, type C
 import type { CartItem as CartItemType, Product, StockLimits, WizardState } from '../types'
 import type { TransactionData } from '@/types/transactions'
 import { type DraftCart } from './DraftCartsClientView'
-import { formatDraftNumber, resolveDraftStatus, resolveDraftPhase, statusToneBg, statusToneText } from '../utils/draft-status'
 
 import { CategoryDropdown, CategoryFilter, ProductGrid, SearchBar } from '@/components/selectors/ProductGridPicker'
 import { Cart } from './Cart'
+import { DraftBar } from './DraftBar'
 import { POSCheckoutHeader } from './POSCheckoutHeader'
 import { useOperatorGate } from '../operator'
 import { POSLayoutSkeleton } from './skeletons/POSLayoutSkeleton'
@@ -188,7 +188,7 @@ export function POSClientView() {
     const { forget: forgetOperatorPass, release: releaseOperatorPass, ensureOperator, isMultiUser, activePass } = useOperatorGate()
     // En caja multiusuario el menú refleja a quien opera ahora; sin operador, a la cuenta del dispositivo.
     const menuUsername = (isMultiUser && activePass?.operator.username) || user?.username || 'Usuario'
-    const { saveDraft, loadDraft, deleteDraft, isSaving, lastSaved, fetchDrafts, releaseCurrentLock } = useDrafts({
+    const { saveDraft, loadDraft, deleteDraft, isSaving, lastSaved, saveState, fetchDrafts, releaseCurrentLock } = useDrafts({
         browserSessionKey,
         acquireLock,
         releaseLock,
@@ -608,88 +608,15 @@ export function POSClientView() {
                 subtitle={currentSession ? sessionSubtitle : undefined}
                 progress={<div className="w-full max-w-3xl"><POSCheckoutHeader /></div>}
                 actions={<>
-                    {(() => {
-                        // Prioritize current draft in quick view
-                        const quickDrafts = [...syncDrafts].slice(0, 5)
-                        if (currentDraftId && !quickDrafts.find(d => d.id === currentDraftId)) {
-                            const current = syncDrafts.find(d => d.id === currentDraftId)
-                            if (current) {
-                                quickDrafts.unshift(current)
-                                quickDrafts.pop()
-                            }
-                        }
-
-                        return syncDrafts.length > 0 && (
-                            <div className={cn("hidden lg:flex items-center gap-1 mr-2 max-w-[40vw] overflow-x-auto no-scrollbar", fadeInClass({ zoom: true, duration: 300 }))}>
-                                {quickDrafts.map(d => {
-                                    const lockInfo = getLockInfo(d.id)
-                                    const lockedByOther = lockInfo.isLocked && !lockInfo.isOwnLock
-                                    const isOwnLock = lockInfo.isOwnLock
-                                    const isCurrent = currentDraftId === d.id
-                                    const draftNumber = formatDraftNumber(d)
-
-                                    // Resolve status for this draft
-                                    const status = resolveDraftStatus(d, { isOwnLock })
-
-                                    // Build tooltip with all relevant info
-                                    const tooltipParts: string[] = []
-                                    if (d.name) tooltipParts.push(`Borrador: ${d.name}`)
-                                    if (d.customer_name) tooltipParts.push(`Cliente: ${d.customer_name}`)
-                                    const phase = resolveDraftPhase(d)
-                                    if (phase) tooltipParts.push(`Fase: ${phase.label}`)
-                                    tooltipParts.push(`Items: ${d.item_count}`)
-                                    tooltipParts.push(`Total: ${new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP', minimumFractionDigits: 0 }).format(d.total_gross)}`)
-                                    if (status) tooltipParts.unshift(status.label)
-                                    const tooltip = tooltipParts.join('\n')
-
-                                    // Background color based on status tone
-                                    const bgClass = status ? statusToneBg(status.tone) : "bg-muted/20"
-                                    const textClass = status ? statusToneText(status.tone) : "text-muted-foreground"
-
-                                    return (
-                                        <TooltipProvider key={d.id} delayDuration={200}>
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        className={cn(
-                                                            "h-control-lg min-w-[40px] px-2 text-2xs font-medium transition-all duration-300 gap-1.5 relative rounded-sm flex-nowrap",
-                                                            isCurrent
-                                                                ? "bg-primary/5 border-primary shadow-card border-solid ring-1 ring-primary/20"
-                                                                : "border-dashed",
-                                                            bgClass,
-                                                            textClass,
-                                                            isSaving && isCurrent && "animate-pulse opacity-70 motion-reduce:animate-none",
-                                                            lockedByOther && "border-destructive/40 opacity-60"
-                                                        )}
-                                                        onClick={() => handleLoadDraft(d)}
-                                                        aria-label={tooltip}
-                                                    >
-                                                        <span className="font-mono tabular-nums">{draftNumber}</span>
-                                                        {status && (
-                                                            <status.icon
-                                                                className={`h-3.5 w-3.5 shrink-0 ${statusToneText(status.tone)}`}
-                                                                aria-hidden="true"
-                                                            />
-                                                        )}
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent side="top" className="max-w-[300px] text-xs">
-                                                    {tooltip}
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        </TooltipProvider>
-                                    )
-                                })}
-                                {currentDraftId === null && items.length > 0 && (
-                                    <span className="h-10 border border-dashed border-muted-foreground/30 text-4xs px-2 opacity-50 bg-muted/20 flex items-center justify-center rounded-sm text-muted-foreground uppercase font-bold tracking-widest flex-shrink-0">
-                                        Nuevo...
-                                    </span>
-                                )}
-                            </div>
-                        )
-                    })()}
+                    <DraftBar
+                        drafts={syncDrafts}
+                        currentDraftId={currentDraftId}
+                        hasItems={items.length > 0}
+                        save={saveState}
+                        getLockInfo={getLockInfo}
+                        onOpen={(draft) => { void handleLoadDraft(draft) }}
+                        onRetrySave={() => { void saveDraft(undefined, true) }}
+                    />
                     <TooltipProvider delayDuration={0}>
                     <DropdownMenu>
                         <Tooltip>
@@ -845,7 +772,6 @@ export function POSClientView() {
                         onCancel={() => setPosMode('SHOPPING')}
                         onHandoff={() => setHandoffOpen(true)}
                         onClear={() => { void handleClearCart() }}
-                        autoSaveStatus={isSaving ? 'saving' : lastSaved ? 'synced' : 'idle'}
                         isLastStep={isCheckoutLastStep}
                         checkoutLoading={false}
                         paymentMethod={wizardState?.paymentData?.method}
@@ -860,7 +786,7 @@ export function POSClientView() {
             <NumpadModal
                 open={numpadOpen}
                 onOpenChange={setNumpadOpen}
-                title={numpadConfig?.field === 'qty' ? "Cantidad" : numpadConfig?.field === 'discount' ? "Descuento" : "Precio"}
+                title={numpadConfig?.field === 'qty' ? "Cantidad" : numpadConfig?.field === 'discount' ? (numpadConfig.itemId === 'cart' ? "Descuento global" : "Descuento") : "Precio"}
                 {...numpadContext(numpadConfig, items, stockLimits)}
                 icon={numpadConfig?.field === 'qty' ? Package : numpadConfig?.field === 'discount' ? Percent : Tag}
                 value={numpadValue}

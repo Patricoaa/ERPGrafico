@@ -76,3 +76,23 @@ describe("useDrafts · descuentos", () => {
         expect(result.current.pos.totals.total_gross).toBe(2000)
     })
 })
+
+describe("useDrafts · estado del guardado", () => {
+    beforeEach(() => { createDraft.mockReset().mockRejectedValue(new Error("sin red")); getDraft.mockReset() })
+
+    it("si falla queda en error hasta que se guarde, y otro borrador empieza limpio", async () => {
+        const { result } = await setup()
+        const save = () => act(async () => { await result.current.drafts.saveDraft(undefined, true) })
+        act(() => { result.current.pos.setItems([line]) })
+        expect(result.current.drafts.saveState.status).toBe("idle")
+        await save()
+        expect(result.current.drafts.saveState.status).toBe("error")
+        createDraft.mockResolvedValue({ id: 42 })
+        await save()
+        expect(result.current.drafts.saveState).toMatchObject({ status: "saved", savedAt: expect.any(Number) as number })
+
+        getDraft.mockResolvedValue({ id: 9, name: "B", wizard_state: null, customer: null, items: [stored] })
+        await act(async () => { await result.current.drafts.loadDraft(9) })
+        expect(result.current.drafts.saveState.status).toBe("idle")
+    })
+})

@@ -16,6 +16,8 @@ const line = (over: Partial<CartItem>): CartItem => ({
 const resma = line({})
 const corchetera = line({ id: 2, name: "Corchetera", cartItemId: "b", qty: 6, total_gross: 6000 })
 
+const ITEMS = [resma, corchetera]
+
 type Props = ComponentProps<typeof Cart>
 const base = (): Props => ({
     items: [resma, corchetera], products: [], uoms: [], limits: {}, totals: { total_gross: 9000, total_net: 7563, total_tax: 1437 },
@@ -102,5 +104,48 @@ describe("Cart", () => {
         render(<Cart {...props} />)
         fireEvent.click(button("Cantidad de Resma: 3. Editar"))
         expect(props.onOpenNumpad).toHaveBeenCalledWith("a", "qty", 3)
+    })
+
+    it("el descuento global se agrega, se edita, se quita y se devuelve en su propia línea", async () => {
+        const onOpenNumpad = vi.fn()
+        const Host = () => {
+            const [discount, setDiscount] = useState(500)
+            return <Cart {...base()} items={ITEMS} onOpenNumpad={onOpenNumpad} totalDiscountAmount={discount} onTotalDiscountChange={setDiscount} />
+        }
+        render(<Host />)
+        fireEvent.click(button("Descuento global: $500. Editar"))
+        expect(onOpenNumpad).toHaveBeenLastCalledWith("cart", "discount", 500)
+        fireEvent.click(button("Quitar descuento global"))
+        expect(screen.getByRole("status").textContent).toContain("Sin descuento global")
+        const undo = button("Deshacer: devolver el descuento global")
+        await waitFor(() => { expect(document.activeElement).toBe(undo) })
+        fireEvent.click(button("Agregar descuento global"))
+        expect(onOpenNumpad).toHaveBeenLastCalledWith("cart", "discount", 0)
+        fireEvent.click(undo)
+        expect(button("Descuento global: $500. Editar")).toBeTruthy()
+        expect(screen.queryByText("Deshacer")).toBeNull()
+    })
+
+    it("en el cobro el descuento global se ve pero no se edita", () => {
+        render(<Cart {...base()} posMode="CHECKOUT" totalDiscountAmount={500} />)
+        expect(screen.getByText("-$500")).toBeTruthy()
+        expect(screen.queryByRole("button", { name: /descuento global/i })).toBeNull()
+    })
+
+    it("con una sola opción muestra su icono y con dos el menú", () => {
+        const { rerender } = render(<Cart {...base()} onClear={vi.fn()} />)
+        expect(button("Vaciar carrito")).toBeTruthy()
+        expect(screen.queryByRole("button", { name: "Opciones del carrito" })).toBeNull()
+        rerender(<Cart {...base()} onClear={vi.fn()} onWithdrawClick={vi.fn()} />)
+        expect(button("Opciones del carrito")).toBeTruthy()
+    })
+
+    it("vaciar desde el icono pide confirmación", () => {
+        const onClear = vi.fn()
+        render(<Cart {...base()} onClear={onClear} />)
+        fireEvent.click(button("Vaciar carrito"))
+        expect(onClear).not.toHaveBeenCalled()
+        fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Vaciar" }))
+        expect(onClear).toHaveBeenCalled()
     })
 })
