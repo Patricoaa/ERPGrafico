@@ -15,6 +15,7 @@ import {
     toStartRcvImportPayload,
     type RcvImportFormValues,
 } from "./RcvImportModal.schema"
+import { businessTodayDate } from "@/lib/business-date"
 
 interface RcvImportModalProps {
     open: boolean
@@ -38,10 +39,10 @@ export function RcvImportModal({ open, onOpenChange, defaultDirections }: RcvImp
     const { startImport, isStarting } = useStartRcvImport()
     const form = useForm<RcvImportFormValues>({
         resolver: zodResolver(rcvImportSchema),
-        defaultValues: defaultRcvImportValues(new Date(), defaultDirections),
+        defaultValues: defaultRcvImportValues(businessTodayDate(), defaultDirections),
     })
 
-    useInitializeDrawerForm({ form, open, initialData: null, defaultValues: () => defaultRcvImportValues(new Date(), defaultDirections) })
+    useInitializeDrawerForm({ form, open, initialData: null, defaultValues: () => defaultRcvImportValues(businessTodayDate(), defaultDirections) })
 
     const onSubmit = async (values: RcvImportFormValues) => {
         try {

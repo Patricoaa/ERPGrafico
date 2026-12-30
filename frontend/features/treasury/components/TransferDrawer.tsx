@@ -17,7 +17,7 @@ import { useTreasuryAccounts } from "@/features/treasury/hooks/useTreasuryAccoun
 import { useTransfer } from "@/features/treasury/hooks/useTransfer"
 import { Form, FormField } from "@/components/ui/form"
 import { LabeledInput, MoneyDisplay, Section } from "@/components/shared"
-import { cn } from "@/lib/utils"
+import { cn, toDateOnlyISO } from "@/lib/utils"
 
 const transferSchema = z.object({
     from_account_id: z.string().min(1, "Seleccione una cuenta de origen"),
@@ -93,7 +93,7 @@ export function TransferDrawer({ open, onOpenChange, onSuccess }: TransferDrawer
                     to_account_id: values.to_account_id,
                     amount: parseFloat(values.amount),
                     notes: values.notes,
-                    date: values.date.toISOString().split('T')[0] + 'T' + time,
+                    date: toDateOnlyISO(values.date) + 'T' + time,
                 },
                 idempotencyKey: key,
             })

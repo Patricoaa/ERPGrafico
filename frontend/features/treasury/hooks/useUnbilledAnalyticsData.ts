@@ -6,6 +6,7 @@ import { assignChartColors } from "@/lib/chart-colors"
 import { groupBy, formatMonth, granularityKey, granularitySortValue } from "@/lib/analytics-helpers"
 import type { Granularity } from "@/lib/analytics-helpers"
 import { formatDateWith, parseDateOnly } from '@/lib/utils'
+import { businessDayOf, businessTodayDate } from "@/lib/business-date"
 
 // ── Public types ────────────────────────────────────────────────
 
@@ -200,13 +201,13 @@ export function useUnbilledAnalyticsData(
 
         // ── Trends (period-over-period) ────────────────────────
         function periodKey(itemDate: string): number {
-            const d = parseDateOnly(itemDate.slice(0, 10))
+            const d = parseDateOnly(businessDayOf(itemDate))
             if (g === "year") return d.getFullYear()
             if (g === "day") return dayNumber(d)
             return d.getMonth() + d.getFullYear() * 12
         }
 
-        const _now = new Date()
+        const _now = businessTodayDate()
         const currPeriod = g === "year" ? _now.getFullYear() : g === "day" ? dayNumber(_now) : _now.getMonth() + _now.getFullYear() * 12
         const prevPeriod = currPeriod - 1
 

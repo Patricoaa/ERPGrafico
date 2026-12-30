@@ -20,6 +20,7 @@ import { formatEntityDisplay } from "@/lib/entity-registry"
 import { useServerDate } from "@/hooks/useServerDate"
 import { shouldKeepIdempotencyKey } from "@/lib/idempotency"
 import { generateUuidV4 } from "@/lib/uuid"
+import { toDateOnlyISO } from "@/lib/utils"
 
 interface PurchaseOrder {
     id: number
@@ -209,7 +210,7 @@ function ReceiptForm({ order, warehouses, isRefund, filterType, onSubmittingChan
                             label={`Fecha de ${isRefund ? 'Devolución' : 'Recepción'}`}
                             required
                             date={receiptDate ? new Date(receiptDate + 'T12:00:00') : undefined}
-                            onDateChange={(d) => form.setValue("receiptDate", d ? d.toISOString().split('T')[0] : "")}
+                            onDateChange={(d) => form.setValue("receiptDate", d ? toDateOnlyISO(d) : "")}
                             validationType="tax"
                         />
                     </FormGrid.Item>

@@ -1,5 +1,6 @@
 import { monthsAgoIso } from "./monthsAgoIso"
 import type { SalesImpactGranularity } from "./salesImpact.types"
+import { businessTodayDate } from "@/lib/business-date"
 
 /** Período del análisis de producto. `all` = histórico completo (sin `date_from`). */
 export type PeriodKey = "1m" | "3m" | "6m" | "12m" | "24m" | "all"
@@ -16,7 +17,7 @@ export const PERIOD_OPTIONS: ReadonlyArray<{ value: PeriodKey; label: string }> 
 ]
 
 /** `date_from` ISO del período, o `undefined` para el histórico. */
-export function periodToDateFrom(period: PeriodKey, today = new Date()): string | undefined {
+export function periodToDateFrom(period: PeriodKey, today = businessTodayDate()): string | undefined {
     if (period === "all") return undefined
     return monthsAgoIso(parseInt(period, 10), today)
 }

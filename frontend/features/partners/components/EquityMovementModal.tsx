@@ -16,6 +16,7 @@ import {
     Banknote
 } from "lucide-react"
 import { toDateOnlyISO } from "@/lib/utils"
+import { businessToday } from "@/lib/business-date"
 
 interface ModalProps {
     open: boolean
@@ -35,7 +36,7 @@ export function SubscriptionMovementModal({ open, onOpenChange, onSuccess, initi
         contact_id: "",
         amount: "",
         type: "SUBSCRIPTION" as "SUBSCRIPTION" | "REDUCTION",
-        date: toDateOnlyISO(new Date()),
+        date: businessToday(),
         description: ""
     })
 
@@ -44,7 +45,7 @@ export function SubscriptionMovementModal({ open, onOpenChange, onSuccess, initi
             contact_id: "",
             amount: "",
             type: "SUBSCRIPTION",
-            date: toDateOnlyISO(new Date()),
+            date: businessToday(),
             description: ""
         })
     }
@@ -186,7 +187,7 @@ export function SubscriptionMovementModal({ open, onOpenChange, onSuccess, initi
                                 setFormData(prev => ({ ...prev, date: "" }))
                                 return
                             }
-                            setFormData(prev => ({ ...prev, date: d.toISOString().split('T')[0] }))
+                            setFormData(prev => ({ ...prev, date: toDateOnlyISO(d) }))
                         }}
                         validationType="accounting"
                     />
@@ -228,7 +229,7 @@ export function EquityTransferModal({ open, onOpenChange, onSuccess, initialFrom
         from_contact_id: "",
         to_contact_id: "",
         amount: "",
-        date: toDateOnlyISO(new Date()),
+        date: businessToday(),
         description: ""
     })
 
@@ -237,7 +238,7 @@ export function EquityTransferModal({ open, onOpenChange, onSuccess, initialFrom
             from_contact_id: "",
             to_contact_id: "",
             amount: "",
-            date: toDateOnlyISO(new Date()),
+            date: businessToday(),
             description: ""
         })
     }
@@ -376,7 +377,7 @@ export function EquityTransferModal({ open, onOpenChange, onSuccess, initialFrom
                                 setFormData(prev => ({ ...prev, date: "" }))
                                 return
                             }
-                            setFormData(prev => ({ ...prev, date: d.toISOString().split('T')[0] }))
+                            setFormData(prev => ({ ...prev, date: toDateOnlyISO(d) }))
                         }}
                         validationType="accounting"
                     />
@@ -424,7 +425,7 @@ export function DividendPaymentModal({ open, onOpenChange, onSuccess, initialPar
     const [formData, setFormData] = useState({
         contact_id: "",
         amount: "",
-        date: toDateOnlyISO(new Date()),
+        date: businessToday(),
         treasury_account_id: "",
         description: ""
     })
@@ -433,7 +434,7 @@ export function DividendPaymentModal({ open, onOpenChange, onSuccess, initialPar
         setFormData({
             contact_id: "",
             amount: "",
-            date: toDateOnlyISO(new Date()),
+            date: businessToday(),
             treasury_account_id: "",
             description: ""
         })
@@ -544,7 +545,7 @@ export function DividendPaymentModal({ open, onOpenChange, onSuccess, initialPar
                             setFormData(prev => ({ ...prev, date: "" }))
                             return
                         }
-                        setFormData(prev => ({ ...prev, date: d.toISOString().split('T')[0] }))
+                        setFormData(prev => ({ ...prev, date: toDateOnlyISO(d) }))
                     }}
                     validationType="accounting"
                 />

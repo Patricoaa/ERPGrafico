@@ -15,6 +15,7 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import * as z from "zod"
 import { toDateOnlyISO } from '@/lib/utils'
+import { businessToday, businessTodayDate } from '@/lib/business-date'
 
 interface BillChargesModalProps {
     cardAccountId: number
@@ -110,11 +111,11 @@ export function BillChargesModal({
     const form = useForm<BillChargesFormValues>({
         resolver: zodResolver(billChargesSchema),
         defaultValues: {
-            periodYear: year ?? new Date().getFullYear(),
-            periodMonth: String(serverDate ? serverDate.getMonth() + 1 : new Date().getMonth() + 1),
-            cutOffDate: dateString || toDateOnlyISO(new Date()),
+            periodYear: year ?? businessTodayDate().getFullYear(),
+            periodMonth: String(serverDate ? serverDate.getMonth() + 1 : businessTodayDate().getMonth() + 1),
+            cutOffDate: dateString || businessToday(),
             dueDate: (() => {
-                const date = serverDate ? new Date(serverDate.getTime()) : new Date()
+                const date = serverDate ? new Date(serverDate.getTime()) : businessTodayDate()
                 date.setMonth(date.getMonth() + 1)
                 return toDateOnlyISO(date)
             })(),

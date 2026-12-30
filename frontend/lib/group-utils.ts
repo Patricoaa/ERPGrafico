@@ -1,4 +1,5 @@
-import { formatDateWith } from '@/lib/utils'
+import { formatDateWith, parseDateOnly } from '@/lib/utils'
+import { businessDayOf, businessTodayDate } from '@/lib/business-date'
 
 export interface Group<T> {
   key: string
@@ -13,11 +14,10 @@ function parseSafeDate(value: unknown): Date | null {
   const s = String(value)
   // date-only string → parse parts to avoid UTC midnight shift
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
-    const [y, m, d] = s.split('-').map(Number)
-    return new Date(y, m - 1, d)
+    return parseDateOnly(s)
   }
-  const d = new Date(s)
-  return isNaN(d.getTime()) ? null : d
+  const day = businessDayOf(s)
+  return /^\d{4}-\d{2}-\d{2}$/.test(day) ? parseDateOnly(day) : null
 }
 
 export function normalizeDateKey(d: Date): string {
@@ -141,7 +141,7 @@ export function groupByDate<T>(
   items: T[],
   dateField: string,
 ): Group<T>[] {
-  const now = new Date()
+  const now = businessTodayDate()
   const nowKey = normalizeDateKey(now)
   const yesterday = new Date(now)
   yesterday.setDate(yesterday.getDate() - 1)

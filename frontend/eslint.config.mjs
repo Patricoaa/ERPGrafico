@@ -440,6 +440,7 @@ const eslintConfig = defineConfig([...nextVitals, ...nextTs, globalIgnores([
   rules: {
     "dates/no-date-only-ctor": "error",
     "dates/no-adhoc-date-format": "error",
+    "dates/no-device-day": "error",
   },
 }, ...storybook.configs["flat/recommended"]]);
 

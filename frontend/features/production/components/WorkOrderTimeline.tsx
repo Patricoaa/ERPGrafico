@@ -9,6 +9,7 @@ import { CardSkeleton, Chip, StatusBadge } from '@/components/shared'
 import { type WorkOrder } from "../types"
 import { formatEntityDisplay } from "@/lib/entity-registry"
 import { isWorkOrderOverdue } from "../utils"
+import { businessTodayDate } from "@/lib/business-date"
 
 interface TimelineProps {
     orders: WorkOrder[]
@@ -26,13 +27,9 @@ function isSameDay(date1: Date, date2: Date) {
     )
 }
 
-function startOfDay(d: Date) {
-    return new Date(d.getFullYear(), d.getMonth(), d.getDate())
-}
-
 export function WorkOrderTimeline({ orders, onManage, isLoading }: TimelineProps) {
     const columns: Column[] = useMemo(() => {
-        const today = startOfDay(new Date())
+        const today = businessTodayDate()
         const tomorrow = new Date(today); tomorrow.setDate(today.getDate() + 1)
         const endOfWeek = new Date(today); endOfWeek.setDate(today.getDate() + 7)
 

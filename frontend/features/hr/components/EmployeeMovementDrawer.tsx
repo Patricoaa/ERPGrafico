@@ -19,6 +19,7 @@ import { LabeledInput, LabeledSelect, PeriodValidationDateInput, FormStack, Form
 import { EntityDrawer, relationsTab, type EntityDrawerContext } from "@/features/_shared"
 import { useServerDate } from "@/hooks/useServerDate"
 import { formatCurrency } from "@/lib/money"
+import { toDateOnlyISO } from "@/lib/utils"
 
 export interface EmployeeMovementDrawerProps {
     open: boolean
@@ -190,7 +191,7 @@ export function EmployeeMovementDrawer({ open, onOpenChange, movement, employees
                                 label="Fecha"
                                 required
                                 date={field.value ? new Date(field.value + "T12:00:00") : undefined}
-                                onDateChange={(d) => field.onChange(d ? d.toISOString().split("T")[0] : "")}
+                                onDateChange={(d) => field.onChange(d ? toDateOnlyISO(d) : "")}
                                 validationType="accounting"
                                 disabled={locked("date")}
                             />

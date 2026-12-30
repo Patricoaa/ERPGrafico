@@ -4,6 +4,7 @@ import { EMPTY_VALUE, formatPlainDate, isMissing, parseDateOnly, translateStatus
 
 export { isMissing }
 import type { CurrencyCode, DecimalString, FlowDirection, ISODate, StatusValue } from "./value-kinds"
+import { BUSINESS_TIME_ZONE, businessDayOf, businessNow } from "@/lib/business-date"
 
 /**
  * Pure formatters (ADR-0087 §2, P1). Single source for table, card, subtitle,
@@ -48,7 +49,7 @@ export function formatFlow(value: Numeric, direction: FlowDirection, currency: C
     return abs
 }
 
-/** Date or datetime. Datetime uses local time (`HH:mm`); date-only never shifts timezone. */
+/** Date or datetime. An instant shows its day and time in Chile (ADR-0272); date-only never shifts timezone. */
 export function formatDate(value: ISODate | null | undefined, time = false): string {
     if (isMissing(value) || !value) return EMPTY
     const date = formatPlainDate(value)
@@ -59,7 +60,7 @@ export function formatDate(value: ISODate | null | undefined, time = false): str
     return `${date} ${TIME_FORMAT.format(d)}`
 }
 
-const TIME_FORMAT = new Intl.DateTimeFormat("es-CL", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+const TIME_FORMAT = new Intl.DateTimeFormat("es-CL", { timeZone: BUSINESS_TIME_ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
 
 /** Just the `HH:mm` of a datetime value — for a separate audit-trail timestamp shown next to an unrelated business date (e.g. `ledgerDate`). */
 export function formatTimeOfDay(value: string | null | undefined): string {
@@ -73,7 +74,7 @@ const MONTH_FORMAT = new Intl.DateTimeFormat("es-CL", { year: "numeric", month: 
 /** Month and year of a date-only value ("octubre de 2026"), without timezone shift. */
 export function formatMonth(value: ISODate | null | undefined): string {
     if (isMissing(value) || !value) return EMPTY
-    const d = parseDateOnly(value.split("T")[0])
+    const d = parseDateOnly(businessDayOf(value))
     return Number.isNaN(d.getTime()) ? EMPTY : MONTH_FORMAT.format(d)
 }
 
@@ -83,17 +84,20 @@ export function formatDateRange(range: { from: ISODate; to: ISODate | null } | n
     return `${formatDate(range.from)} – ${formatDate(range.to)}`
 }
 
+/** Calendar days from today (in Chile) to `value`; negative when it is past, `NaN` when unreadable. */
+function daysFromToday(value: ISODate, now: Date): number {
+    const dayMs = (day: string) => parseDateOnly(day).getTime()
+    return Math.round((dayMs(businessDayOf(value)) - dayMs(businessDayOf(now))) / 86_400_000)
+}
+
 /**
  * "hoy" / "ayer" / "hace N d" for a date within the last 7 calendar days; `null` for older, future or unreadable dates.
  * Display only (the absolute date stays the audited truth). `now` is injectable for tests.
  */
-export function formatRelativeDay(value: ISODate | null | undefined, now: Date = new Date()): string | null {
+export function formatRelativeDay(value: ISODate | null | undefined, now: Date = businessNow()): string | null {
     if (isMissing(value) || !value) return null
-    const d = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : new Date(value)
-    if (Number.isNaN(d.getTime())) return null
-    const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
-    const days = Math.round((startOf(now) - startOf(d)) / 86_400_000)
-    if (days < 0 || days > 7) return null
+    const days = -daysFromToday(value, now)
+    if (Number.isNaN(days) || days < 0 || days > 7) return null
     if (days === 0) return "hoy"
     if (days === 1) return "ayer"
     return `hace ${days} d`
@@ -110,12 +114,10 @@ export interface DueHint {
  * `null` when the item is settled (`open` false) or the date is missing/invalid: a paid installment is not "overdue".
  * Display only: text, sort and export keep the plain date. `now` is injectable for tests.
  */
-export function dueHint(value: ISODate | null | undefined, open: boolean, now: Date = new Date()): DueHint | null {
+export function dueHint(value: ISODate | null | undefined, open: boolean, now: Date = businessNow()): DueHint | null {
     if (!open || isMissing(value) || !value) return null
-    const d = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00`) : new Date(value)
-    if (Number.isNaN(d.getTime())) return null
-    const startOf = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime()
-    const days = Math.round((startOf(d) - startOf(now)) / 86_400_000)
+    const days = daysFromToday(value, now)
+    if (Number.isNaN(days)) return null
     if (days < 0) return { text: `vencido hace ${-days} d`, tone: "overdue" }
     if (days === 0) return { text: "vence hoy", tone: "soon" }
     if (days <= 7) return { text: `vence en ${days} d`, tone: "soon" }

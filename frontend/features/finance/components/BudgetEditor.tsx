@@ -17,6 +17,7 @@ import { parseDateOnly } from "@/lib/utils";
 import { useServerDate } from '@/hooks/useServerDate';
 import { financeApi } from "../api/financeApi";
 import { cn } from "@/lib/utils";
+import { businessTodayDate } from "@/lib/business-date";
 
 interface BudgetEditorProps {
     open: boolean;
@@ -202,7 +203,7 @@ export function BudgetEditor({ open, onOpenChange, budget, onSave }: BudgetEdito
     const handleSave = async () => {
         try {
             const payload: Array<Record<string, unknown>> = [];
-            const budgetYear = budget ? parseDateOnly(budget.start_date).getFullYear() : (serverDate ?? new Date()).getFullYear();
+            const budgetYear = budget ? parseDateOnly(budget.start_date).getFullYear() : (serverDate ?? businessTodayDate()).getFullYear();
 
             Object.entries(items).forEach(([accId, monthlyData]) => {
                 Object.entries(monthlyData).forEach(([month, amount]) => {

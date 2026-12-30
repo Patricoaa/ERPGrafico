@@ -36,7 +36,7 @@ def mark_overdue_loan_installments():
     # Solo procesa las que están PENDING y vencieron ayer o antes
     installments = LoanInstallment.objects.filter(
         status='PENDING',
-        due_date__lt=timezone.now().date()
+        due_date__lt=timezone.localdate()  # el día de Chile; now().date() es el de UTC (G47)
     )
     for inst in installments:
         # Se puede usar atomic y un lock de fila (select_for_update) si es necesario

@@ -23,9 +23,8 @@ interface POSReportProps {
 
 function formatSessionTime(openedAt?: string, closedAt?: string): string {
     if (!openedAt) return ""
-    const d = new Date(openedAt)
-    const datePart = formatDateWith(d, { day: "2-digit", month: "2-digit", year: "numeric" })
-    const timePart = formatTimeWith(d, { hour: "2-digit", minute: "2-digit", hour12: false })
+    const datePart = formatDateWith(openedAt, { day: "2-digit", month: "2-digit", year: "numeric" })
+    const timePart = formatTimeWith(openedAt, { hour: "2-digit", minute: "2-digit", hour12: false })
     if (!closedAt) return `${datePart}  ${timePart}`
     const endTime = formatTimeWith(closedAt, { hour: "2-digit", minute: "2-digit", hour12: false })
     return `${datePart}  ${timePart} - ${endTime}`

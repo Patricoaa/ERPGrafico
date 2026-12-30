@@ -24,6 +24,7 @@ import { es } from "date-fns/locale"
 import { TabBar, TabBarContent } from "@/components/shared"
 import { BarChart } from "@/components/shared"
 import { useOnEntityStackClose } from "@/hooks/useOnEntityStackClose"
+import { businessTodayDate } from "@/lib/business-date"
 
 const CHART_PERIOD_PRESETS = presetsOf(['this_month', 'this_quarter', 'year_to_date', 'last_year'])
 
@@ -92,7 +93,7 @@ export function SubscriptionHistoryModal({ subscriptionId, open, onOpenChange }:
 
         if (dateRange?.from) {
             const from = startOfDay(dateRange.from)
-            const to = dateRange.to ? endOfDay(dateRange.to) : endOfDay(new Date())
+            const to = dateRange.to ? endOfDay(dateRange.to) : endOfDay(businessTodayDate())
             items = items.filter(item => {
                 const itemDate = parseDateOnly(item.date)
                 return isWithinInterval(itemDate, { start: from, end: to })
@@ -162,7 +163,7 @@ export function SubscriptionHistoryModal({ subscriptionId, open, onOpenChange }:
                                             axisBottom={{
                                                 tickSize: 0,
                                                 tickPadding: 10,
-                                                format: (v: string) => format(parseDateOnly(v.split('T')[0]), 'MMM d', { locale: es }),
+                                                format: (v: string) => format(parseDateOnly(v), 'MMM d', { locale: es }),
                                             }}
                                             axisLeft={{
                                                 tickSize: 0,

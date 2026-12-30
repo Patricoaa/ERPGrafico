@@ -20,6 +20,7 @@ import { toast } from "sonner"
 import { Loader2, Package } from "lucide-react"
 
 import { useServerDate } from "@/hooks/useServerDate"
+import { toDateOnlyISO } from "@/lib/utils"
 
 export interface DeliveryFormProps {
     orderId: number
@@ -222,7 +223,7 @@ export function DeliveryForm({ orderId, order, warehouses, onSuccess, id = "deli
                             <PeriodValidationDateInput
                                 label={isServiceMode ? "Fecha de Entrega" : "Fecha de Despacho"}
                                 date={deliveryDate ? new Date(deliveryDate + 'T12:00:00') : undefined}
-                                onDateChange={(d) => form.setValue("deliveryDate", d ? d.toISOString().split('T')[0] : "")}
+                                onDateChange={(d) => form.setValue("deliveryDate", d ? toDateOnlyISO(d) : "")}
                                 validationType="accounting"
                                 required
                             />

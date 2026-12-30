@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Calendar, CheckCircle2 } from 'lucide-react';
 import { useServerDate } from '@/hooks/useServerDate';
 import { Banner, ChoiceCard, ChoiceGroup, FormStack, GenericWizard, Section, type WizardStep } from '@/components/shared';
+import { businessTodayDate } from '@/lib/business-date';
 
 interface NewFiscalYearWizardProps {
     isOpen: boolean;
@@ -24,7 +25,7 @@ export function NewFiscalYearWizard({
     hasOpenPeriods = false
 }: NewFiscalYearWizardProps) {
     const { year: serverYear } = useServerDate();
-    const currentYear = serverYear || new Date().getFullYear();
+    const currentYear = serverYear || businessTodayDate().getFullYear();
     const nextYearSuggestion = existingYears.length > 0
         ? Math.max(...existingYears) + 1
         : currentYear;

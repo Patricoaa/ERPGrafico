@@ -1,7 +1,8 @@
 """La analítica de tarjetas mide los estados de cuenta que muestra la lista (ADR-0249)."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from decimal import Decimal
+from zoneinfo import ZoneInfo
 
 import pytest
 from django.contrib.auth import get_user_model
@@ -91,3 +92,18 @@ def test_applies_the_list_filters(client, env, query, total):
 def test_utilization_follows_the_bank_only(client, env):
     data = client.get(f"{URL}?bank={env['bank']}&status=OVERDUE").json()
     assert [row["card_account_id"] for row in data["credit_utilization"]] == [env["card"]]
+
+
+def test_paid_on_the_due_date_at_night_is_not_late(client, env):
+    """A las 23:30 en Chile ya es mañana en UTC: no cuenta como un día de atraso (ADR-0272)."""
+    statement = env["old"]
+    due = statement.due_date
+    statement.status = CreditCardStatement.Status.PAID
+    statement.paid_at = datetime(
+        due.year, due.month, due.day, 23, 30, tzinfo=ZoneInfo("America/Santiago")
+    )
+    statement.save()
+
+    rows = client.get(f"{URL}?months=24&granularity=day").json()["payment_performance"]
+    row = next(r for r in rows if r["due_date"] == due.isoformat())
+    assert (row["paid_at"], row["days_late"]) == (due.isoformat(), None)

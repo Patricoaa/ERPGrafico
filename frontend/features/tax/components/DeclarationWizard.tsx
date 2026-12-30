@@ -42,6 +42,7 @@ import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
 import { generateUuidV4 } from "@/lib/uuid"
 import { cn } from "@/lib/utils"
 import { F29NotesSummary } from "./wizard/F29NotesSummary"
+import { businessTodayDate } from "@/lib/business-date"
 
 interface DeclarationWizardProps {
     isOpen: boolean
@@ -108,8 +109,8 @@ export function DeclarationWizard({ isOpen, onOpenChange, periodId, year: propYe
     const registerKeyRef = useRef<string | null>(null)
     const calcKeyRef = useRef<string | null>(null)
     const [period, setPeriod] = useState({
-        year: currentYear || new Date().getFullYear(),
-        month: currentMonth || new Date().getMonth() + 1
+        year: currentYear || businessTodayDate().getFullYear(),
+        month: currentMonth || businessTodayDate().getMonth() + 1
     })
     const existingPeriods = useMemo(() => existingPeriodsProp ?? [], [existingPeriodsProp]);
     // Editable draft; once a declaration is registered the declared values are shown instead.

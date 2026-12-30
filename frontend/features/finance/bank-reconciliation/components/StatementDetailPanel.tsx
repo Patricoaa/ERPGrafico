@@ -18,7 +18,7 @@ import { useStatementQuery } from "../hooks/useReconciliationQueries"
 import { useUnmatchMutation } from "../hooks/useReconciliationMutations"
 import { Progress } from "@/components/ui/progress"
 import { toast } from "sonner"
-import { Collection, useCollectionQuery, useEntityCollection } from "@/components/entity-view"
+import { Collection, useCollectionQuery, useEntityCollection, formatDate } from "@/components/entity-view"
 import { statementLineEntity, statementLineViews } from "../entity-view/statementLine.entity"
 import type { BankStatementLine, BankStatement } from "../types"
 import { parseDateOnly } from '@/lib/utils'
@@ -121,7 +121,7 @@ export function StatementDetailPanel({
                                 label="Apertura"
                                 lead={Banknote}
                                 value={formatCurrency(statement.opening_balance)}
-                                context={format(parseDateOnly(statement.statement_date.slice(0, 10)), "dd MMMM yyyy", { locale: es })}
+                                context={format(parseDateOnly(statement.statement_date), "dd MMMM yyyy", { locale: es })}
                             />
                             <Metric
                                 label="Cierre"
@@ -195,7 +195,7 @@ export function StatementDetailPanel({
                         <div className="flex gap-4">
                             <div className="flex items-center gap-1 text-3xs text-muted-foreground">
                                 <span className="font-semibold uppercase">Importado:</span>
-                                <span>{format(new Date(statement.imported_at), "dd/MM/yyyy HH:mm", { locale: es })}</span>
+                                <span>{formatDate(statement.imported_at, true)}</span>
                             </div>
                             <div className="flex items-center gap-1 text-3xs text-muted-foreground">
                                 <span className="font-semibold uppercase">Por:</span>

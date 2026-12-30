@@ -16,7 +16,7 @@ import { AccountSelector } from '@/components/selectors/AccountSelector'
 import { useServerDate } from '@/hooks/useServerDate'
 import { useLoanAccountingFlags } from '../hooks/useLoanAccountingFlags'
 import type { BankLoan } from './types'
-import { toDateOnlyISO } from '@/lib/utils'
+import { businessToday } from '@/lib/business-date'
 
 const schema = z.object({
     date: z.string().min(1, 'Fecha es requerida'),
@@ -46,7 +46,7 @@ export function LoanDisburseDrawer({ open, onOpenChange, loan, onSuccess }: Prop
     const { dateString } = useServerDate()
 
     const defaultValues = useMemo<FormValues>(() => ({
-        date: dateString || toDateOnlyISO(new Date()),
+        date: dateString || businessToday(),
         opening_fee: loan?.opening_fee ?? '0',
         stamp_tax: loan?.stamp_tax ?? '0',
         commission_expense_account: '',
@@ -64,7 +64,7 @@ export function LoanDisburseDrawer({ open, onOpenChange, loan, onSuccess }: Prop
         initialData: loan,
         defaultValues: () => defaultValues,
         mapData: (l) => ({
-            date: dateString || toDateOnlyISO(new Date()),
+            date: dateString || businessToday(),
             opening_fee: l.opening_fee ?? '0',
             stamp_tax: l.stamp_tax ?? '0',
             commission_expense_account: '',

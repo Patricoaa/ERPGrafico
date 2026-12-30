@@ -15,6 +15,7 @@ import { financeApi } from "../../api/financeApi"
 import { cn } from "@/lib/utils"
 import { Chip } from "@/components/shared"
 import ImportPreviewStep, { type DryRunResult } from "./ImportPreviewStep"
+import { businessTodayDate } from "@/lib/business-date"
 
 const importSchema = z.object({
     treasury_account_id: z.string().min(1, "Debes seleccionar una cuenta"),
@@ -41,7 +42,7 @@ const MONTH_OPTIONS = [
 ]
 
 function buildYearOptions(): Array<{ value: string; label: string }> {
-    const current = new Date().getFullYear()
+    const current = businessTodayDate().getFullYear()
     return Array.from({ length: 5 }, (_, i) => {
         const y = String(current - i)
         return { value: y, label: y }
@@ -87,8 +88,8 @@ export default function StatementImportModal({ open, onOpenChange, onSuccess, de
     const [currentStep, setCurrentStep] = useState(0)
     const [succeeded, setSucceeded] = useState(false)
 
-    const currentYear = String(new Date().getFullYear())
-    const currentMonth = String(new Date().getMonth() + 1)
+    const currentYear = String(businessTodayDate().getFullYear())
+    const currentMonth = String(businessTodayDate().getMonth() + 1)
 
     const form = useForm<ImportFormValues>({
         resolver: zodResolver(importSchema) as unknown as Resolver<ImportFormValues>,
@@ -120,7 +121,7 @@ export default function StatementImportModal({ open, onOpenChange, onSuccess, de
     const REQUIRED_FIELDS = ['date', 'description', 'debit', 'credit', 'balance']
 
     const resetForm = useCallback(() => {
-        const now = new Date()
+        const now = businessTodayDate()
         form.reset({
             treasury_account_id: defaultAccountId ? String(defaultAccountId) : "",
             bank_format: "GENERIC_CSV",

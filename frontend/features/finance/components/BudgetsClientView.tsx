@@ -16,6 +16,7 @@ import { useCreatePanelRoute } from "@/hooks/useCreatePanelRoute"
 import { useServerDate } from '@/hooks/useServerDate'
 
 import { BudgetExecutionPanel } from "./BudgetExecutionPanel"
+import { businessTodayDate } from "@/lib/business-date"
 
 const DEFAULT_PAGE = { pageIndex: 0, pageSize: 50 }
 
@@ -50,8 +51,8 @@ export function BudgetsClientView({ createAction }: BudgetsClientViewProps) {
 
     const [newBudget, setNewBudget] = useState({
         name: "",
-        start_date: `${(serverDate ?? new Date()).getFullYear()}-01-01`,
-        end_date: `${(serverDate ?? new Date()).getFullYear()}-12-31`,
+        start_date: `${(serverDate ?? businessTodayDate()).getFullYear()}-01-01`,
+        end_date: `${(serverDate ?? businessTodayDate()).getFullYear()}-12-31`,
         description: ""
     })
 
@@ -143,7 +144,7 @@ export function BudgetsClientView({ createAction }: BudgetsClientViewProps) {
                                     type="number"
                                     min={2020}
                                     max={2100}
-                                    defaultValue={(serverDate ?? new Date()).getFullYear()}
+                                    defaultValue={(serverDate ?? businessTodayDate()).getFullYear()}
                                     onChange={e => {
                                         const year = e.target.value
                                         setNewBudget({

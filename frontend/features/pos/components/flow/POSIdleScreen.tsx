@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useRef, type ReactNode } from "react"
-import { cn, formatDateWith } from "@/lib/utils"
+import { cn, formatDateWith, formatTimeWith } from "@/lib/utils"
 import { useNow } from "../../hooks/useNow"
 import { POSTopBar } from "./POSTopBar"
 import { fadeInClass } from "@/components/shared"
@@ -16,7 +16,7 @@ export function POSLiveTimeInfo({ className }: { className?: string }) {
     const now = useNow(15_000)
     return (
         <time dateTime={now.toISOString()} className={cn("font-mono tabular-nums", className)}>
-            {pad(now.getHours())}:{pad(now.getMinutes())}
+            {formatTimeWith(now)}
         </time>
     )
 }
@@ -49,7 +49,7 @@ export function POSIdleScreen({ open, title, subtitle, detail, onWake }: POSIdle
         if (Date.now() - openedAt.current > WAKE_GRACE_MS) onWake()
     }
 
-    const date = formatDateWith(now, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    const date = formatDateWith(now.toISOString(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })
 
     return (
         <div

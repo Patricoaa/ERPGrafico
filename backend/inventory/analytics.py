@@ -31,7 +31,7 @@ from django.db.models import (
     When,
 )
 from django.db.models.functions import TruncDay, TruncMonth, TruncYear
-from django.utils.timezone import now
+from django.utils.timezone import localdate
 
 from core.utils import decimal_str
 
@@ -88,7 +88,7 @@ class StockMoveAnalyticsService:
         if date_to:
             qs = qs.filter(date__lte=date_to)
         if not date_from and not date_to and months:
-            since = (now() - timedelta(days=months * 31)).date()
+            since = localdate() - timedelta(days=months * 31)
             qs = qs.filter(date__gte=since)
         return qs
 
@@ -452,11 +452,7 @@ class StockMoveAnalyticsService:
             months=months,
         ).annotate(value=StockMoveAnalyticsService._value_expression())
 
-        rows = (
-            qs.values("product__category__name")
-            .annotate(total=Sum("value"))
-            .order_by("-total")
-        )
+        rows = qs.values("product__category__name").annotate(total=Sum("value")).order_by("-total")
 
         return [
             {

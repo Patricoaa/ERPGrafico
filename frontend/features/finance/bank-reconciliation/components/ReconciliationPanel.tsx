@@ -51,6 +51,7 @@ import { ReconciliationIntelligencePanel } from "./ReconciliationIntelligencePan
 import { SplitAllocationModal } from "./SplitAllocationModal"
 import { statementLineActions, type StatementLineActionsCtx } from "./statementLineActions"
 import { systemItemActions, type SystemItemActionsCtx } from "./systemItemActions"
+import { businessTodayDate } from "@/lib/business-date"
 
 /** Tool of the workbench header that the panel renders. */
 export type WorkbenchTool = "automatch" | "intelligence"
@@ -174,7 +175,7 @@ export function ReconciliationPanel({ statementId, treasuryAccountId, tool, onTo
 
         if (!force && Math.abs(difference) > 1) {
             const line = selectedLines[0]
-            setDiffDialog({ amount: difference, accountingDate: line ? accountingDateOf(line) : serverDate ?? new Date() })
+            setDiffDialog({ amount: difference, accountingDate: line ? accountingDateOf(line) : serverDate ?? businessTodayDate() })
             setDiffType(difference < 0 ? "COMMISSION" : "ROUNDING")
             return
         }

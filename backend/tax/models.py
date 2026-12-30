@@ -2,7 +2,6 @@ from decimal import Decimal
 
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
-from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from simple_history.models import HistoricalRecords
 
@@ -12,7 +11,7 @@ from core.fiscal_match import FiscalMatchStatus, PartState
 from core.models import User
 from core.models.abstracts import TimeStampedModel
 from core.storages import PrivateMediaStorage
-from core.utils import generic_upload_path
+from core.utils import generic_upload_path, get_current_date
 from core.validators import validate_file_extension, validate_file_size
 from treasury.models import TreasuryAccount
 
@@ -330,11 +329,12 @@ class F29Declaration(models.Model):
 
     document = models.FileField(
         _("Documento Declaración"),
-        upload_to=generic_upload_path('tax/f29_documents/'),
+        upload_to=generic_upload_path("tax/f29_documents/"),
         storage=PrivateMediaStorage(),
-        null=True, blank=True,
+        null=True,
+        blank=True,
         validators=[validate_file_size, validate_file_extension],
-        help_text=_("Formulario F29 (PDF) u otro comprobante")
+        help_text=_("Formulario F29 (PDF) u otro comprobante"),
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -442,7 +442,7 @@ class F29Payment(models.Model):
         related_name="payments",
         verbose_name=_("Declaración F29"),
     )
-    payment_date = models.DateField(_("Fecha de Pago"), default=timezone.now)
+    payment_date = models.DateField(_("Fecha de Pago"), default=get_current_date)
     amount = models.DecimalField(
         _("Monto Pagado"), max_digits=15, decimal_places=0, validators=[MinValueValidator(0)]
     )

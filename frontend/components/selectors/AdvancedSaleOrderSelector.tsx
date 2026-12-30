@@ -3,10 +3,9 @@ import { formatEntityDisplay, getEntityIcon } from "@/lib/entity-registry"
 
 import { useState, useEffect } from "react"
 import { Check } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, formatPlainDate } from "@/lib/utils"
 import { DataCell, SelectorTrigger } from "@/components/shared"
 import { useDebounce } from "@/hooks/useDebounce"
-import { format } from "date-fns"
 
 import { useSaleOrderSearch } from "@/hooks/useSaleOrderSearch"
 import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
@@ -127,7 +126,7 @@ export function AdvancedSaleOrderSelector({
                                 <div className="flex items-center justify-between">
                                     <span className="truncate font-bold">{formatEntityDisplay('sales.saleorder', order as unknown as Record<string, unknown>)}</span>
                                     <span className="text-3xs font-mono text-muted-foreground">
-                                        {format(new Date(order.created_at), "dd/MM/yyyy")}
+                                        {formatPlainDate(order.created_at)}
                                     </span>
                                 </div>
                                 <span className="text-3xs text-muted-foreground uppercase font-bold truncate">

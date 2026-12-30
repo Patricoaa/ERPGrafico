@@ -39,6 +39,7 @@ import { ManufacturingConfigSummary } from "./ManufacturingConfigSummary";
 import { ConfigDateSection } from "../shared/ConfigDateSection";
 import { NewDesignFilesSection } from "../shared/NewDesignFilesSection";
 import type { WorkOrder } from "../../types";
+import { businessTodayDate } from "@/lib/business-date";
 
 interface ManufacturingConfigStepProps {
   initialData?: WorkOrderInitialData;
@@ -156,7 +157,7 @@ export function ManufacturingConfigStep({
       contact_id: selectedContact?.id?.toString() ?? "",
       quantity: otType === "NONE" ? (quantityFromStore ?? "") : "",
       uom_id: otType === "NONE" ? (uomIdFromStore ?? "") : "",
-      start_date: startDate ?? new Date(),
+      start_date: startDate ?? businessTodayDate(),
       due_date: dueDate,
       internal_notes: "",
     } as WorkOrderFormValues,
@@ -195,7 +196,7 @@ export function ManufacturingConfigStep({
           quantity: isLinked ? "" : (initialData.stage_data?.quantity?.toString() ?? ""),
           uom_id: isLinked ? "" : (initialData.stage_data?.uom_id?.toString() ?? ""),
           start_date: initialData.start_date ?
-            toDate(initialData.start_date) : new Date(),
+            toDate(initialData.start_date) : businessTodayDate(),
           due_date: initialData.estimated_completion_date ?
             toDate(initialData.estimated_completion_date) :
             (initialData.sale_order_delivery_date ?

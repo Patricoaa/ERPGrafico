@@ -44,6 +44,7 @@ interface FinancialStatementsReportProps {
 }
 
 import { useStatements } from "@/features/finance/hooks/useStatements"
+import { businessTodayDate } from "@/lib/business-date"
 
 export function FinancialStatementsReport({ activeTab, onPeriodLabelChange, hideToolbar }: FinancialStatementsReportProps) {
     const [showComparison, setShowComparison] = useState(false)
@@ -57,13 +58,13 @@ export function FinancialStatementsReport({ activeTab, onPeriodLabelChange, hide
     // Date State
     const { serverDate } = useServerDate()
     const [date, setDate] = useState<DateRange | undefined>({
-        from: startOfYear(new Date()),
-        to: new Date(),
+        from: startOfYear(businessTodayDate()),
+        to: businessTodayDate(),
     })
 
     const [compDate, setCompDate] = useState<DateRange | undefined>({
-        from: startOfYear(subYears(new Date(), 1)),
-        to: subYears(new Date(), 1),
+        from: startOfYear(subYears(businessTodayDate(), 1)),
+        to: subYears(businessTodayDate(), 1),
     })
 
     // Sync with server date

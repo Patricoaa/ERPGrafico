@@ -152,7 +152,7 @@ def _bom(product: Product, to_base) -> dict | None:
         .order_by("history_date", "history_id")
         .values_list("id", "history_date", "cost_price")
     ):
-        histories[cid].append((moment.date(), float(cost)))
+        histories[cid].append((timezone.localdate(moment), float(cost)))
 
     # Equivalent materials (ADR-0237): what each would cost per produced unit, for the range.
     alternatives: dict[int, list[tuple[Decimal, int, Decimal]]] = {}
@@ -341,7 +341,7 @@ class CostsSelector:
         mode = _mode(product)
 
         history = [
-            (moment.date(), float(cost))
+            (timezone.localdate(moment), float(cost))
             for moment, cost in product.history.order_by("history_date", "history_id").values_list(
                 "history_date", "cost_price"
             )

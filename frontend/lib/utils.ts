@@ -448,7 +448,7 @@ export function formatBytes(bytes: number, decimals = 2) {
  * in negative UTC offsets (Chile UTC-3/-4).
  */
 export function parseDateOnly(dateStr: string): Date {
-  const [y, m, d] = dateStr.split('-').map(Number)
+  const [y, m, d] = dateStr.slice(0, 10).split('-').map(Number)
   return new Date(y, m - 1, d)
 }
 
@@ -464,18 +464,19 @@ const DATE_LOCALE = 'es-CL'
 
 /**
  * Locale-formatted date with custom Intl options (e.g. `{ day: 'numeric', month: 'short' }`).
- * Date-only strings (`YYYY-MM-DD`, or ISO datetimes when only the day matters) are parsed as
- * local dates, so the day never shifts with the timezone. Prefer `formatPlainDate` (dd/mm/yyyy)
+ * Date-only strings and `Date` objects are calendar days and never shift; an instant (ISO string
+ * with offset) shows its day in Chile (ADR-0272). Prefer `formatPlainDate` (dd/mm/yyyy)
  * when no custom shape is needed. Returns `—` for missing/invalid input.
  */
 export function formatDateWith(value: string | Date | null | undefined, options: Intl.DateTimeFormatOptions): string {
   if (!value) return '—'
-  const date = typeof value === 'string' ? (/^\d{4}-\d{2}-\d{2}$/.test(value) ? parseDateOnly(value) : new Date(value)) : value
+  const instant = typeof value === 'string' && isInstant(value)
+  const date = instant ? new Date(value) : toDate(value)
   if (isNaN(date.getTime())) return '—'
-  return date.toLocaleDateString(DATE_LOCALE, options)
+  return date.toLocaleDateString(DATE_LOCALE, instant ? { timeZone: BUSINESS_TIME_ZONE, ...options } : options)
 }
 
-/** Locale time of day (`HH:mm` by default) of a datetime, in the user's timezone. `—` if missing/invalid. */
+/** Locale time of day (`HH:mm` by default) of an instant, in Chile (ADR-0272). `—` if missing/invalid. */
 export function formatTimeWith(
   value: string | Date | null | undefined,
   options: Intl.DateTimeFormatOptions = { hour: '2-digit', minute: '2-digit' },
@@ -485,43 +486,19 @@ export function formatTimeWith(
   if (isNaN(date.getTime())) return '—'
   // 24 h en todo el sistema (en es-CL el valor por defecto es 12 h con «p. m.»), salvo que se pida otra cosa.
   const cycle: Intl.DateTimeFormatOptions = options.hour12 === undefined && options.hourCycle === undefined ? { hourCycle: 'h23' } : {}
-  return date.toLocaleTimeString(DATE_LOCALE, { ...cycle, ...options })
+  return date.toLocaleTimeString(DATE_LOCALE, { timeZone: BUSINESS_TIME_ZONE, ...cycle, ...options })
 }
 
-/** Local calendar day (`YYYY-MM-DD`) of a datetime string — for comparing a timestamp with a date-only field. */
-export function localDayOf(datetime: string): string {
-  return toDateOnlyISO(new Date(datetime))
-}
-
+/** `dd/mm/yyyy` of a calendar day, or of an instant in Chile (ADR-0272). `-` if missing/invalid. */
 export function formatPlainDate(value: string | Date | null | undefined): string {
   if (!value) return '-'
-
-  let dateStr = ''
-  if (typeof value === 'string') {
-    // Handle full ISO strings (2024-04-15T...) by taking only the date part
-    // This prevents the browser from applying local timezone offsets
-    dateStr = value.split('T')[0]
-  } else if (value instanceof Date) {
-    dateStr = toDateOnlyISO(value)
-  }
-
-  if (dateStr) {
-    const matches = dateStr.match(/^(\d{4})-(\d{2})-(\d{2})/)
-    if (matches) {
-      const [, year, month, day] = matches
-      return `${day}/${month}/${year}`
-    }
-  }
-
-  // Fallback for non-standard formats
-  const date = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
-    ? parseDateOnly(value)
-    : new Date(value)
-  if (isNaN(date.getTime())) return '-'
-  return date.toLocaleDateString('es-CL', { year: 'numeric', month: '2-digit', day: '2-digit' })
+  const day = typeof value === 'string' ? businessDayOf(value) : toDateOnlyISO(value)
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day)
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : '-'
 }
 
 import { formatEntityDisplay } from './entity-registry'
+import { BUSINESS_TIME_ZONE, businessDayOf, isInstant } from '@/lib/business-date'
 
 export function formatEntity(type: string | null | undefined, number: string | number | null | undefined): string {
   if (!number) return '---'

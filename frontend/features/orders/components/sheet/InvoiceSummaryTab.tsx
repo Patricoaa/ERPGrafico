@@ -5,7 +5,7 @@ import { DocumentRefLink } from "@/features/documents"
 import type { Order, OrderLine } from "../../types"
 import { toNumber } from "./DocumentTotalsSummary"
 import { DocumentProductsSection } from "./DocumentProductsSection"
-import { localDayOf } from '@/lib/utils'
+import { businessDayOf } from "@/lib/business-date"
 
 /** Las celdas DataCell se centran por defecto; en la ficha van a la izquierda. */
 const LEFT = "w-auto justify-start text-left"
@@ -14,7 +14,7 @@ const LEFT = "w-auto justify-start text-left"
 function dateTime(invoice: Order): { value: string; showTime: boolean } | null {
     const created = typeof invoice.created_at === "string" ? invoice.created_at : null
     if (!invoice.date) return created ? { value: created, showTime: true } : null
-    if (created && localDayOf(created) === invoice.date) return { value: created, showTime: true }
+    if (created && businessDayOf(created) === invoice.date) return { value: created, showTime: true }
     return { value: invoice.date, showTime: false }
 }
 

@@ -6,6 +6,7 @@ import type { ReactNode } from "react"
 const get = vi.hoisted(() => vi.fn())
 vi.mock("@/lib/api", () => ({ default: { get } }))
 
+import { syncServerClock } from "@/lib/business-date"
 import { useServerDate } from "../useServerDate"
 
 function setup(debugTools: boolean) {
@@ -26,12 +27,14 @@ describe("useServerDate refetchInterval", () => {
         expect(opt(client.getQueryCache().find({ queryKey: ["server-time"] }))).toBe(60000)
     })
 
-    it("no sondea sin debug_tools", async () => {
+    it("sin debug_tools espera al cambio de día", async () => {
         const { client, hook } = setup(false)
         await waitFor(() => expect(hook.result.current.datetime).not.toBeNull())
         const q = client.getQueryCache().find({ queryKey: ["server-time"] })!
         const opt = q.observers[0].options.refetchInterval as (q: unknown) => unknown
-        expect(opt(q)).toBe(false)
+        const wait = opt(q) as number
+        expect(wait).toBeGreaterThan(0)
+        expect(wait).toBeLessThanOrEqual(24 * 3600 * 1000 + 1000)
     })
 })
 
@@ -48,6 +51,7 @@ describe("useServerDate sin servidor", () => {
     it("usa el día local, no el de UTC", async () => {
         process.env.TZ = "America/Santiago"
         vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-01T02:30:00Z") }) // 31/12 23:30 en Chile
+        syncServerClock(new Date().toISOString()) // los otros casos dejan el reloj en noviembre
         vi.spyOn(console, "warn").mockImplementation(() => {})
         get.mockRejectedValue(new Error("sin red"))
         const client = new QueryClient()

@@ -24,7 +24,7 @@ from typing import Any
 
 from django.db.models import Case, CharField, Count, F, IntegerField, Q, Sum, Value, When
 from django.db.models.functions import Coalesce, TruncDay, TruncMonth, TruncYear
-from django.utils.timezone import now
+from django.utils.timezone import localdate
 
 from core.utils import decimal_str
 
@@ -59,7 +59,7 @@ class TreasuryMovementAnalyticsService:
             filters,
         )
         if not filters.get("date_from") and not filters.get("date_to") and months:
-            since = (now() - timedelta(days=months * 31)).date()
+            since = localdate() - timedelta(days=months * 31)
             qs = qs.filter(date__gte=since)
         return qs
 
