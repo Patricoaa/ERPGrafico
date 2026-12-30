@@ -2,6 +2,8 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.436](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.435...v0.4.436) (2026-12-30)
+
 ### [0.4.435](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.434...v0.4.435) (2026-12-30)
 
 
