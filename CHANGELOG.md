@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.435](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.434...v0.4.435) (2026-12-30)
+
+
+### ⚙️ Refactors
+
+* **socios:** unir lo repetido de los asistentes de aporte y retiro ([#996](https://github.com/Patricoaa/ERPGrafico/issues/996)) ([baaca2f](https://github.com/Patricoaa/ERPGrafico/commit/baaca2ff1236cc6fbd10ce02bcba885378c7c227))
+
+
+### 🐛 Bug Fixes
+
+* **ventas:** el despacho parcial entrega la línea elegida ([#1014](https://github.com/Patricoaa/ERPGrafico/issues/1014)) ([e82d909](https://github.com/Patricoaa/ERPGrafico/commit/e82d9090bc5e1a6c4343cc49f793f3f890263f60))
+
 ### [0.4.434](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.433...v0.4.434) (2026-12-30)
 
 
