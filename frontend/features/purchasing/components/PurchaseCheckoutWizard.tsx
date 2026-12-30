@@ -1,7 +1,6 @@
 "use client"
 
 import { showApiError } from "@/lib/errors"
-import { siiRegistrationError, type DteClass } from "@/lib/dte"
 import { warnIfFiscalLinkFailed } from "@/lib/fiscal-link"
 import { useState, useEffect, useRef, useCallback } from "react"
 
@@ -12,19 +11,15 @@ import { PurchaseOrderSummaryCard } from "./checkout/PurchaseOrderSummaryCard"
 import { PurchaseProcessSummarySidebar } from "./checkout/PurchaseProcessSummarySidebar"
 import { toast } from "sonner"
 import { purchasingApi } from "../api/purchasingApi"
-import { type PurchaseOrderAPI, type PurchaseOrderLineAPI, type CheckoutLine, type DTEData, type ReceiptData } from "../types"
-import { type PaymentData } from "@/features/treasury"
-
-import { purchasePaymentError, purchasePaymentFields } from '../utils/purchasePayment'
-import { purchaseTotals } from '../utils/purchaseTotals'
+import { type CheckoutLine } from "../types"
+import { purchaseFormData } from '../utils/purchaseCheckout'
+import { usePurchaseCheckoutState } from '../hooks/usePurchaseCheckoutState'
 import { shouldKeepIdempotencyKey } from '@/lib/idempotency'
 import { generateUuidV4 } from '@/lib/uuid'
 import { Step0_Supplier } from "./checkout/Step0_Supplier"
 import { Step1_ProductSelection } from "./checkout/Step1_ProductSelection"
 import { CheckCircle2, ChevronLeft, ChevronRight, Link2, ShoppingCart } from "lucide-react"
 import { useVatRate } from '@/hooks/useVatRate'
-import { useServerDate } from "@/hooks/useServerDate"
-import { useSingleContact } from "@/hooks/useContactSearch"
 import {
     BaseModal,
     DrawerLayout,
@@ -40,12 +35,12 @@ import { DocumentRelationsTab, useDocumentRelations, relationsTotal } from "@/fe
 interface PurchaseCheckoutWizardProps {
     open: boolean
     onOpenChange: (open: boolean) => void
-    order: PurchaseOrderAPI | null
+    /** Líneas de una compra nueva; con `orderId` vienen de la orden. */
     orderLines: CheckoutLine[]
-    total: number
     onComplete: () => void
     initialSupplierId?: string | null
     initialWarehouseId?: string
+    /** Borrador que se completa. */
     orderId?: number | null
 }
 
@@ -64,32 +59,34 @@ function getStepLabel(stepIndex: number): string {
     return PURCHASE_STEP_LABELS[stepIndex] ?? `Paso ${stepIndex}`
 }
 
-export function PurchaseCheckoutWizard({
+/** Cada apertura parte de cero: el estado vive mientras el asistente está abierto. */
+export function PurchaseCheckoutWizard(props: PurchaseCheckoutWizardProps) {
+    return props.open ? <OpenPurchaseCheckoutWizard {...props} /> : null
+}
+
+function OpenPurchaseCheckoutWizard({
     open,
     onOpenChange,
-    order,
     orderLines,
-    total,
     onComplete,
     initialSupplierId = null,
     initialWarehouseId = "",
     orderId = null
 }: PurchaseCheckoutWizardProps) {
-    const [internalOrder, setInternalOrder] = useState<PurchaseOrderAPI | null>(order)
-    const [step, setStep] = useState(1)
-    const [loading, setLoading] = useState(false)
-    const idempotencyKeyRef = useRef<string>(generateUuidV4())
-    const [currentOrderLines, setCurrentOrderLines] = useState<CheckoutLine[]>(orderLines)
-    const [currentTotal, setCurrentTotal] = useState(total)
-    const { dateString } = useServerDate()
     const { rate } = useVatRate()
-    
-    const [selectedSupplierId, setSelectedSupplierId] = useState<string | null>(initialSupplierId)
-    const [selectedSupplierName, setSelectedSupplierName] = useState("")
-    const { contact: supplierContact } = useSingleContact(selectedSupplierId)
-    const [selectedWorkOrderId, setSelectedWorkOrderId] = useState<string | null>(null)
-    const [selectedWarehouseId, setSelectedWarehouseId] = useState(initialWarehouseId)
-    const [selectedWarehouseName, setSelectedWarehouseName] = useState("")
+    const purchase = usePurchaseCheckoutState({
+        orderId, initialSupplierId, initialWarehouseId, initialLines: orderLines,
+        onLoadError: (error) => {
+            showApiError(error, "Error al cargar la orden")
+            // Sin la orden, finalizar crearía una segunda.
+            onOpenChange(false)
+        },
+    })
+    const { order, draft, update, dteData, payment, receipt, total } = purchase
+    const [step, setStep] = useState(1)
+    const [submitting, setSubmitting] = useState(false)
+    const loading = submitting || purchase.isLoadingOrder
+    const idempotencyKeyRef = useRef<string>(generateUuidV4())
 
     const [wizardTab, setWizardTab] = useState('checkout')
     const [railCollapsed, setRailCollapsed] = useState(false)
@@ -117,313 +114,33 @@ export function PurchaseCheckoutWizard({
         })
     }, [])
 
-    // Sync internal order if prop changes
-    useEffect(() => {
-        if (order) {
-            requestAnimationFrame(() => {
-                setInternalOrder(order)
-            })
-        }
-    }, [order])
-
-    const [dteData, setDteData] = useState<DTEData>({
-        type: 'FACTURA',
-        number: '',
-        date: '',
-        attachment: null,
-        isPending: false
-    })
-
-    // Fetch order if orderId is provided and no order prop
-    useEffect(() => {
-        if (open && orderId && !order) {
-            const fetchOrder = async () => {
-                setLoading(true)
-                try {
-                    const data = await purchasingApi.getOrder(orderId)
-                    setInternalOrder(data)
-
-                    const mappedLines = (data.lines || []).map((l: PurchaseOrderLineAPI) => ({
-                        id: l.id,
-                        product: l.product,
-                        product_name: l.product_name,
-                        qty: Number(l.quantity),
-                        quantity: Number(l.quantity),
-                        unit_cost: Number(l.unit_cost),
-                        uom: l.uom,
-                        uom_name: l.uom_name,
-                        tax_rate: Number(l.tax_rate ?? rate),
-                        product_type: l.product_type
-                    }))
-                    setCurrentOrderLines(mappedLines)
-                    setCurrentTotal(parseFloat(data.total as string))
-                    setSelectedSupplierId(typeof data.supplier === 'object' ? String((data.supplier as unknown as Record<string, unknown>).id) : String(data.supplier ?? ""))
-                    if (data.supplier_name) setSelectedSupplierName(data.supplier_name)
-                    setSelectedWarehouseId(data.warehouse ? (typeof data.warehouse === 'object' ? String((data.warehouse as unknown as Record<string, unknown>).id) : String(data.warehouse)) : "")
-                    if (data.warehouse_name) setSelectedWarehouseName(data.warehouse_name)
-                    if (data.work_order) setSelectedWorkOrderId(String(data.work_order))
-                    const contractType = data.subscription_invoice_type
-                    if (contractType) setDteData(prev => ({ ...prev, type: contractType }))
-                    // Pre-populate DTE step if invoice already exists on this order
-                    if (data.invoice_details) {
-                        const inv = data.invoice_details
-                        const isDraft = !inv.number || inv.number === 'Draft'
-                        setDteData(prev => ({
-                            ...prev,
-                            type: inv.dte_type ?? prev.type,
-                            number: isDraft ? '' : (inv.number ?? ''),
-                            isPending: isDraft,
-                        }))
-                    }
-                } catch (error) {
-                    console.error("Error fetching order in wizard:", error)
-                    toast.error("Error al cargar la orden")
-                    // Without the order, finishing would create a second one.
-                    onOpenChange(false)
-                } finally {
-                    setLoading(false)
-                }
-            }
-            fetchOrder()
-        }
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- rate is stable, fetch only triggered on open/orderId
-    }, [open, orderId, order])
-
-    useEffect(() => {
-        if (open) {
-            requestAnimationFrame(() => {
-                // With `orderId` the lines come from the fetched order.
-                if (!orderId) {
-                    setCurrentOrderLines(orderLines)
-                    setCurrentTotal(total)
-                }
-                setStep(1)
-                setWizardTab('checkout')
-            })
-        }
-        // We ideally only want this to run once when the wizard opens.
-        // If orderLines or total change from the parent while open, 
-        // we might reset the user's progress in Step 1, which is what we are avoiding.
-        // eslint-disable-next-line react-hooks/exhaustive-deps -- intentionally initialize once on opening
-    }, [open])
-
-    const [isFolioValid, setIsFolioValid] = useState(true)
-
-    const [isPeriodValid, setIsPeriodValid] = useState(true)
-
-    // Sync DTE date with server date
-    useEffect(() => {
-        if (dateString) {
-            requestAnimationFrame(() => {
-                setDteData(prev => ({ ...prev, date: dateString }))
-            })
-        }
-    }, [dateString])
-
-    useEffect(() => {
-        const isExempt = dteData.type === 'FACTURA_EXENTA' || dteData.type === 'BOLETA_EXENTA';
-        const { total: newTotal } = purchaseTotals(
-            currentOrderLines.map(line => ({ quantity: Number(line.quantity || line.qty), unitCost: Number(line.unit_cost) })),
-            isExempt ? 0 : rate,
-        )
-        requestAnimationFrame(() => {
-            setCurrentTotal(newTotal)
-        })
-    }, [currentOrderLines, dteData.type, rate])
-
-    const [paymentData, setPaymentData] = useState<PaymentData>({
-        method: null,
-        amount: total,
-        treasuryAccountId: null,
-        paymentMethodId: null,
-        isPending: false
-    })
-
-    const [receiptData, setReceiptData] = useState<ReceiptData>({
-        type: 'IMMEDIATE',
-        deliveryReference: '',
-        notes: '',
-        partialQuantities: []
-    })
-
-    // ADR-0257: el servicio de un contrato se recibe en la fecha de su período. Si aún no llega,
-    // la recepción queda diferida y la registra la tarea diaria.
-    const subscriptionPeriod = internalOrder?.subscription_period ?? null
-    const awaitsPeriod = !!subscriptionPeriod && !!dateString && subscriptionPeriod > dateString
-    const receipt: ReceiptData = awaitsPeriod ? { ...receiptData, type: 'DEFERRED' } : receiptData
-
     // ADR-0215: no hay compras «solo de suscripciones»; los servicios pasan por la recepción,
     // donde cada uno puede iniciar un contrato.
     const totalSteps = 5
 
-    // Update payment amount when total changes
-    useEffect(() => {
-        requestAnimationFrame(() => {
-            // Los montos repartidos eran para el total anterior.
-            setPaymentData(prev => prev.payments
-                ? { ...prev, payments: undefined, method: null, amount: currentTotal }
-                : { ...prev, amount: currentTotal })
-        })
-    }, [currentTotal])
-
-    // Fetch warehouse name when ID changes
-    useEffect(() => {
-        if (selectedWarehouseId) {
-            const fetchWarehouseName = async () => {
-                try {
-                    const warehouseData = await purchasingApi.getWarehouse(selectedWarehouseId)
-                    setSelectedWarehouseName(String((warehouseData as Record<string, unknown>).name ?? ''))
-                } catch (error) {
-                    console.error("Failed to fetch warehouse name", error)
-                }
-            }
-            fetchWarehouseName()
-        }
-    }, [selectedWarehouseId])
-
-    const validateCurrentStep = async (targetStep: number) => {
-        if (targetStep === 1) {
-            if (!selectedSupplierId) {
-                toast.error("Debe seleccionar un proveedor para continuar.")
-                return false
-            }
-        }
-        if (targetStep === 2) {
-            if (currentOrderLines.length === 0) {
-                toast.error("Debe seleccionar al menos un producto.")
-                return false
-            }
-            const invalidLine = currentOrderLines.find(l => !l.product && !l.id)
-            if (invalidLine) {
-                toast.error("Todos las líneas deben tener un producto seleccionado.")
-                return false
-            }
-            if (internalOrder?.subscription && currentOrderLines.some(l => !(Number(l.unit_cost) > 0))) {
-                toast.error("Ingrese el monto de la suscripción para continuar.")
-                return false
-            }
-        }
-        if (targetStep === 3) {
-            const siiError = siiRegistrationError(
-                { dteClass: dteData.type as DteClass, isPending: dteData.isPending, pickedFiscalMatchId: dteData.pickedFiscalMatchId },
-                "purchase",
-                isPeriodValid,
-            )
-            if (siiError) {
-                toast.error(siiError)
-                return false
-            }
-            if (dteData.pickedFiscalMatchId) {
-                return true
-            }
-            // Tax Period Validation (Handled visually in live, but enforced here)
-            if (!dteData.isPending && dteData.date) {
-                if (!isPeriodValid) {
-                    toast.error(`No se puede continuar. El periodo ya se encuentra cerrado.`)
-                    return false
-                }
-            }
-
-            if (dteData.type === 'BOLETA' && !dteData.isPending && !dteData.number) {
-                toast.error("Debe ingresar el número de folio de la boleta.")
-                return false
-            }
-        }
-        const isPaymentStep = targetStep === 5
-        if (isPaymentStep) {
-            const paymentError = purchasePaymentError(paymentData)
-            if (paymentError) {
-                toast.error(paymentError)
-                return false
-            }
-        }
-        return true
+    /** Avisa qué falta en el paso; `true` si está completo. */
+    const checkStep = (target: number): boolean => {
+        const error = purchase.stepError(target)
+        if (error) toast.error(error)
+        return !error
     }
 
-    /**
-     * Per-step gate used by GenericWizard before advancing. It validates the
-     * current step and advances the local `step` index (the wizard mirrors it
-     * through `initialStep`).
-     */
-    const handleStepNext = async (): Promise<boolean> => {
-        const isValid = await validateCurrentStep(step)
-        if (!isValid) return false
-
-        if (step === 3 && !dteData.isPending && !dteData.pickedFiscalMatchId && !isFolioValid) {
-            toast.error("El número de folio ya ha sido utilizado para este proveedor. Ingrese uno válido para continuar.")
-            return false
-        }
-
-        setStep(prev => prev + 1)
-        return true
+    const handleStepNext = () => {
+        if (checkStep(step)) setStep(step + 1)
     }
 
     const handleBack = () => setStep(prev => prev - 1)
 
     const handleFinish = async () => {
-        if (!selectedSupplierId) {
-            toast.error("Debe seleccionar un proveedor.")
+        if (!checkStep(1)) {
             setStep(1)
             return
         }
+        if (!checkStep(totalSteps)) return
 
-        setLoading(true)
+        setSubmitting(true)
         try {
-            const formData = new FormData()
-
-            // Order data
-            const payloadOrder = {
-                id: internalOrder?.id, // Present if editing existing draft
-                supplier: selectedSupplierId ? parseInt(selectedSupplierId) : 0,
-                warehouse: selectedWarehouseId ? parseInt(selectedWarehouseId) : null,
-                work_order: selectedWorkOrderId ? parseInt(selectedWorkOrderId) : null,
-                lines: currentOrderLines.map(l => ({
-                    id: l.id, // Important for matching existing lines in backend
-                    product: l.product,
-                    quantity: l.qty || l.quantity,
-                    unit_cost: l.unit_cost || 0,
-                    uom: l.uom,
-                    tax_rate: (dteData.type === 'FACTURA_EXENTA' || dteData.type === 'BOLETA_EXENTA') ? 0 : rate
-                }))
-            }
-            formData.append('order_data', JSON.stringify(payloadOrder))
-
-            // DTE data
-            formData.append('dte_type', dteData.type)
-            if (dteData.number) formData.append('document_number', dteData.number)
-            if (dteData.date) formData.append('document_date', dteData.date)
-            if (dteData.attachment) formData.append('document_attachment', dteData.attachment)
-            formData.append('is_pending_registration', dteData.isPending.toString())
-            if (dteData.pickedFiscalMatchId) formData.append('fiscal_match_id', dteData.pickedFiscalMatchId.toString())
-
-            // Payment data
-            for (const [key, value] of Object.entries(purchasePaymentFields(paymentData))) formData.append(key, value)
-
-            // Receipt data
-            formData.append('receipt_type', receipt.type)
-            const receiptPayload: Record<string, unknown> = {
-                delivery_reference: receiptData.deliveryReference,
-                notes: receiptData.notes
-            }
-
-            // Add partial quantities if applicable
-            if (receipt.type === 'PARTIAL' && receipt.partialQuantities) {
-                // No line id: saving the order recreates its lines.
-                receiptPayload.line_data = receipt.partialQuantities.map((pq) => ({
-                    product_id: pq.productId,
-                    quantity: pq.receivedQty,
-                    uom: pq.uom
-                }))
-            }
-
-            // Servicios que inician un contrato recurrente (ADR-0215): solo los que tienen fecha.
-            const contractStarts = Object.fromEntries(
-                Object.entries(receiptData.subscriptionDates ?? {}).filter(([, start]) => !!start),
-            )
-            if (Object.keys(contractStarts).length > 0) receiptPayload.subscriptionDates = contractStarts
-
-            formData.append('receipt_data', JSON.stringify(receiptPayload))
-
+            const formData = purchaseFormData(purchase.checkout, receipt, rate)
             const response = await purchasingApi.createOrder(formData, idempotencyKeyRef.current)
             idempotencyKeyRef.current = generateUuidV4()
 
@@ -437,11 +154,9 @@ export function PurchaseCheckoutWizard({
             console.error("Checkout error:", error)
             showApiError(error, "Error al procesar la compra")
         } finally {
-            setLoading(false)
+            setSubmitting(false)
         }
     }
-
-    // const totalSteps = 5 -- calculated dynamically now
 
     // Content for a given 1-based step index. Kept as a function so the wizard
     // step definitions (counter + sidebars) and the rendered content stay in sync.
@@ -450,67 +165,62 @@ export function PurchaseCheckoutWizard({
             case 1:
                 return (
                     <Step0_Supplier
-                        selectedSupplierId={selectedSupplierId}
-                        setSelectedSupplierId={setSelectedSupplierId}
-                        setSelectedSupplierName={setSelectedSupplierName}
-                        selectedWorkOrderId={selectedWorkOrderId}
-                        setSelectedWorkOrderId={setSelectedWorkOrderId}
+                        selectedSupplierId={draft.supplierId}
+                        setSelectedSupplierId={purchase.setSupplierId}
+                        setSelectedSupplierName={purchase.setSupplierName}
+                        selectedWorkOrderId={draft.workOrderId}
+                        setSelectedWorkOrderId={(workOrderId) => update({ workOrderId })}
                     />
                 )
             case 2:
                 return (
                     <Step1_ProductSelection
-                        orderLines={currentOrderLines}
-                        setOrderLines={setCurrentOrderLines}
-                        selectedWarehouseId={selectedWarehouseId}
-                        onWarehouseChange={setSelectedWarehouseId}
-                        selectedSupplierId={selectedSupplierId}
+                        orderLines={draft.lines}
+                        setOrderLines={purchase.setLines}
+                        selectedWarehouseId={draft.warehouseId}
+                        onWarehouseChange={(warehouseId) => update({ warehouseId })}
+                        selectedSupplierId={draft.supplierId}
                     />
                 )
             case 3:
                 return (
                     <Step2_PurchaseDTE
                         dteData={dteData}
-                        setDteData={setDteData}
-                        contactId={selectedSupplierId}
-                        supplierRut={supplierContact?.tax_id}
-                        total={currentTotal}
-                        onValidityChange={(isValid) => setIsFolioValid(isValid)}
-                        onPeriodValidityChange={(isValid) => setIsPeriodValid(isValid)}
+                        setDteData={purchase.setDteData}
+                        contactId={draft.supplierId}
+                        supplierRut={purchase.supplier?.tax_id}
+                        total={total}
+                        onValidityChange={purchase.setIsFolioValid}
+                        onPeriodValidityChange={purchase.setIsPeriodValid}
                     />
                 )
             case 4:
                 return (
                     <Step4_Receipt
                         receiptData={receipt}
-                        subscriptionPeriod={subscriptionPeriod}
-                        awaitsPeriod={awaitsPeriod}
-                        setReceiptData={(data) => {
-                            setReceiptData(data)
-                            if (typeof data !== 'function' && data.warehouseId) {
-                                setSelectedWarehouseId(data.warehouseId)
-                            }
-                        }}
-                        orderLines={currentOrderLines}
+                        subscriptionPeriod={purchase.subscriptionPeriod}
+                        awaitsPeriod={purchase.awaitsPeriod}
+                        setReceiptData={purchase.setReceipt}
+                        orderLines={draft.lines}
                     />
                 )
             case 5:
-                return <Step3_PurchasePayment paymentData={paymentData} setPaymentData={setPaymentData} total={currentTotal} />
+                return <Step3_PurchasePayment paymentData={payment} setPaymentData={purchase.setPayment} total={total} />
             default:
                 return null
         }
     }
 
-    const effectiveOrderId = internalOrder?.id ?? orderId ?? order?.id ?? null
+    const effectiveOrderId = order?.id ?? orderId
     const { data: relationsData } = useDocumentRelations('purchasing.purchaseorder', effectiveOrderId)
 
-    const handleStepClick = async (targetIndex0: number) => {
+    const handleStepClick = (targetIndex0: number) => {
         const targetStep = targetIndex0 + 1
         if (targetStep === step) return
         if (targetStep < step) {
             setStep(targetStep)
         } else if (targetStep === step + 1) {
-            await handleStepNext()
+            handleStepNext()
         }
     }
 
@@ -562,8 +272,8 @@ export function PurchaseCheckoutWizard({
             onInteractOutside={(event) => event.preventDefault()}
             icon={ShoppingCart}
             title={
-                internalOrder
-                    ? formatEntityDisplay('purchasing.purchaseorder', internalOrder as unknown as Record<string, unknown>)
+                order
+                    ? formatEntityDisplay('purchasing.purchaseorder', order as unknown as Record<string, unknown>)
                     : "Nueva Orden de Compra"
             }
             description={
@@ -575,66 +285,33 @@ export function PurchaseCheckoutWizard({
                     <span className="font-semibold text-foreground">
                         {getStepLabel(step)}
                     </span>
-                    {selectedSupplierName && (
+                    {purchase.supplierName && (
                         <>
                             <span>·</span>
-                            <span className="truncate">{selectedSupplierName}</span>
+                            <span className="truncate">{purchase.supplierName}</span>
                         </>
                     )}
                 </div>
             }
             headerActions={
-                internalOrder ? (
+                order ? (
                     <div className="flex items-center gap-2">
-                        <StatusBadge status={internalOrder.status} variant="badge" />
+                        <StatusBadge status={order.status} variant="badge" />
                     </div>
                 ) : undefined
             }
             footer={
-                wizardTab === 'checkout' ? (
-                    <div className="flex items-center justify-between w-full">
-                        <div className="flex items-center gap-2">
-                            {step > 1 ? (
-                                <CancelButton onClick={handleBack} disabled={loading}>
-                                    <ChevronLeft className="mr-1.5 h-3.5 w-3.5" />
-                                    Atrás
-                                </CancelButton>
-                            ) : (
-                                <CancelButton onClick={() => onOpenChange(false)} disabled={loading}>
-                                    Cancelar
-                                </CancelButton>
-                            )}
-                        </div>
-                        <div>
-                            {step === totalSteps ? (
-                                <SubmitButton
-                                    onClick={handleFinish}
-                                    disabled={loading}
-                                    loading={loading}
-                                    icon={CheckCircle2}
-                                    className="bg-success hover:bg-success/90 text-success-foreground"
-                                >
-                                    Finalizar Compra
-                                </SubmitButton>
-                            ) : (
-                                <SubmitButton
-                                    onClick={handleStepNext}
-                                    disabled={loading || (step === 3 && !dteData.isPending && !dteData.pickedFiscalMatchId && (!isFolioValid || !isPeriodValid))}
-                                    loading={loading}
-                                    icon={ChevronRight}
-                                >
-                                    Siguiente
-                                </SubmitButton>
-                            )}
-                        </div>
-                    </div>
-                ) : (
-                    <div className="flex items-center justify-end w-full">
-                        <CancelButton onClick={() => onOpenChange(false)}>
-                            Cerrar
-                        </CancelButton>
-                    </div>
-                )
+                <PurchaseCheckoutFooter
+                    isCheckout={wizardTab === 'checkout'}
+                    isFirstStep={step === 1}
+                    isLastStep={step === totalSteps}
+                    loading={loading}
+                    blocked={step === 3 && !dteData.isPending && !dteData.pickedFiscalMatchId && (!purchase.isFolioValid || !purchase.isPeriodValid)}
+                    onClose={() => onOpenChange(false)}
+                    onBack={handleBack}
+                    onNext={handleStepNext}
+                    onFinish={handleFinish}
+                />
             }
         >
             <DrawerLayout
@@ -642,14 +319,14 @@ export function PurchaseCheckoutWizard({
                     <PurchaseProcessSummarySidebar
                         currentStep={step}
                         totalSteps={totalSteps}
-                        supplierName={selectedSupplierName}
-                        warehouseName={selectedWarehouseName}
+                        supplierName={purchase.supplierName}
+                        warehouseName={purchase.warehouseName}
                         dteType={step > 2 ? dteData.type : undefined}
                         receiptData={step > 3 ? receipt : undefined}
                         paymentData={step > 4 ? {
-                            method: (paymentData.payments?.length ?? 0) > 1 ? 'Varios medios' : paymentData.method,
-                            amount: paymentData.amount,
-                            pendingDebt: currentTotal - paymentData.amount
+                            method: (payment.payments?.length ?? 0) > 1 ? 'Varios medios' : payment.method,
+                            amount: payment.amount,
+                            pendingDebt: total - payment.amount
                         } : undefined}
                         collapsed={railCollapsed}
                         onToggleCollapsed={toggleRail}
@@ -664,8 +341,8 @@ export function PurchaseCheckoutWizard({
                 tabs={checkoutTabs}
                 rightRail={
                     <PurchaseOrderSummaryCard
-                        orderLines={currentOrderLines}
-                        total={currentTotal}
+                        orderLines={draft.lines}
+                        total={total}
                         dteType={dteData.type}
                     />
                 }
@@ -676,5 +353,60 @@ export function PurchaseCheckoutWizard({
                 {!checkoutTabs && checkoutContent}
             </DrawerLayout>
         </BaseModal>
+    )
+}
+
+interface PurchaseCheckoutFooterProps {
+    /** `false` en la pestaña de relaciones, que solo se cierra. */
+    isCheckout: boolean
+    isFirstStep: boolean
+    isLastStep: boolean
+    loading: boolean
+    /** El documento no deja avanzar (folio usado o período cerrado). */
+    blocked: boolean
+    onClose: () => void
+    onBack: () => void
+    onNext: () => void
+    onFinish: () => Promise<void>
+}
+
+function PurchaseCheckoutFooter({ isCheckout, isFirstStep, isLastStep, loading, blocked, onClose, onBack, onNext, onFinish }: PurchaseCheckoutFooterProps) {
+    if (!isCheckout) {
+        return (
+            <div className="flex items-center justify-end w-full">
+                <CancelButton onClick={onClose}>
+                    Cerrar
+                </CancelButton>
+            </div>
+        )
+    }
+    return (
+        <div className="flex items-center justify-between w-full">
+            {isFirstStep ? (
+                <CancelButton onClick={onClose} disabled={loading}>
+                    Cancelar
+                </CancelButton>
+            ) : (
+                <CancelButton onClick={onBack} disabled={loading}>
+                    <ChevronLeft className="mr-1.5 h-3.5 w-3.5" />
+                    Atrás
+                </CancelButton>
+            )}
+            {isLastStep ? (
+                <SubmitButton
+                    onClick={onFinish}
+                    disabled={loading}
+                    loading={loading}
+                    icon={CheckCircle2}
+                    className="bg-success hover:bg-success/90 text-success-foreground"
+                >
+                    Finalizar Compra
+                </SubmitButton>
+            ) : (
+                <SubmitButton onClick={onNext} disabled={loading || blocked} loading={loading} icon={ChevronRight}>
+                    Siguiente
+                </SubmitButton>
+            )}
+        </div>
     )
 }

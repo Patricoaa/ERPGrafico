@@ -139,9 +139,7 @@ function OrderRowMenu({ id, kind, onOpen }: DocumentRowActionsProps) {
                     open={confirming}
                     onOpenChange={(isOpen) => { if (!isOpen) setConfirming(false) }}
                     orderId={order.id}
-                    order={null}
                     orderLines={[]}
-                    total={0}
                     onComplete={() => {
                         setConfirming(false)
                         handleSuccess()

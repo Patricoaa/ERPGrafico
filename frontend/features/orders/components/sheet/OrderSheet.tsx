@@ -234,9 +234,7 @@ export function OrderSheet({ id, kind, open, onOpenChange, embedded = false, pos
                     open={confirmingPurchase}
                     onOpenChange={(isOpen) => { if (!isOpen) setConfirmingPurchase(false) }}
                     orderId={order.id}
-                    order={null}
                     orderLines={[]}
-                    total={0}
                     onComplete={() => {
                         setConfirmingPurchase(false)
                         handleSuccess()

@@ -32,9 +32,7 @@ export default function PurchasingPageClient() {
                 <PurchaseCheckoutWizard
                     open
                     onOpenChange={(isOpen) => { if (!isOpen) closeWizard() }}
-                    order={null}
                     orderLines={[{ product: "", product_name: "", quantity: 1, uom: "", uom_name: "", unit_cost: 0, tax_rate: rate }]}
-                    total={0}
                     onComplete={() => {
                         refreshOrders()
                         closeWizard()

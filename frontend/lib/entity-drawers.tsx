@@ -709,9 +709,7 @@ export const ENTITY_DRAWERS: Record<string, (props: EntityDrawerProps) => React.
             <PurchaseCheckoutWizard
                 open={open}
                 onOpenChange={onOpenChange}
-                order={null}
                 orderLines={[]}
-                total={0}
                 onComplete={() => onSuccess?.()}
             />
         )

@@ -3,7 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { PurchaseCheckoutWizard } from "../PurchaseCheckoutWizard"
 import { purchasingApi } from "../../api/purchasingApi"
-import type { DTEData, PurchaseOrderAPI, ReceiptData } from "../../types"
+import type { PaymentData } from "@/features/treasury"
+import type { CheckoutLine, DTEData, PurchaseOrderAPI, ReceiptData } from "../../types"
 
 const supplierStep = vi.hoisted(() => vi.fn())
 
@@ -24,7 +25,11 @@ vi.mock("../checkout/Step0_Supplier", () => ({
     },
 }))
 vi.mock("../checkout/Step1_ProductSelection", () => ({
-    Step1_ProductSelection: () => <div data-testid="products" />,
+    Step1_ProductSelection: ({ setOrderLines }: { setOrderLines: (change: (lines: CheckoutLine[]) => CheckoutLine[]) => void }) => (
+        <div data-testid="products">
+            <button type="button" onClick={() => setOrderLines((lines) => lines.map((l) => ({ ...l, unit_cost: 2000 })))}>Subir costo</button>
+        </div>
+    ),
 }))
 vi.mock("../checkout/Step2_PurchaseDTE", () => ({
     Step2_PurchaseDTE: ({ dteData, setDteData }: { dteData: DTEData; setDteData: (data: DTEData) => void }) => (
@@ -32,10 +37,17 @@ vi.mock("../checkout/Step2_PurchaseDTE", () => ({
     ),
 }))
 vi.mock("../checkout/Step3_PurchasePayment", () => ({
-    Step3_PurchasePayment: () => <div data-testid="payment" />,
+    Step3_PurchasePayment: ({ paymentData, setPaymentData }: { paymentData: PaymentData; setPaymentData: (data: PaymentData) => void }) => (
+        <div data-testid="payment">
+            <span>Paga {paymentData.amount} con {paymentData.method ?? "nada"}</span>
+            <button type="button" onClick={() => setPaymentData({ ...paymentData, method: "CASH", amount: 500, treasuryAccountId: "3" })}>Abonar 500</button>
+        </div>
+    ),
 }))
 vi.mock("../checkout/Step4_Receipt", () => ({
-    Step4_Receipt: ({ receiptData }: { receiptData: ReceiptData }) => <div data-testid="receipt">{receiptData.type}</div>,
+    Step4_Receipt: ({ receiptData }: { receiptData: ReceiptData }) => (
+        <div data-testid="receipt">{receiptData.type} en bodega {receiptData.warehouseId ?? "sin elegir"}</div>
+    ),
 }))
 
 const draft = (overrides: Partial<PurchaseOrderAPI> = {}, unitCost = "1000") => ({
@@ -49,7 +61,7 @@ const draft = (overrides: Partial<PurchaseOrderAPI> = {}, unitCost = "1000") => 
 const onOpenChange = vi.fn()
 const renderDraft = () => render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-        <PurchaseCheckoutWizard open onOpenChange={onOpenChange} orderId={10} order={null} orderLines={[]} total={0} onComplete={vi.fn()} />
+        <PurchaseCheckoutWizard open onOpenChange={onOpenChange} orderId={10} orderLines={[]} onComplete={vi.fn()} />
     </QueryClientProvider>,
 )
 const frame = () => act(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
@@ -107,12 +119,53 @@ describe("PurchaseCheckoutWizard with a draft order", () => {
         next()
         await screen.findByTestId("payment")
         fireEvent.click(screen.getByRole("button", { name: "Finalizar Compra" }))
+        expect(createOrder).not.toHaveBeenCalled() // falta el medio de pago
+        fireEvent.click(screen.getByRole("button", { name: "Abonar 500" }))
+        fireEvent.click(screen.getByRole("button", { name: "Finalizar Compra" }))
 
-        // Payment is validated by its own step; here only what was sent matters.
         await waitFor(() => expect(createOrder).toHaveBeenCalledTimes(1))
         const form = createOrder.mock.calls[0][0] as FormData
         expect(form.get("dte_type")).toBe("BOLETA")
         expect(form.get("receipt_type")).toBe(receiptType)
+        expect(form.get("payment_method")).toBe("CASH")
+        expect(form.get("amount")).toBe("500")
         expect(JSON.parse(String(form.get("order_data")))).toMatchObject({ id: 10, supplier: 42, lines: [{ unit_cost: 1000 }] })
+    })
+
+    it("receives in the order's own warehouse", async () => {
+        vi.spyOn(purchasingApi, "getOrder").mockResolvedValue(draft({ warehouse: 3 }))
+        renderDraft()
+        await screen.findByTestId("supplier")
+        next()
+        await screen.findByTestId("products")
+        next()
+        fireEvent.click(await screen.findByRole("button", { name: "Documento BOLETA" }))
+        next()
+        expect(await screen.findByTestId("receipt")).toHaveTextContent("bodega 3")
+    })
+
+    it("proposes the full total again when the purchase changes after entering a payment", async () => {
+        vi.spyOn(purchasingApi, "getOrder").mockResolvedValue(draft())
+        renderDraft()
+        await screen.findByTestId("supplier")
+        const back = () => fireEvent.click(screen.getByRole("button", { name: /atrás/i }))
+        next()
+        next()
+        fireEvent.click(await screen.findByRole("button", { name: "Documento BOLETA" }))
+        next()
+        next()
+        expect(screen.getByTestId("payment")).toHaveTextContent("Paga 1190 con nada")
+        fireEvent.click(screen.getByRole("button", { name: "Abonar 500" }))
+        back()
+        next()
+        expect(screen.getByTestId("payment")).toHaveTextContent("Paga 500 con CASH")
+        back()
+        back()
+        back()
+        fireEvent.click(screen.getByRole("button", { name: "Subir costo" }))
+        next()
+        next()
+        next()
+        expect(screen.getByTestId("payment")).toHaveTextContent("Paga 2380 con CASH")
     })
 })
