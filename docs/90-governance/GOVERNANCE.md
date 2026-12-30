@@ -151,6 +151,14 @@ Contract: [state-map.md](../20-contracts/state-map.md).
 | G53 | — | Flaky test = bug. No permanent `@skip`. | sin-verificar | — |
 | G54 | — | Tests co-located with source. | sin-verificar | — |
 
+## 11.1 Complexity (ADR-0270)
+
+| ID | Inv | Regla | Estado | Control |
+|----|-----|-------|--------|---------|
+| G63 | — | A new function stays within the cyclomatic complexity limit: 15 in the backend, 25 in the frontend. The existing exceptions are frozen in a list whose values only go down. | verificada | `.github/scripts/complexity_ratchet.py`, `backend/complexity-baseline.json`, `frontend/complexity-baseline.json` |
+
+What to do when it fails: [complexity-limit.md](complexity-limit.md).
+
 ## 12. Security
 
 | ID | Inv | Regla | Estado | Control |
@@ -166,8 +174,8 @@ Changes to this document require an ADR and the repository owner's approval.
 
 `master` requires a PR with these checks green (`.github/workflows/pipeline.yml`):
 
-- **Frontend:** `npm audit` (high), ESLint errors, type check, tests with coverage minimum, build.
-- **Backend:** `pip-audit`, Ruff (undefined names, a fail-closed total-findings ratchet, and a new-line diff gate on PRs), Django checks, migration check, `pytest` (including the `ci_gate` marker: architectural invariants, query counts, documentation links, this rule registry).
+- **Frontend:** `npm audit` (high), ESLint errors, complexity limit, type check, tests with coverage minimum, build.
+- **Backend:** `pip-audit`, Ruff (undefined names, a fail-closed total-findings ratchet, and a new-line diff gate on PRs), complexity limit, Django checks, migration check, `pytest` (including the `ci_gate` marker: architectural invariants, query counts, documentation links, this rule registry).
 - **Security Scan:** Bandit (high severity) and a secret scan of new commits (`.gitleaks.toml`).
 
 A pre-commit hook runs Ruff (check + format) on staged backend files. There is no mypy run and no general backend–frontend drift detector.

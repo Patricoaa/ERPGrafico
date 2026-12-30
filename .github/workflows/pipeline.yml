@@ -35,6 +35,10 @@ jobs:
         # Zero tolerance: a single warning fails the job (--max-warnings 0, ADR-0185).
         run: npm run lint
 
+      - name: Complexity limit (blocking)
+        # New functions within the limit; listed exceptions only go down (G63, ADR-0270).
+        run: python3 ../.github/scripts/complexity_ratchet.py frontend
+
       - name: Type Check
         run: npm run type-check
 
@@ -227,7 +231,11 @@ jobs:
           BASE_REF: ${{ github.base_ref }}
         run: python ../.github/scripts/ruff_diff_gate.py --base "origin/${BASE_REF}" --head HEAD
 
-      - name: Ruff gate self-tests
+      - name: Complexity limit (blocking)
+        # New functions within the limit; listed exceptions only go down (G63, ADR-0270).
+        run: python ../.github/scripts/complexity_ratchet.py backend
+
+      - name: CI gate self-tests
         run: python -m unittest discover -s ../.github/scripts/tests -v
       
       - name: Django Check
