@@ -686,15 +686,16 @@ def server_time(request):
     """Return current server date and time"""
     from . import debug_clock
 
-    # Hora de Chile: con esta fecha se emiten ventas y documentos.
-    now = timezone.localtime()
+    # El instante va en UTC (G47); el día es el de Chile, porque con él se fechan los documentos.
+    now = timezone.now()
+    today = timezone.localdate(now)
     return Response(
         {
             "datetime": now.isoformat(),
-            "date": now.date().isoformat(),
-            "year": now.year,
-            "month": now.month,
-            "day": now.day,
+            "date": today.isoformat(),
+            "year": today.year,
+            "month": today.month,
+            "day": today.day,
             "timezone": str(timezone.get_current_timezone()),
             "debug_clock": debug_clock.is_enabled() and debug_clock.is_active(),
             "debug_tools": debug_clock.is_enabled(),

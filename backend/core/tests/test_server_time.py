@@ -29,3 +29,4 @@ def test_server_time_uses_the_local_day(local, expected):
 
     assert (data["date"], data["year"], data["month"], data["day"]) == expected
     assert datetime.fromisoformat(data["datetime"]) == local
+    assert data["datetime"].endswith("+00:00")  # los datetime viajan en UTC (G47)
