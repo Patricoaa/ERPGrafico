@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.445](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.444...v0.4.445) (2026-12-30)
+
+
+### ✨ Features
+
+* **pos:** descuento global como línea y guardado en el botón del borrador ([9d5bf2b](https://github.com/Patricoaa/ERPGrafico/commit/9d5bf2ba523c11e399c610bbaf95de79681685fa))
+
 ### [0.4.444](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.443...v0.4.444) (2026-12-30)
 
 
