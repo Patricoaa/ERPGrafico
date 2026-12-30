@@ -16,7 +16,7 @@ import { OrderSummaryCard } from "./OrderSummaryCard"
 import { useGlobalModals } from "@/components/providers/GlobalModalProvider"
 import { ProcessSummarySidebar } from "./ProcessSummarySidebar"
 import { toast } from "sonner"
-import { useContact, useContactCreditLedger } from "@/hooks/useContact"
+import { useContact } from "@/hooks/useContact"
 import { useInvoices } from "@/features/billing"
 import { getTask, useCanApprove } from "@/features/workflow"
 import { formatMoney } from "@/lib/money"
@@ -25,12 +25,12 @@ import {Factory, ShieldAlert, CheckCircle2, FileWarning, Truck, User} from "luci
 import { Banner, BaseModal, StepHeader } from '@/components/shared'
 
 import { useServerDate } from "@/hooks/useServerDate"
+import { useCheckoutDteData } from "../../hooks/useCheckoutDteData"
 import { generateUuidV4 } from "@/lib/uuid"
 
 import {type SaleOrder, type SaleOrderLine, type CheckoutDTEData, type CheckoutPaymentData, type CheckoutDeliveryData, type CheckoutResponse} from "../../types"
 import { canEditManufacturing, cleanManufacturingData, designFilesOf, existingOrderPayload } from "./checkoutPayload"
 import { immediateLinesPayload } from "./partialDelivery"
-import type { Contact } from "@/features/contacts"
 import { ManualTerminalNotice, paymentPartsPayload, type ManualTerminalReason } from "@/features/treasury"
 import { lineFulfillmentMode, manufacturingModeOf } from "@/lib/manufacturing-mode"
 
@@ -131,7 +131,6 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
     const { posCheckout, requestCredit } = useInvoices()
 
     const [currentOrderLines, setCurrentOrderLines] = useState<SaleOrderLine[]>(initialOrderLines)
-    const [step, setStep] = useState(initialStep || 1)
     const [loading, setLoading] = useState(false)
 
     const idempotencyKeyRef = useRef<string>(generateUuidV4())
@@ -160,17 +159,17 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
     }, [hasManufacturing, order])
 
     const totalSteps = steps.length;
+    // El carrito de un borrador pudo cambiar: el paso guardado puede ya no existir.
+    const [step, setStep] = useState(
+        quickSale && currentOrderLines.length > 0 ? totalSteps : Math.min(initialStep || 1, totalSteps)
+    )
 
     const [selectedCustomerId, setSelectedCustomerId] = useState(initialCustomerId)
-    const [selectedCustomerName, setSelectedCustomerName] = useState(initialCustomerName)
-    const [selectedCustomer, setSelectedCustomer] = useState<Contact | null>(null)
-    const [dteData, setDteData] = useState<CheckoutDTEData>(initialDteData || {
-        type: 'BOLETA',
-        number: '',
-        date: dateString || '',
-        attachment: null,
-        isPending: false
-    })
+    const { data: selectedCustomer, refetch: refetchCustomer } = useContact(selectedCustomerId ? Number(selectedCustomerId) : null)
+    // El nombre elegido se muestra mientras carga la ficha del cliente.
+    const [pickedCustomerName, setPickedCustomerName] = useState(initialCustomerName)
+    const selectedCustomerName = selectedCustomer?.name ?? pickedCustomerName
+    const [dteData, setDteData] = useCheckoutDteData(initialDteData, dateString)
     const [paymentData, setPaymentData] = useState<CheckoutPaymentData>(initialPaymentData || {
         method: null,
         amount: 0,
@@ -187,34 +186,6 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
     const [stepError, setStepError] = useState<string | null>(null)
 
     const { canApprove: canDirectApprove } = useCanApprove("CREDIT_POS_REQUEST")
-    const didHydrateRef = useRef(false)
-
-    // Sync order lines and hydrate step data
-    useEffect(() => {
-        if (!didHydrateRef.current) {
-            didHydrateRef.current = true
-            requestAnimationFrame(() => {
-                setCurrentOrderLines(initialOrderLines)
-
-                if (quickSale && currentOrderLines.length > 0) {
-                    if (initialCustomerId) setSelectedCustomerId(initialCustomerId)
-                    setStep(totalSteps)
-                } else if (initialStep && initialStep > 1 && !quickSale) {
-                    setStep(initialStep)
-                } else {
-                    setStep(initialStep ?? 1)
-                }
-            })
-        }
-    }, [initialStep, quickSale, totalSteps, currentOrderLines.length, initialCustomerId, initialOrderLines])
-
-    useEffect(() => {
-        if (dateString && !initialDteData) {
-            requestAnimationFrame(() => {
-                setDteData((prev: CheckoutDTEData) => ({ ...prev, date: dateString }))
-            })
-        }
-    }, [dateString, initialDteData])
 
     const currentTotal = total
 
@@ -244,34 +215,14 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
     const [manualTerminalFailureReason, setManualTerminalFailureReason] = useState<string | null>(null)
     const [showInvoiceReminder, setShowInvoiceReminder] = useState(false)
 
-    // Solo fetcheamos credit ledger si el cliente tiene saldo a usar.
-    const creditLedgerEnabled = !!selectedCustomer && Number(selectedCustomer.credit_balance_used || 0) > 0
-    const { refetch: refreshDebts } =
-        useContactCreditLedger(creditLedgerEnabled ? selectedCustomer?.id ?? null : null)
-
-    // Sync debts when Hub closes (after potential payments)
+    // Al cerrar una ficha pudo registrarse un pago: el cupo del cliente cambia.
     const prevHubOpenRef = useRef(isHubOpen)
     useEffect(() => {
-        if (prevHubOpenRef.current && !isHubOpen) {
-            refreshDebts()
+        if (prevHubOpenRef.current && !isHubOpen && selectedCustomerId) {
+            void refetchCustomer()
         }
         prevHubOpenRef.current = isHubOpen
-    }, [isHubOpen, refreshDebts])
-
-    const { data: customerDetails } = useContact(selectedCustomerId ? Number(selectedCustomerId) : null)
-
-    useEffect(() => {
-        if (customerDetails) {
-            requestAnimationFrame(() => {
-                setSelectedCustomer(customerDetails)
-                setSelectedCustomerName(customerDetails.name)
-            })
-        } else if (!selectedCustomerId) {
-            requestAnimationFrame(() => {
-                setSelectedCustomer(null)
-            })
-        }
-    }, [customerDetails, selectedCustomerId])
+    }, [isHubOpen, selectedCustomerId, refetchCustomer])
 
     useEffect(() => {
         if (onStateChange) {
@@ -307,7 +258,7 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
                         <Step1_Customer
                             selectedCustomerId={selectedCustomerId}
                             setSelectedCustomerId={(id) => setSelectedCustomerId(id || "")}
-                            setSelectedCustomerName={setSelectedCustomerName}
+                            setSelectedCustomerName={setPickedCustomerName}
                             touchMode={touchMode}
                             isInline={isInline}
                         />
@@ -955,7 +906,7 @@ export const SalesCheckoutWizardView = forwardRef<SalesCheckoutWizardViewHandle,
                         total={currentTotal}
                         totalDiscountAmount={totalDiscountAmount}
                         dteType={dteData.type}
-                        customer={selectedCustomer || undefined}
+                        customer={selectedCustomer}
                         paymentMethod={paymentData.method}
                         paymentAmount={paymentData.amount}
                     />

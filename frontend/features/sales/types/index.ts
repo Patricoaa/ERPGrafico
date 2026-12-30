@@ -132,13 +132,6 @@ export interface SaleOrderPayload {
     lines: Partial<SaleOrderLine>[]
 }
 
-export interface PendingDebt {
-    id: number
-    number: string
-    balance: number
-    days_overdue: number
-}
-
 // Checkout Wizard Types
 export interface CheckoutDTEData {
     type: string

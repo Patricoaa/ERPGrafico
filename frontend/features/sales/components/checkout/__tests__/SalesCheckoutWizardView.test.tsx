@@ -26,7 +26,8 @@ const m = vi.hoisted(() => ({
     posCheckout: vi.fn(),
     requestCredit: vi.fn(),
     getTask: vi.fn(),
-    refetchDebts: vi.fn(),
+    refetchCustomer: vi.fn(),
+    serverDate: "",
     toast: { success: vi.fn(), error: vi.fn(), info: vi.fn(), dismiss: vi.fn() },
     contacts: {} as Record<number, Record<string, unknown>>,
     canApprove: true,
@@ -35,11 +36,10 @@ const m = vi.hoisted(() => ({
 }))
 
 vi.mock("sonner", () => ({ toast: m.toast }))
-vi.mock("@/hooks/useServerDate", () => ({ useServerDate: () => ({ dateString: "2026-12-29" }) }))
+vi.mock("@/hooks/useServerDate", () => ({ useServerDate: () => ({ dateString: m.serverDate }) }))
 vi.mock("@/hooks/useVatRate", () => ({ useVatRate: () => ({ rate: 19, multiplier: 1.19 }) }))
 vi.mock("@/hooks/useContact", () => ({
-    useContact: (id: number | null) => ({ data: id ? m.contacts[id] : undefined }),
-    useContactCreditLedger: () => ({ refetch: m.refetchDebts }),
+    useContact: (id: number | null) => ({ data: id ? m.contacts[id] : undefined, refetch: m.refetchCustomer }),
 }))
 vi.mock("@/components/providers/GlobalModalProvider", () => ({ useGlobalModals: () => ({ isSubModalActive: m.subModal }) }))
 vi.mock("@/features/billing", () => ({ useInvoices: () => ({ posCheckout: m.posCheckout, requestCredit: m.requestCredit }) }))
@@ -132,6 +132,7 @@ beforeEach(() => {
         9: { id: 9, name: "Imprenta Sur", tax_id: "76.000.000-0", credit_available: "0" },
     }
     m.subModal = false
+    m.serverDate = "2026-12-29"
     m.step = {}
     // jsdom mueve los cuadros con `setInterval`, que las pruebas de aprobación reemplazan.
     vi.stubGlobal("requestAnimationFrame", (done: FrameRequestCallback) => setTimeout(() => done(0), 0))
@@ -218,6 +219,34 @@ describe("datos que se sincronizan solos", () => {
         expect(w.state()).toMatchObject({ selectedCustomerId: "9", selectedCustomerName: "Imprenta Sur", dteData: { date: "2026-12-29" } })
     })
 
+    it("usa la fecha del servidor aunque llegue tarde, y no pisa la elegida", async () => {
+        m.serverDate = ""
+        const w = await open({ initialStep: 2 })
+        act(() => dteStep().setDteData((prev) => ({ ...prev, number: "5" })))
+        m.serverDate = "2026-12-29"
+        // El POS devuelve al asistente su propio estado como estado inicial.
+        await w.update({ initialDteData: w.state().dteData })
+        expect(w.state().dteData).toMatchObject({ number: "5", date: "2026-12-29" })
+        act(() => dteStep().setDteData((prev) => ({ ...prev, date: "2026-12-20" })))
+        m.serverDate = "2026-12-30"
+        await w.update({})
+        expect(w.state().dteData.date).toBe("2026-12-20")
+    })
+
+    it("al cambiar de cliente no usa el cupo del anterior mientras carga el nuevo", async () => {
+        m.contacts[9].credit_available = "50000"
+        const w = await open({ initialPaymentData: onCredit })
+        act(() => {
+            customerStep().setSelectedCustomerId("12")
+            customerStep().setSelectedCustomerName("Taller Norte")
+        })
+        expect(w.state().selectedCustomerName).toBe("Taller Norte")
+        for (let i = 0; i < 3; i++) await w.next()
+        await w.finish()
+        expect(m.posCheckout).not.toHaveBeenCalled()
+        expect(await screen.findByText("required")).toBeInTheDocument()
+    })
+
     it("si cambia el total, sigue al total el pago que lo cubría y borra el efectivo entregado", async () => {
         const w = await openAtPayment({ ...cash, tendered: 20000 })
         await w.update({ total: 15000 })
@@ -235,13 +264,13 @@ describe("datos que se sincronizan solos", () => {
         expect(paymentStep().paymentData.amount).toBe(0)
     })
 
-    it("al cerrar una ficha abierta encima vuelve a consultar la deuda", async () => {
+    it("al cerrar una ficha abierta encima vuelve a consultar el cupo del cliente", async () => {
         m.subModal = true
         const w = await open()
-        expect(m.refetchDebts).not.toHaveBeenCalled()
+        expect(m.refetchCustomer).not.toHaveBeenCalled()
         m.subModal = false
         await w.update({})
-        expect(m.refetchDebts).toHaveBeenCalledTimes(1)
+        expect(m.refetchCustomer).toHaveBeenCalledTimes(1)
     })
 })
 
@@ -255,6 +284,18 @@ describe("borradores y venta rápida", () => {
         expect(sent()).toMatchObject({
             draft_id: "31", dte_type: "FACTURA", document_number: "88", document_date: "2026-12-01", delivery_type: "SCHEDULED", delivery_date: "2027-01-10",
         })
+    })
+
+    it("abre de inmediato en el paso guardado, sin pasar por otro", async () => {
+        const states: number[] = []
+        await openAtPayment(cash, { onStateChange: (state) => { states.push(state.step) } })
+        await open({ quickSale: true, onStateChange: (state) => { states.push(state.step) } })
+        expect(new Set(states)).toEqual(new Set([4]))
+    })
+
+    it("si el paso guardado ya no existe, abre en el último", async () => {
+        await openAtPayment(cash, { initialStep: 5 })
+        expect(screen.getByText("paso pago")).toBeInTheDocument()
     })
 
     it("la venta rápida parte en el pago y volver la cancela", async () => {
