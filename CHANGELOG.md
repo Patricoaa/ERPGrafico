@@ -2,6 +2,20 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.441](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.440...v0.4.441) (2026-12-30)
+
+
+### 💅 Styling
+
+* **core:** formato de Ruff ([eee6b09](https://github.com/Patricoaa/ERPGrafico/commit/eee6b09fb73bb8dda1c7b821b995adf1573c8670))
+
+
+### 🐛 Bug Fixes
+
+* **core:** server_time mantiene el datetime en UTC (G47) ([2d12840](https://github.com/Patricoaa/ERPGrafico/commit/2d128401b12ededfa8d2db0cd0e1885063feb813))
+* **core:** usar el día de Chile, no el de UTC, al fechar documentos ([f486352](https://github.com/Patricoaa/ERPGrafico/commit/f48635251352af4145354a933c855d57fea33dac))
+* **ui:** los atajos del calendario entregan el día sin hora ([ca8cf22](https://github.com/Patricoaa/ERPGrafico/commit/ca8cf22e433e562ea201379562137ea7ad223b5c))
+
 ### [0.4.440](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.439...v0.4.440) (2026-12-30)
 
 
