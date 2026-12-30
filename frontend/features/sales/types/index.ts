@@ -175,7 +175,8 @@ export interface CheckoutDeliveryData {
     type: 'IMMEDIATE' | 'SCHEDULED' | 'PARTIAL'
     date: string | null
     partialQuantities?: Array<{
-        lineId: number
+        /** Position of the line in the checkout: the same product may be in several. */
+        lineIndex: number
         productId: number
         dispatchedQty: number
         uom: string | number
