@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### [0.4.444](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.443...v0.4.444) (2026-12-30)
+
+
+### ✨ Features
+
+* **pos:** carrito accesible, con los avisos en la línea (ADR-0273) ([cef2b5f](https://github.com/Patricoaa/ERPGrafico/commit/cef2b5f4453fd508a8fde2618579b6d7ff0679fe))
+
 ### [0.4.443](https://github.com/Patricoaa/ERPGrafico/compare/v0.4.442...v0.4.443) (2026-12-30)
 
 
