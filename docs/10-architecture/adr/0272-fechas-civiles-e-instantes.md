@@ -1,7 +1,7 @@
 ---
 id: 0272
 title: Fechas civiles e instantes, un solo criterio para el día de negocio
-status: Proposed
+status: Accepted
 date: 2026-12-30
 author: core-team
 ---
